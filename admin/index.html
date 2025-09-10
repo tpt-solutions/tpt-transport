@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1976D2">
+    <meta name="description" content="TPT Transport Admin Panel - System Administration and Management">
+
+    <!-- Favicon and Icons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Title -->
+    <title>TPT Admin Panel</title>
+
+    <!-- Preload critical resources -->
+    <link rel="preload" href="css/styles.css" as="style">
+    <link rel="preload" href="js/app.js" as="script">
+    <link rel="preload" href="js/api.js" as="script">
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <div class="loading-text">Loading TPT Admin Panel...</div>
+        </div>
+    </div>
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="login-screen" style="display: none;">
+        <div class="login-container">
+            <div class="login-header">
+                <h1>TPT Admin Panel</h1>
+                <p>System Administration</p>
+            </div>
+
+            <form id="login-form" class="login-form">
+                <div class="form-group">
+                    <label for="login-email">Email</label>
+                    <input type="email" id="login-email" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="remember-me">
+                        Remember me
+                    </label>
+                </div>
+
+                <button type="submit" class="btn primary full-width">Sign In</button>
+            </form>
+
+            <div class="login-footer">
+                <p>Forgot your password? <a href="#" onclick="showForgotPassword()">Reset here</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- App Container -->
+    <div id="app" class="app-container" style="display: none;">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle Sidebar">
+                    <span class="toggle-icon"></span>
+                </button>
+
+                <div class="header-title">
+                    <h1 id="page-title">Dashboard</h1>
+                </div>
+
+                <div class="header-actions">
+                    <div class="search-box">
+                        <input type="text" id="global-search" placeholder="Search..." class="search-input">
+                        <button class="search-btn" aria-label="Search">🔍</button>
+                    </div>
+
+                    <button id="notifications-btn" class="notifications-btn" aria-label="Notifications">
+                        <span class="notification-badge" id="notification-count" style="display: none;">0</span>
+                        🔔
+                    </button>
+
+                    <div class="user-menu">
+                        <button id="user-menu-btn" class="user-menu-btn">
+                            <span id="user-avatar" class="user-avatar">A</span>
+                            <span id="user-name" class="user-name">Admin</span>
+                            <span class="dropdown-arrow">▼</span>
+                        </button>
+
+                        <div id="user-dropdown" class="user-dropdown" style="display: none;">
+                            <a href="#" onclick="navigateTo('profile')">Profile</a>
+                            <a href="#" onclick="navigateTo('settings')">Settings</a>
+                            <hr>
+                            <a href="#" onclick="logout()">Logout</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Sidebar Navigation -->
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <h2>TPT Admin</h2>
+                </div>
+            </div>
+
+            <ul class="nav-menu">
+                <li class="nav-item active" data-page="dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">Dashboard</span>
+                </li>
+
+                <li class="nav-section">
+                    <span class="nav-section-title">Users & Groups</span>
+                </li>
+                <li class="nav-item" data-page="users">
+                    <span class="nav-icon">👥</span>
+                    <span class="nav-text">Users</span>
+                </li>
+                <li class="nav-item" data-page="drivers">
+                    <span class="nav-icon">🚗</span>
+                    <span class="nav-text">Drivers</span>
+                </li>
+                <li class="nav-item" data-page="groups">
+                    <span class="nav-icon">🏢</span>
+                    <span class="nav-text">Groups</span>
+                </li>
+                <li class="nav-item" data-page="roles">
+                    <span class="nav-icon">🔐</span>
+                    <span class="nav-text">Roles & Permissions</span>
+                </li>
+
+                <li class="nav-section">
+                    <span class="nav-section-title">Transport</span>
+                </li>
+                <li class="nav-item" data-page="trips">
+                    <span class="nav-icon">🚌</span>
+                    <span class="nav-text">Trips</span>
+                </li>
+                <li class="nav-item" data-page="routes">
+                    <span class="nav-icon">🛣️</span>
+                    <span class="nav-text">Routes</span>
+                </li>
+                <li class="nav-item" data-page="providers">
+                    <span class="nav-icon">🏭</span>
+                    <span class="nav-text">Providers</span>
+                </li>
+                <li class="nav-item" data-page="schemes">
+                    <span class="nav-icon">🎫</span>
+                    <span class="nav-text">Fare Schemes</span>
+                </li>
+
+                <li class="nav-section">
+                    <span class="nav-section-title">Financial</span>
+                </li>
+                <li class="nav-item" data-page="payments">
+                    <span class="nav-icon">💳</span>
+                    <span class="nav-text">Payments</span>
+                </li>
+                <li class="nav-item" data-page="transactions">
+                    <span class="nav-icon">📈</span>
+                    <span class="nav-text">Transactions</span>
+                </li>
+                <li class="nav-item" data-page="analytics">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">Analytics</span>
+                </li>
+
+                <li class="nav-section">
+                    <span class="nav-section-title">System</span>
+                </li>
+                <li class="nav-item" data-page="settings">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-text">System Settings</span>
+                </li>
+                <li class="nav-item" data-page="logs">
+                    <span class="nav-icon">📋</span>
+                    <span class="nav-text">System Logs</span>
+                </li>
+                <li class="nav-item" data-page="backup">
+                    <span class="nav-icon">💾</span>
+                    <span class="nav-text">Backup & Restore</span>
+                </li>
+
+                <li class="nav-section">
+                    <span class="nav-section-title">Support</span>
+                </li>
+                <li class="nav-item" data-page="support-dashboard">
+                    <span class="nav-icon">🆘</span>
+                    <span class="nav-text">Support Dashboard</span>
+                </li>
+                <li class="nav-item" data-page="support-tickets">
+                    <span class="nav-icon">🎫</span>
+                    <span class="nav-text">Support Tickets</span>
+                </li>
+                <li class="nav-item" data-page="support-agents">
+                    <span class="nav-icon">👨‍💼</span>
+                    <span class="nav-text">Support Agents</span>
+                </li>
+                <li class="nav-item" data-page="support-kb">
+                    <span class="nav-icon">📚</span>
+                    <span class="nav-text">Knowledge Base</span>
+                </li>
+                <li class="nav-item" data-page="support-analytics">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">Support Analytics</span>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Dashboard Page -->
+            <div id="dashboard-page" class="page active">
+                <div class="dashboard-grid">
+                    <!-- Key Metrics -->
+                    <div class="metric-cards">
+                        <div class="metric-card">
+                            <div class="metric-icon">👥</div>
+                            <div class="metric-content">
+                                <div class="metric-value" id="total-users">0</div>
+                                <div class="metric-label">Total Users</div>
+                            </div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-icon">🚗</div>
+                            <div class="metric-content">
+                                <div class="metric-value" id="active-drivers">0</div>
+                                <div class="metric-label">Active Drivers</div>
+                            </div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-icon">🚌</div>
+                            <div class="metric-content">
+                                <div class="metric-value" id="today-trips">0</div>
+                                <div class="metric-label">Today's Trips</div>
+                            </div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-icon">💰</div>
+                            <div class="metric-content">
+                                <div class="metric-value" id="today-revenue">$0.00</div>
+                                <div class="metric-label">Today's Revenue</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts and Analytics -->
+                    <div class="dashboard-charts">
+                        <div class="chart-container">
+                            <h3>Trip Activity (Last 7 Days)</h3>
+                            <canvas id="trips-chart" width="400" height="200"></canvas>
+                        </div>
+
+                        <div class="chart-container">
+                            <h3>Revenue Trends</h3>
+                            <canvas id="revenue-chart" width="400" height="200"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="recent-activity">
+                        <h3>Recent Activity</h3>
+                        <div id="activity-feed" class="activity-feed">
+                            <div class="loading-state">
+                                <div class="spinner small"></div>
+                                <p>Loading recent activity...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- System Status -->
+                    <div class="system-status">
+                        <h3>System Status</h3>
+                        <div class="status-indicators">
+                            <div class="status-item">
+                                <span class="status-dot online"></span>
+                                <span class="status-text">API Server</span>
+                            </div>
+                            <div class="status-item">
+                                <span class="status-dot online"></span>
+                                <span class="status-text">Database</span>
+                            </div>
+                            <div class="status-item">
+                                <span class="status-dot online"></span>
+                                <span class="status-text">WebSocket Server</span>
+                            </div>
+                            <div class="status-item">
+                                <span class="status-dot warning"></span>
+                                <span class="status-text">Payment Gateway</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Users Page -->
+            <div id="users-page" class="page">
+                <div class="page-header">
+                    <h2>Users Management</h2>
+                    <div class="page-actions">
+                        <button id="add-user-btn" class="btn primary">Add User</button>
+                        <button id="export-users-btn" class="btn secondary">Export</button>
+                    </div>
+                </div>
+
+                <div class="filters-bar">
+                    <div class="filter-group">
+                        <label for="user-status-filter">Status:</label>
+                        <select id="user-status-filter" class="filter-select">
+                            <option value="all">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                            <option value="suspended">Suspended</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="user-role-filter">Role:</label>
+                        <select id="user-role-filter" class="filter-select">
+                            <option value="all">All Roles</option>
+                            <option value="passenger">Passenger</option>
+                            <option value="driver">Driver</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+
+                    <div class="search-group">
+                        <input type="text" id="user-search" placeholder="Search users..." class="search-input">
+                    </div>
+                </div>
+
+                <div class="data-table-container">
+                    <table id="users-table" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Balance</th>
+                                <th>Last Login</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="8" class="loading-cell">
+                                    <div class="spinner small"></div>
+                                    Loading users...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <button id="prev-page" class="btn secondary">Previous</button>
+                    <span id="page-info">Page 1 of 1</span>
+                    <button id="next-page" class="btn secondary">Next</button>
+                </div>
+            </div>
+
+            <!-- Trips Page -->
+            <div id="trips-page" class="page">
+                <div class="page-header">
+                    <h2>Trip Management</h2>
+                    <div class="page-actions">
+                        <button id="export-trips-btn" class="btn secondary">Export</button>
+                    </div>
+                </div>
+
+                <div class="filters-bar">
+                    <div class="filter-group">
+                        <label for="trip-status-filter">Status:</label>
+                        <select id="trip-status-filter" class="filter-select">
+                            <option value="all">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="trip-date-filter">Date:</label>
+                        <input type="date" id="trip-date-filter" class="filter-input">
+                    </div>
+
+                    <div class="search-group">
+                        <input type="text" id="trip-search" placeholder="Search trips..." class="search-input">
+                    </div>
+                </div>
+
+                <div class="data-table-container">
+                    <table id="trips-table" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>User</th>
+                                <th>Driver</th>
+                                <th>Route</th>
+                                <th>Status</th>
+                                <th>Fare</th>
+                                <th>Start Time</th>
+                                <th>End Time</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="9" class="loading-cell">
+                                    <div class="spinner small"></div>
+                                    Loading trips...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Settings Page -->
+            <div id="settings-page" class="page">
+                <div class="page-header">
+                    <h2>System Settings</h2>
+                    <button id="save-settings-btn" class="btn primary">Save Changes</button>
+                </div>
+
+                <div class="settings-grid">
+                    <div class="settings-section">
+                        <h3>General Settings</h3>
+                        <div class="setting-item">
+                            <label for="system-name">System Name</label>
+                            <input type="text" id="system-name" class="form-input" value="TPT Transport">
+                        </div>
+
+                        <div class="setting-item">
+                            <label for="default-currency">Default Currency</label>
+                            <select id="default-currency" class="form-input">
+                                <option value="USD">USD ($)</option>
+                                <option value="EUR">EUR (€)</option>
+                                <option value="GBP">GBP (£)</option>
+                            </select>
+                        </div>
+
+                        <div class="setting-item">
+                            <label for="timezone">System Timezone</label>
+                            <select id="timezone" class="form-input">
+                                <option value="UTC">UTC</option>
+                                <option value="America/New_York">Eastern Time</option>
+                                <option value="Europe/London">London</option>
+                                <option value="Pacific/Auckland">Auckland</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3>Fare Settings</h3>
+                        <div class="setting-item">
+                            <label for="base-fare">Base Fare ($)</label>
+                            <input type="number" id="base-fare" class="form-input" step="0.01" value="2.50">
+                        </div>
+
+                        <div class="setting-item">
+                            <label for="per-km-rate">Per Kilometer Rate ($)</label>
+                            <input type="number" id="per-km-rate" class="form-input" step="0.01" value="1.50">
+                        </div>
+
+                        <div class="setting-item">
+                            <label for="night-surcharge">Night Surcharge (%)</label>
+                            <input type="number" id="night-surcharge" class="form-input" step="1" value="20">
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3>Security Settings</h3>
+                        <div class="setting-item">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="two-factor-auth" checked>
+                                Require 2FA for admins
+                            </label>
+                        </div>
+
+                        <div class="setting-item">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="session-timeout" checked>
+                                Enable session timeout
+                            </label>
+                        </div>
+
+                        <div class="setting-item">
+                            <label for="password-policy">Password Policy</label>
+                            <select id="password-policy" class="form-input">
+                                <option value="basic">Basic (8+ chars)</option>
+                                <option value="strong">Strong (12+ chars, mixed case)</option>
+                                <option value="complex">Complex (16+ chars, symbols)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3>API Settings</h3>
+                        <div class="setting-item">
+                            <label for="api-rate-limit">API Rate Limit (requests/minute)</label>
+                            <input type="number" id="api-rate-limit" class="form-input" value="1000">
+                        </div>
+
+                        <div class="setting-item">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="api-logging" checked>
+                                Enable API logging
+                            </label>
+                        </div>
+
+                        <div class="setting-item">
+                            <label for="cors-origins">CORS Origins</label>
+                            <textarea id="cors-origins" class="form-input" rows="3" placeholder="One origin per line">http://localhost:3000
+https://passenger.tpt-transport.com
+https://driver.tpt-transport.com</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Support Dashboard Page -->
+            <div id="support-dashboard-page" class="page">
+                <div class="page-header">
+                    <h2>Support Dashboard</h2>
+                    <div class="page-actions">
+                        <button id="refresh-support-stats" class="btn secondary">Refresh</button>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <!-- Support Metrics -->
+                    <div class="metric-cards">
+                        <div class="metric-card">
+                            <div class="metric-icon">🎫</div>
+                            <div class="metric-content">
+                                <div class="metric-value" id="total-support-tickets">0</div>
+                                <div class="metric-label">Total Tickets</div>
+                            </div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-icon">⏳</div>
+                            <div class="metric-content">
+                                <div class="metric-value" id="open-support-tickets">0</div>
+                                <div class="metric-label">Open Tickets</div>
+                            </div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-icon">👨‍💼</div>
+                            <div class="metric-content">
+                                <div class="metric-value" id="active-support-agents">0</div>
+                                <div class="metric-label">Active Agents</div>
+                            </div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-icon">⭐</div>
+                            <div class="metric-content">
+                                <div class="metric-value" id="avg-satisfaction-rate">0%</div>
+                                <div class="metric-label">Satisfaction Rate</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Support Charts -->
+                    <div class="dashboard-charts">
+                        <div class="chart-container">
+                            <h3>Ticket Volume (Last 30 Days)</h3>
+                            <canvas id="ticket-volume-chart" width="400" height="200"></canvas>
+                        </div>
+
+                        <div class="chart-container">
+                            <h3>Response Time Trends</h3>
+                            <canvas id="response-time-chart" width="400" height="200"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Recent Support Activity -->
+                    <div class="recent-activity">
+                        <h3>Recent Support Activity</h3>
+                        <div id="support-activity-feed" class="activity-feed">
+                            <div class="loading-state">
+                                <div class="spinner small"></div>
+                                <p>Loading support activity...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Agent Performance -->
+                    <div class="agent-performance">
+                        <h3>Agent Performance</h3>
+                        <div id="agent-performance-list" class="performance-list">
+                            <div class="loading-state">
+                                <div class="spinner small"></div>
+                                <p>Loading agent performance...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Support Tickets Page -->
+            <div id="support-tickets-page" class="page">
+                <div class="page-header">
+                    <h2>Support Tickets</h2>
+                    <div class="page-actions">
+                        <button id="create-support-ticket" class="btn primary">Create Ticket</button>
+                        <button id="export-support-tickets" class="btn secondary">Export</button>
+                    </div>
+                </div>
+
+                <div class="filters-bar">
+                    <div class="filter-group">
+                        <label for="support-status-filter">Status:</label>
+                        <select id="support-status-filter" class="filter-select">
+                            <option value="all">All Status</option>
+                            <option value="open">Open</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="resolved">Resolved</option>
+                            <option value="closed">Closed</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="support-priority-filter">Priority:</label>
+                        <select id="support-priority-filter" class="filter-select">
+                            <option value="all">All Priorities</option>
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                            <option value="urgent">Urgent</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="support-agent-filter">Agent:</label>
+                        <select id="support-agent-filter" class="filter-select">
+                            <option value="all">All Agents</option>
+                            <option value="unassigned">Unassigned</option>
+                        </select>
+                    </div>
+
+                    <div class="search-group">
+                        <input type="text" id="support-ticket-search" placeholder="Search tickets..." class="search-input">
+                    </div>
+                </div>
+
+                <div class="data-table-container">
+                    <table id="support-tickets-table" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Subject</th>
+                                <th>User</th>
+                                <th>Category</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Agent</th>
+                                <th>Created</th>
+                                <th>Last Update</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="10" class="loading-cell">
+                                    <div class="spinner small"></div>
+                                    Loading support tickets...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <button id="support-prev-page" class="btn secondary">Previous</button>
+                    <span id="support-page-info">Page 1 of 1</span>
+                    <button id="support-next-page" class="btn secondary">Next</button>
+                </div>
+            </div>
+
+            <!-- Support Agents Page -->
+            <div id="support-agents-page" class="page">
+                <div class="page-header">
+                    <h2>Support Agents</h2>
+                    <div class="page-actions">
+                        <button id="add-support-agent" class="btn primary">Add Agent</button>
+                        <button id="manage-agent-capacity" class="btn secondary">Manage Capacity</button>
+                    </div>
+                </div>
+
+                <div class="agents-overview">
+                    <div class="overview-cards">
+                        <div class="overview-card">
+                            <h4>Total Agents</h4>
+                            <div class="overview-value" id="total-agents">0</div>
+                        </div>
+                        <div class="overview-card">
+                            <h4>Active Agents</h4>
+                            <div class="overview-value" id="active-agents">0</div>
+                        </div>
+                        <div class="overview-card">
+                            <h4>Average Workload</h4>
+                            <div class="overview-value" id="avg-workload">0%</div>
+                        </div>
+                        <div class="overview-card">
+                            <h4>Available Capacity</h4>
+                            <div class="overview-value" id="available-capacity">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="data-table-container">
+                    <table id="support-agents-table" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                                <th>Current Tickets</th>
+                                <th>Capacity</th>
+                                <th>Performance</th>
+                                <th>Last Active</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="9" class="loading-cell">
+                                    <div class="spinner small"></div>
+                                    Loading support agents...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Knowledge Base Page -->
+            <div id="support-kb-page" class="page">
+                <div class="page-header">
+                    <h2>Knowledge Base</h2>
+                    <div class="page-actions">
+                        <button id="add-kb-article" class="btn primary">Add Article</button>
+                        <button id="manage-kb-categories" class="btn secondary">Categories</button>
+                    </div>
+                </div>
+
+                <div class="kb-overview">
+                    <div class="overview-cards">
+                        <div class="overview-card">
+                            <h4>Total Articles</h4>
+                            <div class="overview-value" id="total-articles">0</div>
+                        </div>
+                        <div class="overview-card">
+                            <h4>Published Articles</h4>
+                            <div class="overview-value" id="published-articles">0</div>
+                        </div>
+                        <div class="overview-card">
+                            <h4>Draft Articles</h4>
+                            <div class="overview-value" id="draft-articles">0</div>
+                        </div>
+                        <div class="overview-card">
+                            <h4>Helpful Rate</h4>
+                            <div class="overview-value" id="helpful-rate">0%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="filters-bar">
+                    <div class="filter-group">
+                        <label for="kb-status-filter">Status:</label>
+                        <select id="kb-status-filter" class="filter-select">
+                            <option value="all">All Status</option>
+                            <option value="published">Published</option>
+                            <option value="draft">Draft</option>
+                            <option value="archived">Archived</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="kb-category-filter">Category:</label>
+                        <select id="kb-category-filter" class="filter-select">
+                            <option value="all">All Categories</option>
+                        </select>
+                    </div>
+
+                    <div class="search-group">
+                        <input type="text" id="kb-search" placeholder="Search articles..." class="search-input">
+                    </div>
+                </div>
+
+                <div class="data-table-container">
+                    <table id="kb-articles-table" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Title</th>
+                                <th>Category</th>
+                                <th>Status</th>
+                                <th>Views</th>
+                                <th>Helpful</th>
+                                <th>Author</th>
+                                <th>Last Updated</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="9" class="loading-cell">
+                                    <div class="spinner small"></div>
+                                    Loading knowledge base articles...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Support Analytics Page -->
+            <div id="support-analytics-page" class="page">
+                <div class="page-header">
+                    <h2>Support Analytics</h2>
+                    <div class="page-actions">
+                        <select id="analytics-timeframe" class="filter-select">
+                            <option value="7d">Last 7 Days</option>
+                            <option value="30d">Last 30 Days</option>
+                            <option value="90d">Last 90 Days</option>
+                            <option value="1y">Last Year</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="analytics-grid">
+                    <!-- Key Performance Indicators -->
+                    <div class="kpi-section">
+                        <h3>Key Performance Indicators</h3>
+                        <div class="kpi-grid">
+                            <div class="kpi-card">
+                                <div class="kpi-value" id="avg-response-time">0m</div>
+                                <div class="kpi-label">Avg Response Time</div>
+                                <div class="kpi-trend" id="response-time-trend">↗️ +5%</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-value" id="avg-resolution-time">0h</div>
+                                <div class="kpi-label">Avg Resolution Time</div>
+                                <div class="kpi-trend" id="resolution-time-trend">↘️ -3%</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-value" id="first-contact-resolution">0%</div>
+                                <div class="kpi-label">First Contact Resolution</div>
+                                <div class="kpi-trend" id="fcr-trend">↗️ +2%</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-value" id="customer-satisfaction">0%</div>
+                                <div class="kpi-label">Customer Satisfaction</div>
+                                <div class="kpi-trend" id="csat-trend">↗️ +8%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Analytics Charts -->
+                    <div class="analytics-charts">
+                        <div class="chart-container full-width">
+                            <h3>Ticket Volume by Category</h3>
+                            <canvas id="category-volume-chart" width="600" height="300"></canvas>
+                        </div>
+
+                        <div class="chart-container full-width">
+                            <h3>Agent Performance Comparison</h3>
+                            <canvas id="agent-performance-chart" width="600" height="300"></canvas>
+                        </div>
+
+                        <div class="chart-container">
+                            <h3>Ticket Status Distribution</h3>
+                            <canvas id="status-distribution-chart" width="400" height="300"></canvas>
+                        </div>
+
+                        <div class="chart-container">
+                            <h3>Peak Support Hours</h3>
+                            <canvas id="peak-hours-chart" width="400" height="300"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Detailed Reports -->
+                    <div class="reports-section">
+                        <h3>Detailed Reports</h3>
+                        <div class="report-cards">
+                            <div class="report-card">
+                                <h4>Monthly Performance Report</h4>
+                                <p>Comprehensive analysis of support metrics</p>
+                                <button class="btn secondary small">Generate Report</button>
+                            </div>
+                            <div class="report-card">
+                                <h4>Agent Productivity Report</h4>
+                                <p>Individual agent performance metrics</p>
+                                <button class="btn secondary small">Generate Report</button>
+                            </div>
+                            <div class="report-card">
+                                <h4>Customer Satisfaction Report</h4>
+                                <p>Detailed customer feedback analysis</p>
+                                <button class="btn secondary small">Generate Report</button>
+                            </div>
+                            <div class="report-card">
+                                <h4>Knowledge Base Usage Report</h4>
+                                <p>Article views and helpfulness metrics</p>
+                                <button class="btn secondary small">Generate Report</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Modals -->
+        <div id="user-modal" class="modal" style="display: none;">
+            <div class="modal-content large">
+                <div class="modal-header">
+                    <h3 id="user-modal-title">User Details</h3>
+                    <button class="modal-close" onclick="closeUserModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div id="user-details-content">
+                        <!-- User details will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="trip-modal" class="modal" style="display: none;">
+            <div class="modal-content large">
+                <div class="modal-header">
+                    <h3 id="trip-modal-title">Trip Details</h3>
+                    <button class="modal-close" onclick="closeTripModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div id="trip-details-content">
+                        <!-- Trip details will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Support Modals -->
+        <div id="support-ticket-modal" class="modal" style="display: none;">
+            <div class="modal-content large">
+                <div class="modal-header">
+                    <h3 id="support-ticket-modal-title">Support Ticket Details</h3>
+                    <button class="modal-close" onclick="closeSupportTicketModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div id="support-ticket-details">
+                        <!-- Ticket details will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="support-agent-modal" class="modal" style="display: none;">
+            <div class="modal-content large">
+                <div class="modal-header">
+                    <h3 id="support-agent-modal-title">Support Agent Details</h3>
+                    <button class="modal-close" onclick="closeSupportAgentModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div id="support-agent-details">
+                        <!-- Agent details will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="kb-article-modal" class="modal" style="display: none;">
+            <div class="modal-content large">
+                <div class="modal-header">
+                    <h3 id="kb-article-modal-title">Knowledge Base Article</h3>
+                    <button class="modal-close" onclick="closeKBArticleModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div id="kb-article-content">
+                        <!-- Article content will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notifications -->
+        <div id="notification-container" class="notification-container"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/charts.js"></script>
+</body>
+</html>

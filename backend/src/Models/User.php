@@ -1,0 +1,334 @@
+<?php
+namespace TPT\Models;
+
+use TPT\Core\Model;
+use TPT\Core\Encryption;
+
+/**
+ * User Model
+ * Handles user data operations with encryption for sensitive data
+ */
+class User extends Model
+{
+    protected $table = 'users';
+    protected $fillable = [
+        'email',
+        'password_hash',
+        'first_name',
+        'last_name',
+        'phone',
+        'date_of_birth',
+        'profile_image_url'
+    ];
+    protected $hidden = [
+        'password_hash'
+    ];
+    protected $casts = [
+        'is_active' => 'boolean',
+        'email_verified' => 'boolean',
+        'phone_verified' => 'boolean',
+        'date_of_birth' => 'datetime',
+        'last_login_at' => 'datetime',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime'
+    ];
+
+    // Fields that should be encrypted
+    protected $encryptedFields = [
+        'phone',
+        'date_of_birth'
+    ];
+
+    private $encryption;
+
+    /**
+     * Constructor with encryption initialization
+     */
+    public function __construct($db = null)
+    {
+        parent::__construct($db);
+        $this->encryption = new Encryption();
+    }
+
+    /**
+     * Override create method to encrypt sensitive fields
+     */
+    public function create($data)
+    {
+        // Encrypt sensitive fields before saving
+        $data = $this->encryption->encryptFields($data, $this->encryptedFields);
+
+        return parent::create($data);
+    }
+
+    /**
+     * Override update method to encrypt sensitive fields
+     */
+    public function update($id, $data)
+    {
+        // Encrypt sensitive fields before updating
+        $data = $this->encryption->encryptFields($data, $this->encryptedFields);
+
+        return parent::update($id, $data);
+    }
+
+    /**
+     * Override find method to decrypt sensitive fields
+     */
+    public function find($id)
+    {
+        $result = parent::find($id);
+
+        if ($result) {
+            // Decrypt sensitive fields after retrieval
+            $result = $this->encryption->decryptFields($result, $this->encryptedFields);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Override findOneBy method to decrypt sensitive fields
+     */
+    public function findOneBy($conditions)
+    {
+        $result = parent::findOneBy($conditions);
+
+        if ($result) {
+            // Decrypt sensitive fields after retrieval
+            $result = $this->encryption->decryptFields($result, $this->encryptedFields);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Override findBy method to decrypt sensitive fields
+     */
+    public function findBy($conditions, $limit = null, $offset = null)
+    {
+        $results = parent::findBy($conditions, $limit, $offset);
+
+        // Decrypt sensitive fields for each result
+        foreach ($results as &$result) {
+            $result = $this->encryption->decryptFields($result, $this->encryptedFields);
+        }
+
+        return $results;
+    }
+
+    /**
+     * Override toArray method to decrypt sensitive fields
+     */
+    public function toArray()
+    {
+        $data = parent::toArray();
+
+        // Decrypt sensitive fields before returning
+        return $this->encryption->decryptFields($data, $this->encryptedFields);
+    }
+
+    /**
+     * Get user's full name
+     */
+    public function getFullNameAttribute()
+    {
+        return trim($this->first_name . ' ' . $this->last_name);
+    }
+
+    /**
+     * Get user's age
+     */
+    public function getAgeAttribute()
+    {
+        if (!$this->date_of_birth) {
+            return null;
+        }
+
+        $now = new \DateTime();
+        $diff = $now->diff($this->date_of_birth);
+        return $diff->y;
+    }
+
+    /**
+     * Check if user is active
+     */
+    public function isActive()
+    {
+        return $this->is_active;
+    }
+
+    /**
+     * Check if email is verified
+     */
+    public function isEmailVerified()
+    {
+        return $this->email_verified;
+    }
+
+    /**
+     * Check if phone is verified
+     */
+    public function isPhoneVerified()
+    {
+        return $this->phone_verified;
+    }
+
+    /**
+     * Get user's groups
+     */
+    public function getGroups($userId = null)
+    {
+        $userId = $userId ?: $this->id;
+        return $this->db->fetchAll("
+            SELECT g.* FROM groups g
+            JOIN group_members gm ON g.id = gm.group_id
+            WHERE gm.user_id = ?
+        ", [$userId]);
+    }
+
+    /**
+     * Get user's balance
+     */
+    public function getBalance($currency = 'USD')
+    {
+        $balance = $this->db->fetchOne("
+            SELECT * FROM balances
+            WHERE user_id = ? AND currency = ?
+        ", [$this->id, $currency]);
+
+        return $balance ?: ['amount' => 0, 'available_amount' => 0];
+    }
+
+    /**
+     * Get user's trips
+     */
+    public function getTrips($limit = 50, $offset = 0)
+    {
+        return $this->db->fetchAll("
+            SELECT * FROM trips
+            WHERE user_id = ?
+            ORDER BY created_at DESC
+            LIMIT ? OFFSET ?
+        ", [$this->id, $limit, $offset]);
+    }
+
+    /**
+     * Get user's roles
+     */
+    public function getRoles()
+    {
+        return $this->db->fetchAll("
+            SELECT r.* FROM roles r
+            JOIN user_roles ur ON r.id = ur.role_id
+            WHERE ur.user_id = ?
+        ", [$this->id]);
+    }
+
+    /**
+     * Get user's permissions
+     */
+    public function getPermissions()
+    {
+        return $this->db->fetchAll("
+            SELECT DISTINCT p.* FROM permissions p
+            JOIN role_permissions rp ON p.id = rp.permission_id
+            JOIN user_roles ur ON rp.role_id = ur.role_id
+            WHERE ur.user_id = ?
+        ", [$this->id]);
+    }
+
+    /**
+     * Check if user has specific role
+     */
+    public function hasRole($roleName)
+    {
+        $roles = array_column($this->getRoles(), 'name');
+        return in_array($roleName, $roles);
+    }
+
+    /**
+     * Check if user has specific permission
+     */
+    public function hasPermission($permissionName)
+    {
+        $permissions = array_column($this->getPermissions(), 'name');
+        return in_array($permissionName, $permissions);
+    }
+
+    /**
+     * Update last login
+     */
+    public function updateLastLogin()
+    {
+        $this->db->update(
+            'users',
+            ['last_login_at' => date('c')],
+            'id = ?',
+            [$this->id]
+        );
+    }
+
+    /**
+     * Verify password
+     */
+    public function verifyPassword($password)
+    {
+        return password_verify($password, $this->password_hash);
+    }
+
+    /**
+     * Set new password
+     */
+    public function setPassword($password)
+    {
+        $this->password_hash = password_hash($password, PASSWORD_BCRYPT, ['cost' => BCRYPT_COST]);
+        return $this;
+    }
+
+    /**
+     * Find user by email
+     */
+    public static function findByEmail($email)
+    {
+        $instance = new static();
+        return $instance->findOneBy(['email' => $email]);
+    }
+
+    /**
+     * Find active users
+     */
+    public static function findActive()
+    {
+        $instance = new static();
+        return $instance->findBy(['is_active' => true]);
+    }
+
+    /**
+     * Create user with validation
+     */
+    public static function createUser($data)
+    {
+        // Validate required fields
+        $required = ['email', 'password', 'first_name', 'last_name'];
+        foreach ($required as $field) {
+            if (empty($data[$field])) {
+                throw new \Exception("Field '{$field}' is required");
+            }
+        }
+
+        // Check if email already exists
+        if (self::findByEmail($data['email'])) {
+            throw new \Exception("Email already exists");
+        }
+
+        // Hash password
+        $data['password_hash'] = password_hash($data['password'], PASSWORD_BCRYPT, ['cost' => BCRYPT_COST]);
+        unset($data['password']);
+
+        // Create user
+        $instance = new static();
+        return $instance->create($data);
+    }
+}
+?>

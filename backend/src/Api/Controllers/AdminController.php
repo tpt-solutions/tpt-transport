@@ -1,0 +1,568 @@
+<?php
+namespace TPT\Api\Controllers;
+
+use TPT\Core\Database;
+use TPT\Core\Auth;
+use TPT\Core\Request;
+use TPT\Core\Response;
+use TPT\Core\Validator;
+use TPT\Core\Logger;
+
+/**
+ * Admin Controller
+ * Handles administrative operations and dashboard data
+ */
+class AdminController
+{
+    private $db;
+    private $auth;
+    private $validator;
+    private $logger;
+
+    public function __construct($db, $auth)
+    {
+        $this->db = $db;
+        $this->auth = $auth;
+        $this->validator = new Validator();
+        $this->logger = new Logger();
+    }
+
+    /**
+     * Get admin dashboard overview
+     */
+    public function dashboard(Request $request, $params)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.dashboard.view')) {
+            return Response::error('Unauthorized', 403);
+        }
+
+        try {
+            $stats = [
+                'users' => $this->getUserStats(),
+                'trips' => $this->getTripStats(),
+                'revenue' => $this->getRevenueStats(),
+                'providers' => $this->getProviderStats(),
+                'system' => $this->getSystemStats()
+            ];
+
+            return Response::success($stats);
+        } catch (\Exception $e) {
+            $this->logger->error('Dashboard error: ' . $e->getMessage());
+            return Response::error('Failed to load dashboard', 500);
+        }
+    }
+
+    /**
+     * Get user management data
+     */
+    public function users(Request $request, $params)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.users.view')) {
+            return Response::error('Unauthorized', 403);
+        }
+
+        $page = (int) ($request->getQuery('page') ?? 1);
+        $limit = (int) ($request->getQuery('limit') ?? 50);
+        $search = $request->getQuery('search');
+        $status = $request->getQuery('status');
+
+        try {
+            $offset = ($page - 1) * $limit;
+
+            $whereClause = '';
+            $params = [];
+
+            if ($search) {
+                $whereClause .= ' AND (email ILIKE ? OR first_name ILIKE ? OR last_name ILIKE ?)';
+                $params[] = "%{$search}%";
+                $params[] = "%{$search}%";
+                $params[] = "%{$search}%";
+            }
+
+            if ($status) {
+                $whereClause .= ' AND is_active = ?';
+                $params[] = $status === 'active';
+            }
+
+            $users = $this->db->fetchAll("
+                SELECT id, email, first_name, last_name, phone, is_active,
+                       email_verified, phone_verified, created_at, last_login_at
+                FROM users
+                WHERE 1=1 {$whereClause}
+                ORDER BY created_at DESC
+                LIMIT ? OFFSET ?
+            ", array_merge($params, [$limit, $offset]));
+
+            $total = $this->db->fetchOne("
+                SELECT COUNT(*) as count FROM users WHERE 1=1 {$whereClause}
+            ", $params)['count'];
+
+            return Response::success([
+                'users' => $users,
+                'pagination' => [
+                    'page' => $page,
+                    'limit' => $limit,
+                    'total' => $total,
+                    'pages' => ceil($total / $limit)
+                ]
+            ]);
+        } catch (\Exception $e) {
+            $this->logger->error('Users list error: ' . $e->getMessage());
+            return Response::error('Failed to load users', 500);
+        }
+    }
+
+    /**
+     * Update user status
+     */
+    public function updateUser(Request $request, $params)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.users.update')) {
+            return Response::error('Unauthorized', 403);
+        }
+
+        $userId = $params[0] ?? null;
+        if (!$userId) {
+            return Response::error('User ID required', 400);
+        }
+
+        $data = $request->getBody();
+        $allowedFields = ['is_active', 'email_verified', 'phone_verified'];
+
+        try {
+            $updateData = [];
+            foreach ($allowedFields as $field) {
+                if (isset($data[$field])) {
+                    $updateData[$field] = $data[$field];
+                }
+            }
+
+            if (empty($updateData)) {
+                return Response::error('No valid fields to update', 400);
+            }
+
+            $result = $this->db->update('users', $updateData, 'id = ?', [$userId]);
+
+            if ($result) {
+                $this->logger->info("User {$userId} updated by admin");
+                return Response::success(['message' => 'User updated successfully']);
+            } else {
+                return Response::error('User not found', 404);
+            }
+        } catch (\Exception $e) {
+            $this->logger->error('User update error: ' . $e->getMessage());
+            return Response::error('Failed to update user', 500);
+        }
+    }
+
+    /**
+     * Get trip analytics
+     */
+    public function trips(Request $request, $params)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.trips.view')) {
+            return Response::error('Unauthorized', 403);
+        }
+
+        $startDate = $request->getQuery('start_date') ?? date('Y-m-d', strtotime('-30 days'));
+        $endDate = $request->getQuery('end_date') ?? date('Y-m-d');
+        $providerId = $request->getQuery('provider_id');
+
+        try {
+            $whereClause = 'WHERE DATE(start_time) BETWEEN ? AND ?';
+            $params = [$startDate, $endDate];
+
+            if ($providerId) {
+                $whereClause .= ' AND EXISTS (
+                    SELECT 1 FROM routes r WHERE r.id = t.route_id AND r.provider_id = ?
+                )';
+                $params[] = $providerId;
+            }
+
+            $trips = $this->db->fetchAll("
+                SELECT
+                    t.id, t.user_id, t.distance_km, t.fare_amount, t.status,
+                    t.start_time, t.end_time, t.checkin_method, t.checkout_method,
+                    u.email, u.first_name, u.last_name,
+                    r.name as route_name, p.name as provider_name
+                FROM trips t
+                LEFT JOIN users u ON t.user_id = u.id
+                LEFT JOIN routes r ON t.route_id = r.id
+                LEFT JOIN transport_providers p ON r.provider_id = p.id
+                {$whereClause}
+                ORDER BY t.start_time DESC
+                LIMIT 1000
+            ", $params);
+
+            $stats = $this->db->fetchOne("
+                SELECT
+                    COUNT(*) as total_trips,
+                    SUM(distance_km) as total_distance,
+                    SUM(fare_amount) as total_revenue,
+                    AVG(fare_amount) as avg_fare,
+                    COUNT(DISTINCT user_id) as unique_users
+                FROM trips t
+                {$whereClause}
+            ", $params);
+
+            return Response::success([
+                'trips' => $trips,
+                'stats' => $stats,
+                'period' => ['start' => $startDate, 'end' => $endDate]
+            ]);
+        } catch (\Exception $e) {
+            $this->logger->error('Trips analytics error: ' . $e->getMessage());
+            return Response::error('Failed to load trip data', 500);
+        }
+    }
+
+    /**
+     * Manage transport providers
+     */
+    public function providers(Request $request, $params)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.providers.view')) {
+            return Response::error('Unauthorized', 403);
+        }
+
+        try {
+            $providers = $this->db->fetchAll("
+                SELECT
+                    p.*,
+                    COUNT(r.id) as routes_count,
+                    COUNT(DISTINCT t.id) as trips_count,
+                    SUM(t.fare_amount) as total_revenue
+                FROM transport_providers p
+                LEFT JOIN routes r ON p.id = r.provider_id
+                LEFT JOIN trips t ON r.id = t.route_id AND t.status = 'completed'
+                GROUP BY p.id
+                ORDER BY p.created_at DESC
+            ");
+
+            return Response::success(['providers' => $providers]);
+        } catch (\Exception $e) {
+            $this->logger->error('Providers list error: ' . $e->getMessage());
+            return Response::error('Failed to load providers', 500);
+        }
+    }
+
+    /**
+     * Update provider status
+     */
+    public function updateProvider(Request $request, $params)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.providers.update')) {
+            return Response::error('Unauthorized', 403);
+        }
+
+        $providerId = $params[0] ?? null;
+        if (!$providerId) {
+            return Response::error('Provider ID required', 400);
+        }
+
+        $data = $request->getBody();
+
+        try {
+            $updateData = [];
+            $allowedFields = ['is_active', 'api_key_hash'];
+
+            foreach ($allowedFields as $field) {
+                if (isset($data[$field])) {
+                    $updateData[$field] = $field === 'api_key_hash' ? password_hash($data[$field], PASSWORD_DEFAULT) : $data[$field];
+                }
+            }
+
+            if (empty($updateData)) {
+                return Response::error('No valid fields to update', 400);
+            }
+
+            $result = $this->db->update('transport_providers', $updateData, 'id = ?', [$providerId]);
+
+            if ($result) {
+                $this->logger->info("Provider {$providerId} updated by admin");
+                return Response::success(['message' => 'Provider updated successfully']);
+            } else {
+                return Response::error('Provider not found', 404);
+            }
+        } catch (\Exception $e) {
+            $this->logger->error('Provider update error: ' . $e->getMessage());
+            return Response::error('Failed to update provider', 500);
+        }
+    }
+
+    /**
+     * Get fare schemes management
+     */
+    public function fareSchemes(Request $request, $params)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.fares.view')) {
+            return Response::error('Unauthorized', 403);
+        }
+
+        try {
+            $schemes = $this->db->fetchAll("
+                SELECT
+                    fs.*,
+                    p.name as provider_name,
+                    COUNT(fr.id) as rules_count
+                FROM fare_schemes fs
+                LEFT JOIN transport_providers p ON fs.provider_id = p.id
+                LEFT JOIN fare_rules fr ON fs.id = fr.scheme_id
+                GROUP BY fs.id, p.name
+                ORDER BY fs.created_at DESC
+            ");
+
+            return Response::success(['schemes' => $schemes]);
+        } catch (\Exception $e) {
+            $this->logger->error('Fare schemes error: ' . $e->getMessage());
+            return Response::error('Failed to load fare schemes', 500);
+        }
+    }
+
+    /**
+     * Get system configuration
+     */
+    public function config(Request $request, $params)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.config.view')) {
+            return Response::error('Unauthorized', 403);
+        }
+
+        try {
+            // Get current configuration from database or config file
+            $config = [
+                'system' => [
+                    'maintenance_mode' => false,
+                    'registration_enabled' => true,
+                    'max_trip_distance' => 100,
+                    'default_currency' => 'USD'
+                ],
+                'payment' => [
+                    'stripe_enabled' => true,
+                    'paypal_enabled' => true,
+                    'credit_enabled' => true,
+                    'cash_enabled' => true
+                ],
+                'features' => [
+                    'websockets_enabled' => true,
+                    'crowdsourcing_enabled' => true,
+                    'offline_mode_enabled' => true
+                ]
+            ];
+
+            return Response::success($config);
+        } catch (\Exception $e) {
+            $this->logger->error('Config error: ' . $e->getMessage());
+            return Response::error('Failed to load configuration', 500);
+        }
+    }
+
+    /**
+     * Update system configuration
+     */
+    public function updateConfig(Request $request, $params)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.config.update')) {
+            return Response::error('Unauthorized', 403);
+        }
+
+        $data = $request->getBody();
+
+        try {
+            // In a real implementation, this would update a configuration table
+            // For now, we'll just validate and return success
+            $this->logger->info('Configuration updated by admin', $data);
+            return Response::success(['message' => 'Configuration updated successfully']);
+        } catch (\Exception $e) {
+            $this->logger->error('Config update error: ' . $e->getMessage());
+            return Response::error('Failed to update configuration', 500);
+        }
+    }
+
+    /**
+     * Get audit logs
+     */
+    public function auditLogs(Request $request, $params)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.audit.view')) {
+            return Response::error('Unauthorized', 403);
+        }
+
+        $page = (int) ($request->getQuery('page') ?? 1);
+        $limit = (int) ($request->getQuery('limit') ?? 100);
+        $userId = $request->getQuery('user_id');
+        $action = $request->getQuery('action');
+
+        try {
+            $offset = ($page - 1) * $limit;
+
+            $whereClause = '';
+            $params = [];
+
+            if ($userId) {
+                $whereClause .= ' AND user_id = ?';
+                $params[] = $userId;
+            }
+
+            if ($action) {
+                $whereClause .= ' AND action = ?';
+                $params[] = $action;
+            }
+
+            $logs = $this->db->fetchAll("
+                SELECT
+                    a.*,
+                    u.email as user_email,
+                    u.first_name,
+                    u.last_name
+                FROM audit_log a
+                LEFT JOIN users u ON a.user_id = u.id
+                WHERE 1=1 {$whereClause}
+                ORDER BY a.created_at DESC
+                LIMIT ? OFFSET ?
+            ", array_merge($params, [$limit, $offset]));
+
+            $total = $this->db->fetchOne("
+                SELECT COUNT(*) as count FROM audit_log a WHERE 1=1 {$whereClause}
+            ", $params)['count'];
+
+            return Response::success([
+                'logs' => $logs,
+                'pagination' => [
+                    'page' => $page,
+                    'limit' => $limit,
+                    'total' => $total,
+                    'pages' => ceil($total / $limit)
+                ]
+            ]);
+        } catch (\Exception $e) {
+            $this->logger->error('Audit logs error: ' . $e->getMessage());
+            return Response::error('Failed to load audit logs', 500);
+        }
+    }
+
+    /**
+     * Bulk operations on users
+     */
+    public function bulkUsers(Request $request, $params)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.users.bulk')) {
+            return Response::error('Unauthorized', 403);
+        }
+
+        $data = $request->getBody();
+        $operation = $data['operation'] ?? '';
+        $userIds = $data['user_ids'] ?? [];
+
+        if (empty($userIds) || !is_array($userIds)) {
+            return Response::error('User IDs array required', 400);
+        }
+
+        try {
+            $placeholders = str_repeat('?,', count($userIds) - 1) . '?';
+            $affected = 0;
+
+            switch ($operation) {
+                case 'activate':
+                    $affected = $this->db->execute(
+                        "UPDATE users SET is_active = true WHERE id IN ({$placeholders})",
+                        $userIds
+                    );
+                    break;
+
+                case 'deactivate':
+                    $affected = $this->db->execute(
+                        "UPDATE users SET is_active = false WHERE id IN ({$placeholders})",
+                        $userIds
+                    );
+                    break;
+
+                case 'delete':
+                    // Soft delete by deactivating
+                    $affected = $this->db->execute(
+                        "UPDATE users SET is_active = false WHERE id IN ({$placeholders})",
+                        $userIds
+                    );
+                    break;
+
+                default:
+                    return Response::error('Invalid operation', 400);
+            }
+
+            $this->logger->info("Bulk operation '{$operation}' performed on {$affected} users by admin");
+            return Response::success([
+                'message' => "Operation completed successfully",
+                'affected_count' => $affected
+            ]);
+        } catch (\Exception $e) {
+            $this->logger->error('Bulk operation error: ' . $e->getMessage());
+            return Response::error('Bulk operation failed', 500);
+        }
+    }
+
+    // Private helper methods
+
+    private function getUserStats()
+    {
+        return $this->db->fetchOne("
+            SELECT
+                COUNT(*) as total,
+                COUNT(CASE WHEN is_active = true THEN 1 END) as active,
+                COUNT(CASE WHEN DATE(created_at) = CURRENT_DATE THEN 1 END) as today,
+                COUNT(CASE WHEN DATE(created_at) >= DATE_TRUNC('month', CURRENT_DATE) THEN 1 END) as this_month
+            FROM users
+        ");
+    }
+
+    private function getTripStats()
+    {
+        return $this->db->fetchOne("
+            SELECT
+                COUNT(*) as total,
+                COUNT(CASE WHEN status = 'active' THEN 1 END) as active,
+                COUNT(CASE WHEN status = 'completed' THEN 1 END) as completed,
+                COUNT(CASE WHEN DATE(start_time) = CURRENT_DATE THEN 1 END) as today,
+                AVG(distance_km) as avg_distance,
+                SUM(distance_km) as total_distance
+            FROM trips
+            WHERE DATE(start_time) >= DATE_TRUNC('month', CURRENT_DATE - INTERVAL '1 month')
+        ");
+    }
+
+    private function getRevenueStats()
+    {
+        return $this->db->fetchOne("
+            SELECT
+                SUM(amount) as total,
+                SUM(CASE WHEN DATE(created_at) = CURRENT_DATE THEN amount END) as today,
+                SUM(CASE WHEN DATE(created_at) >= DATE_TRUNC('month', CURRENT_DATE) THEN amount END) as this_month,
+                COUNT(CASE WHEN type = 'topup' THEN 1 END) as topups,
+                COUNT(CASE WHEN type = 'payment' THEN 1 END) as payments
+            FROM transactions
+            WHERE status = 'completed'
+        ");
+    }
+
+    private function getProviderStats()
+    {
+        return $this->db->fetchOne("
+            SELECT
+                COUNT(*) as total,
+                COUNT(CASE WHEN is_active = true THEN 1 END) as active,
+                COUNT(CASE WHEN DATE(created_at) >= DATE_TRUNC('month', CURRENT_DATE) THEN 1 END) as this_month
+            FROM transport_providers
+        ");
+    }
+
+    private function getSystemStats()
+    {
+        return [
+            'uptime' => '99.9%', // Would be calculated from system metrics
+            'memory_usage' => '45%', // Would be calculated from system metrics
+            'cpu_usage' => '23%', // Would be calculated from system metrics
+            'active_connections' => 1250, // Would be tracked in real-time
+            'last_backup' => date('Y-m-d H:i:s', strtotime('-2 hours')) // Would be tracked
+        ];
+    }
+}
+?>

@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#FF6B35">
+    <meta name="description" content="TPT Transport Driver App - Professional transportation management">
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Favicon and Icons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Title -->
+    <title>TPT Driver</title>
+
+    <!-- Preload critical resources -->
+    <link rel="preload" href="css/styles.css" as="style">
+    <link rel="preload" href="js/app.js" as="script">
+    <link rel="preload" href="js/api.js" as="script">
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <div class="loading-text">Loading TPT Driver...</div>
+        </div>
+    </div>
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="login-screen" style="display: none;">
+        <div class="login-container">
+            <div class="login-header">
+                <h1>TPT Driver</h1>
+                <p>Professional transportation management</p>
+            </div>
+
+            <form id="login-form" class="login-form">
+                <div class="form-group">
+                    <label for="login-email">Email</label>
+                    <input type="email" id="login-email" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" class="form-input" required>
+                </div>
+
+                <button type="submit" class="btn primary full-width">Sign In</button>
+            </form>
+
+            <div class="login-footer">
+                <p>Don't have an account? <a href="#" onclick="showRegister()">Register here</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Screen -->
+    <div id="register-screen" class="register-screen" style="display: none;">
+        <div class="register-container">
+            <div class="register-header">
+                <h1>Join TPT Driver</h1>
+                <p>Create your driver account</p>
+            </div>
+
+            <form id="register-form" class="register-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="register-first-name">First Name</label>
+                        <input type="text" id="register-first-name" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="register-last-name">Last Name</label>
+                        <input type="text" id="register-last-name" class="form-input" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="register-email">Email</label>
+                    <input type="email" id="register-email" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="register-phone">Phone</label>
+                    <input type="tel" id="register-phone" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="register-password">Password</label>
+                    <input type="password" id="register-password" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="register-license">Driver License Number</label>
+                    <input type="text" id="register-license" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="register-vehicle">Vehicle Details</label>
+                    <textarea id="register-vehicle" class="form-input" rows="3" placeholder="Make, model, year, license plate"></textarea>
+                </div>
+
+                <button type="submit" class="btn primary full-width">Create Account</button>
+            </form>
+
+            <div class="register-footer">
+                <p>Already have an account? <a href="#" onclick="showLogin()">Sign in here</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- App Container -->
+    <div id="app" class="app-container" style="display: none;">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <button id="menu-btn" class="menu-btn" aria-label="Menu">
+                    <span class="menu-icon"></span>
+                </button>
+                <div class="header-info">
+                    <div class="status-indicator" id="driver-status">
+                        <span class="status-dot offline"></span>
+                        <span class="status-text">Offline</span>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button id="notifications-btn" class="notifications-btn" aria-label="Notifications">
+                        <span class="notification-badge" id="notification-count" style="display: none;">0</span>
+                        🔔
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation Sidebar -->
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div class="user-avatar" id="user-avatar">
+                    <span id="user-initials">D</span>
+                </div>
+                <div class="user-info">
+                    <div class="user-name" id="user-name">Driver Name</div>
+                    <div class="user-status" id="user-status">Offline</div>
+                </div>
+            </div>
+
+            <ul class="nav-menu">
+                <li class="nav-item active" data-page="dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">Dashboard</span>
+                </li>
+                <li class="nav-item" data-page="routes">
+                    <span class="nav-icon">🛣️</span>
+                    <span class="nav-text">My Routes</span>
+                </li>
+                <li class="nav-item" data-page="trips">
+                    <span class="nav-icon">🚐</span>
+                    <span class="nav-text">Active Trips</span>
+                </li>
+                <li class="nav-item" data-page="earnings">
+                    <span class="nav-icon">💰</span>
+                    <span class="nav-text">Earnings</span>
+                </li>
+                <li class="nav-item" data-page="passengers">
+                    <span class="nav-icon">👥</span>
+                    <span class="nav-text">Passengers</span>
+                </li>
+                <li class="nav-item" data-page="profile">
+                    <span class="nav-icon">👤</span>
+                    <span class="nav-text">Profile</span>
+                </li>
+                <li class="nav-item" data-page="settings">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-text">Settings</span>
+                </li>
+            </ul>
+
+            <div class="sidebar-footer">
+                <button id="logout-btn" class="logout-btn">
+                    <span class="logout-icon">🚪</span>
+                    <span class="logout-text">Logout</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Dashboard Page -->
+            <div id="dashboard-page" class="page active">
+                <div class="dashboard-content">
+                    <!-- Status Card -->
+                    <div class="status-card">
+                        <div class="status-header">
+                            <h2>Driver Status</h2>
+                            <button id="toggle-status-btn" class="btn primary">Go Online</button>
+                        </div>
+                        <div class="status-info">
+                            <div class="status-metric">
+                                <span class="metric-label">Today's Earnings</span>
+                                <span class="metric-value" id="today-earnings">$0.00</span>
+                            </div>
+                            <div class="status-metric">
+                                <span class="metric-label">Active Passengers</span>
+                                <span class="metric-value" id="active-passengers">0</span>
+                            </div>
+                            <div class="status-metric">
+                                <span class="metric-label">Completed Trips</span>
+                                <span class="metric-value" id="completed-trips">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="quick-actions">
+                        <button id="scan-qr-btn" class="action-btn primary">
+                            <span class="action-icon">📱</span>
+                            <span class="action-text">Scan QR</span>
+                        </button>
+                        <button id="start-route-btn" class="action-btn secondary">
+                            <span class="action-icon">🚦</span>
+                            <span class="action-text">Start Route</span>
+                        </button>
+                        <button id="emergency-btn" class="action-btn danger">
+                            <span class="action-icon">🚨</span>
+                            <span class="action-text">Emergency</span>
+                        </button>
+                    </div>
+
+                    <!-- Active Trips -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Active Trips</h3>
+                        </div>
+                        <div class="card-content">
+                            <div id="active-trips-list" class="trips-list">
+                                <div class="empty-state">
+                                    <span class="empty-icon">🚐</span>
+                                    <p>No active trips</p>
+                                    <p>Scan passenger QR codes to start trips</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Recent Activity</h3>
+                        </div>
+                        <div class="card-content">
+                            <div id="recent-activity-list" class="activity-list">
+                                <div class="loading-state">
+                                    <div class="spinner small"></div>
+                                    <p>Loading activity...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Routes Page -->
+            <div id="routes-page" class="page">
+                <div class="page-header">
+                    <h2>My Routes</h2>
+                    <button id="refresh-routes-btn" class="btn secondary">Refresh</button>
+                </div>
+
+                <div id="routes-list" class="routes-list">
+                    <div class="loading-state">
+                        <div class="spinner"></div>
+                        <p>Loading routes...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trips Page -->
+            <div id="trips-page" class="page">
+                <div class="page-header">
+                    <h2>Trip History</h2>
+                    <div class="page-actions">
+                        <select id="trip-filter" class="filter-select">
+                            <option value="all">All Trips</option>
+                            <option value="today">Today</option>
+                            <option value="week">This Week</option>
+                            <option value="month">This Month</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="trip-history-list" class="trips-list full">
+                    <div class="loading-state">
+                        <div class="spinner"></div>
+                        <p>Loading trip history...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Earnings Page -->
+            <div id="earnings-page" class="page">
+                <div class="page-header">
+                    <h2>Earnings</h2>
+                </div>
+
+                <div class="earnings-content">
+                    <!-- Earnings Summary -->
+                    <div class="card earnings-summary">
+                        <div class="card-header">
+                            <h3>Earnings Summary</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="earnings-grid">
+                                <div class="earnings-metric">
+                                    <span class="metric-label">Today</span>
+                                    <span class="metric-value" id="earnings-today">$0.00</span>
+                                </div>
+                                <div class="earnings-metric">
+                                    <span class="metric-label">This Week</span>
+                                    <span class="metric-value" id="earnings-week">$0.00</span>
+                                </div>
+                                <div class="earnings-metric">
+                                    <span class="metric-label">This Month</span>
+                                    <span class="metric-value" id="earnings-month">$0.00</span>
+                                </div>
+                                <div class="earnings-metric">
+                                    <span class="metric-label">Total</span>
+                                    <span class="metric-value" id="earnings-total">$0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Earnings History -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Earnings History</h3>
+                        </div>
+                        <div class="card-content">
+                            <div id="earnings-history-list" class="earnings-list">
+                                <div class="loading-state">
+                                    <div class="spinner small"></div>
+                                    <p>Loading earnings...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Passengers Page -->
+            <div id="passengers-page" class="page">
+                <div class="page-header">
+                    <h2>Current Passengers</h2>
+                </div>
+
+                <div id="passengers-list" class="passengers-list">
+                    <div class="empty-state">
+                        <span class="empty-icon">👥</span>
+                        <p>No active passengers</p>
+                        <p>Passengers will appear here when they scan their QR codes</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Page -->
+            <div id="profile-page" class="page">
+                <div class="page-header">
+                    <h2>Driver Profile</h2>
+                </div>
+
+                <div class="profile-content">
+                    <div class="card">
+                        <div class="card-content">
+                            <div class="profile-form">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="profile-first-name">First Name</label>
+                                        <input type="text" id="profile-first-name" class="form-input">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="profile-last-name">Last Name</label>
+                                        <input type="text" id="profile-last-name" class="form-input">
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="profile-email">Email</label>
+                                    <input type="email" id="profile-email" class="form-input" readonly>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="profile-phone">Phone</label>
+                                    <input type="tel" id="profile-phone" class="form-input">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="profile-license">Driver License</label>
+                                    <input type="text" id="profile-license" class="form-input">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="profile-vehicle">Vehicle Details</label>
+                                    <textarea id="profile-vehicle" class="form-input" rows="3"></textarea>
+                                </div>
+
+                                <button id="update-profile-btn" class="btn primary">Update Profile</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Page -->
+            <div id="settings-page" class="page">
+                <div class="page-header">
+                    <h2>Settings</h2>
+                </div>
+
+                <div class="settings-content">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Driving Preferences</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="setting-item">
+                                <label class="setting-label">
+                                    <input type="checkbox" id="auto-accept">
+                                    Auto-accept trip requests
+                                </label>
+                            </div>
+                            <div class="setting-item">
+                                <label class="setting-label">
+                                    <input type="checkbox" id="gps-tracking">
+                                    Enable GPS tracking
+                                </label>
+                            </div>
+                            <div class="setting-item">
+                                <label class="setting-label">
+                                    <input type="checkbox" id="notifications">
+                                    Push notifications
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Vehicle Settings</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="form-group">
+                                <label for="max-passengers">Maximum Passengers</label>
+                                <select id="max-passengers" class="form-input">
+                                    <option value="4">4 passengers</option>
+                                    <option value="6">6 passengers</option>
+                                    <option value="8">8 passengers</option>
+                                    <option value="12">12 passengers</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="service-areas">Service Areas</label>
+                                <textarea id="service-areas" class="form-input" rows="3" placeholder="List your service areas"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- QR Scanner Modal -->
+        <div id="qr-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Scan Passenger QR Code</h3>
+                    <button class="modal-close" onclick="closeQRModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div id="qr-reader" class="qr-reader"></div>
+                    <div class="qr-instructions">
+                        <p>Scan passenger's QR code to start their trip</p>
+                        <p>You can also enter a code manually:</p>
+                        <input type="text" id="manual-qr-code" placeholder="Enter QR code" class="form-input">
+                        <button onclick="processManualQRCode()" class="btn primary">Process Code</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trip Details Modal -->
+        <div id="trip-modal" class="modal" style="display: none;">
+            <div class="modal-content large">
+                <div class="modal-header">
+                    <h3>Trip Details</h3>
+                    <button class="modal-close" onclick="closeTripModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div id="trip-details-content" class="trip-details">
+                        <!-- Trip details will be populated here -->
+                    </div>
+                    <div class="trip-actions">
+                        <button id="start-trip-btn" class="btn primary">Start Trip</button>
+                        <button id="end-trip-btn" class="btn danger">End Trip</button>
+                        <button id="cancel-trip-btn" class="btn secondary">Cancel Trip</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Emergency Modal -->
+        <div id="emergency-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Emergency</h3>
+                    <button class="modal-close" onclick="closeEmergencyModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="emergency-options">
+                        <button class="emergency-btn medical">
+                            <span class="emergency-icon">🚑</span>
+                            <span class="emergency-text">Medical Emergency</span>
+                        </button>
+                        <button class="emergency-btn breakdown">
+                            <span class="emergency-icon">🔧</span>
+                            <span class="emergency-text">Vehicle Breakdown</span>
+                        </button>
+                        <button class="emergency-btn security">
+                            <span class="emergency-icon">🚔</span>
+                            <span class="emergency-text">Security Issue</span>
+                        </button>
+                        <button class="emergency-btn other">
+                            <span class="emergency-icon">📞</span>
+                            <span class="emergency-text">Other Emergency</span>
+                        </button>
+                    </div>
+                    <div class="emergency-contact">
+                        <p>Emergency contacts will be notified immediately.</p>
+                        <p>Your current location will be shared.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Offline Indicator -->
+        <div id="offline-indicator" class="offline-indicator" style="display: none;">
+            <span class="offline-icon">📶</span>
+            <span class="offline-text">You're offline</span>
+        </div>
+
+        <!-- Service Worker Update Prompt -->
+        <div id="update-prompt" class="update-prompt" style="display: none;">
+            <div class="update-content">
+                <p>A new version is available!</p>
+                <button onclick="updateApp()" class="btn primary">Update Now</button>
+                <button onclick="dismissUpdate()" class="btn secondary">Later</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/qr-scanner.js"></script>
+    <script src="js/geolocation.js"></script>
+    <script src="js/notifications.js"></script>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<?php
+namespace TPT\Core;
+
+/**
+ * Validation Class
+ * Handles data validation with custom rules
+ */
+class Validator
+{
+    private $errors = [];
+    private $data = [];
+
+    /**
+     * Validate data against rules
+     */
+    public function validate($data, $rules)
+    {
+        $this->errors = [];
+        $this->data = $data;
+
+        foreach ($rules as $field => $ruleString) {
+            $rules = explode('|', $ruleString);
+
+            foreach ($rules as $rule) {
+                $this->validateField($field, $rule);
+            }
+        }
+
+        return empty($this->errors);
+    }
+
+    /**
+     * Get validation errors
+     */
+    public function getErrors()
+    {
+        return $this->errors;
+    }
+
+    /**
+     * Get first error for field
+     */
+    public function getFirstError($field)
+    {
+        return $this->errors[$field][0] ?? null;
+    }
+
+    /**
+     * Validate single field with rule
+     */
+    private function validateField($field, $rule)
+    {
+        $value = $this->getValue($field);
+
+        // Parse rule and parameters
+        $parts = explode(':', $rule);
+        $ruleName = $parts[0];
+        $parameters = isset($parts[1]) ? explode(',', $parts[1]) : [];
+
+        $method = 'validate' . ucfirst($ruleName);
+
+        if (method_exists($this, $method)) {
+            if (!$this->$method($value, $parameters, $field)) {
+                $this->addError($field, $ruleName, $parameters);
+            }
+        }
+    }
+
+    /**
+     * Get value from data array (supports dot notation)
+     */
+    private function getValue($field)
+    {
+        $keys = explode('.', $field);
+        $value = $this->data;
+
+        foreach ($keys as $key) {
+            if (is_array($value) && isset($value[$key])) {
+                $value = $value[$key];
+            } else {
+                return null;
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * Add error to errors array
+     */
+    private function addError($field, $rule, $parameters)
+    {
+        if (!isset($this->errors[$field])) {
+            $this->errors[$field] = [];
+        }
+
+        $message = $this->getErrorMessage($field, $rule, $parameters);
+        $this->errors[$field][] = $message;
+    }
+
+    /**
+     * Get error message for rule
+     */
+    private function getErrorMessage($field, $rule, $parameters)
+    {
+        $messages = [
+            'required' => 'The :field field is required.',
+            'email' => 'The :field must be a valid email address.',
+            'min' => 'The :field must be at least :param characters.',
+            'max' => 'The :field may not be greater than :param characters.',
+            'numeric' => 'The :field must be a number.',
+            'integer' => 'The :field must be an integer.',
+            'boolean' => 'The :field must be true or false.',
+            'uuid' => 'The :field must be a valid UUID.',
+            'in' => 'The selected :field is invalid.',
+            'unique' => 'The :field has already been taken.',
+            'exists' => 'The selected :field is invalid.',
+        ];
+
+        $message = $messages[$rule] ?? 'The :field field is invalid.';
+
+        // Replace placeholders
+        $message = str_replace(':field', $field, $message);
+        if (!empty($parameters)) {
+            $message = str_replace(':param', $parameters[0], $message);
+        }
+
+        return $message;
+    }
+
+    // Validation rules
+
+    private function validateRequired($value, $params, $field)
+    {
+        return !is_null($value) && $value !== '';
+    }
+
+    private function validateEmail($value, $params, $field)
+    {
+        return filter_var($value, FILTER_VALIDATE_EMAIL) !== false;
+    }
+
+    private function validateMin($value, $params, $field)
+    {
+        if (!isset($params[0])) return false;
+        $min = (int) $params[0];
+
+        if (is_string($value)) {
+            return strlen($value) >= $min;
+        }
+
+        if (is_numeric($value)) {
+            return $value >= $min;
+        }
+
+        return false;
+    }
+
+    private function validateMax($value, $params, $field)
+    {
+        if (!isset($params[0])) return false;
+        $max = (int) $params[0];
+
+        if (is_string($value)) {
+            return strlen($value) <= $max;
+        }
+
+        if (is_numeric($value)) {
+            return $value <= $max;
+        }
+
+        return false;
+    }
+
+    private function validateNumeric($value, $params, $field)
+    {
+        return is_numeric($value);
+    }
+
+    private function validateInteger($value, $params, $field)
+    {
+        return filter_var($value, FILTER_VALIDATE_INT) !== false;
+    }
+
+    private function validateBoolean($value, $params, $field)
+    {
+        return is_bool($value) || in_array($value, [0, 1, '0', '1', 'true', 'false'], true);
+    }
+
+    private function validateUuid($value, $params, $field)
+    {
+        return preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i', $value);
+    }
+
+    private function validateIn($value, $params, $field)
+    {
+        return in_array($value, $params, true);
+    }
+
+    private function validateUnique($value, $params, $field)
+    {
+        if (count($params) < 2) return false;
+
+        $table = $params[0];
+        $column = $params[1];
+
+        // This would need database access - simplified for now
+        // In real implementation, inject database and check uniqueness
+        return true;
+    }
+
+    private function validateExists($value, $params, $field)
+    {
+        if (count($params) < 2) return false;
+
+        $table = $params[0];
+        $column = $params[1];
+
+        // This would need database access - simplified for now
+        // In real implementation, inject database and check existence
+        return true;
+    }
+}
+?>

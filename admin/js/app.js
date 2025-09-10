@@ -1,0 +1,1854 @@
+/**
+ * TPT Transport Admin Panel
+ * Main application logic and user interface management
+ */
+
+class TPTAdminApp {
+    constructor() {
+        this.currentUser = null;
+        this.currentPage = 'dashboard';
+        this.currentFilters = {};
+        this.currentPagination = { page: 1, limit: 25 };
+        this.charts = {};
+        this.notifications = [];
+
+        // Initialize app
+        this.init();
+    }
+
+    /**
+     * Initialize the application
+     */
+    async init() {
+        try {
+            // Show loading screen
+            this.showLoading();
+
+            // Check if admin is authenticated
+            if (apiClient.isAuthenticated()) {
+                await this.loadUserData();
+                this.showApp();
+            } else {
+                this.showLogin();
+            }
+
+            // Setup event listeners
+            this.setupEventListeners();
+
+            // Hide loading screen
+            this.hideLoading();
+
+        } catch (error) {
+            console.error('App initialization failed:', error);
+            this.showError('Failed to initialize app. Please refresh the page.');
+        }
+    }
+
+    /**
+     * Setup event listeners
+     */
+    setupEventListeners() {
+        // Navigation
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', (e) => this.navigateToPage(e.currentTarget.dataset.page));
+        });
+
+        // Sidebar toggle
+        document.getElementById('sidebar-toggle').addEventListener('click', () => this.toggleSidebar());
+
+        // User menu
+        document.getElementById('user-menu-btn').addEventListener('click', () => this.toggleUserMenu());
+
+        // Search
+        document.getElementById('global-search').addEventListener('input', (e) => this.handleGlobalSearch(e.target.value));
+        document.getElementById('global-search').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                this.handleGlobalSearch(e.target.value);
+            }
+        });
+
+        // Filters
+        this.setupFilterListeners();
+
+        // Pagination
+        document.getElementById('prev-page').addEventListener('click', () => this.changePage(-1));
+        document.getElementById('next-page').addEventListener('click', () => this.changePage(1));
+
+        // Modal close buttons
+        document.querySelectorAll('.modal-close').forEach(btn => {
+            btn.addEventListener('click', () => this.closeAllModals());
+        });
+
+        // Click outside modal to close
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    this.closeAllModals();
+                }
+            });
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => this.handleKeyboard(e));
+    }
+
+    /**
+     * Setup filter listeners
+     */
+    setupFilterListeners() {
+        // User filters
+        document.getElementById('user-status-filter')?.addEventListener('change', () => this.applyFilters());
+        document.getElementById('user-role-filter')?.addEventListener('change', () => this.applyFilters());
+        document.getElementById('user-search')?.addEventListener('input', (e) => this.debouncedSearch(e.target.value));
+
+        // Trip filters
+        document.getElementById('trip-status-filter')?.addEventListener('change', () => this.applyFilters());
+        document.getElementById('trip-date-filter')?.addEventListener('change', () => this.applyFilters());
+        document.getElementById('trip-search')?.addEventListener('input', (e) => this.debouncedSearch(e.target.value));
+    }
+
+    /**
+     * Debounced search function
+     */
+    debouncedSearch(query) {
+        clearTimeout(this.searchTimeout);
+        this.searchTimeout = setTimeout(() => {
+            this.currentFilters.search = query;
+            this.applyFilters();
+        }, 300);
+    }
+
+    /**
+     * Load user data
+     */
+    async loadUserData() {
+        try {
+            this.currentUser = apiClient.getStoredUser();
+
+            if (!this.currentUser) {
+                this.currentUser = await apiClient.getCurrentUser();
+                apiClient.setStoredUser(this.currentUser);
+            }
+
+            this.updateUserInterface();
+            await this.loadInitialData();
+
+        } catch (error) {
+            console.error('Failed to load user data:', error);
+            apiClient.logout();
+        }
+    }
+
+    /**
+     * Load initial app data
+     */
+    async loadInitialData() {
+        try {
+            // Load dashboard data
+            await this.loadDashboardData();
+
+            // Load notifications
+            await this.loadNotifications();
+
+        } catch (error) {
+            console.error('Failed to load initial data:', error);
+        }
+    }
+
+    /**
+     * Update user interface with current user data
+     */
+    updateUserInterface() {
+        if (!this.currentUser) return;
+
+        // Update user menu
+        const userInitials = this.getUserInitials(this.currentUser);
+        document.getElementById('user-avatar').textContent = userInitials;
+        document.getElementById('user-name').textContent = this.currentUser.name || 'Admin';
+    }
+
+    /**
+     * Get user initials
+     */
+    getUserInitials(user) {
+        if (!user) return 'A';
+        const name = user.name || user.email || 'Admin';
+        const parts = name.split(' ');
+        if (parts.length >= 2) {
+            return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
+        }
+        return name.charAt(0).toUpperCase();
+    }
+
+    /**
+     * Navigation
+     */
+    navigateToPage(pageId) {
+        // Update active navigation
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.classList.remove('active');
+        });
+        document.querySelector(`[data-page="${pageId}"]`).classList.add('active');
+
+        // Update active page
+        document.querySelectorAll('.page').forEach(page => {
+            page.classList.remove('active');
+        });
+        document.getElementById(`${pageId}-page`).classList.add('active');
+
+        // Update page title
+        document.getElementById('page-title').textContent = this.getPageTitle(pageId);
+
+        // Reset pagination
+        this.currentPagination.page = 1;
+
+        // Load page-specific data
+        this.loadPageData(pageId);
+
+        // Close sidebar on mobile
+        if (window.innerWidth < 1024) {
+            this.closeSidebar();
+        }
+    }
+
+    /**
+     * Get page title
+     */
+    getPageTitle(pageId) {
+        const titles = {
+            dashboard: 'Dashboard',
+            users: 'Users',
+            drivers: 'Drivers',
+            groups: 'Groups',
+            roles: 'Roles & Permissions',
+            trips: 'Trips',
+            routes: 'Routes',
+            providers: 'Providers',
+            schemes: 'Fare Schemes',
+            payments: 'Payments',
+            transactions: 'Transactions',
+            analytics: 'Analytics',
+            settings: 'System Settings',
+            logs: 'System Logs',
+            backup: 'Backup & Restore',
+            'support-dashboard': 'Support Dashboard',
+            'support-tickets': 'Support Tickets',
+            'support-agents': 'Support Agents',
+            'support-kb': 'Knowledge Base',
+            'support-analytics': 'Support Analytics'
+        };
+        return titles[pageId] || 'Admin Panel';
+    }
+
+    /**
+     * Load page-specific data
+     */
+    async loadPageData(pageId) {
+        this.currentPage = pageId;
+
+        switch (pageId) {
+            case 'dashboard':
+                await this.loadDashboardData();
+                break;
+            case 'users':
+                await this.loadUsers();
+                break;
+            case 'drivers':
+                await this.loadDrivers();
+                break;
+            case 'trips':
+                await this.loadTrips();
+                break;
+            case 'routes':
+                await this.loadRoutes();
+                break;
+            case 'schemes':
+                await this.loadFareSchemes();
+                break;
+            case 'settings':
+                await this.loadSystemSettings();
+                break;
+            case 'logs':
+                await this.loadSystemLogs();
+                break;
+            case 'support-dashboard':
+                await this.loadSupportDashboard();
+                break;
+            case 'support-tickets':
+                await this.loadSupportTickets();
+                break;
+            case 'support-agents':
+                await this.loadSupportAgents();
+                break;
+            case 'support-kb':
+                await this.loadKnowledgeBase();
+                break;
+            case 'support-analytics':
+                await this.loadSupportAnalytics();
+                break;
+        }
+    }
+
+    /**
+     * Load dashboard data
+     */
+    async loadDashboardData() {
+        try {
+            // Load stats
+            const stats = await apiClient.getDashboardStats();
+            this.updateDashboardStats(stats);
+
+            // Load charts
+            const charts = await apiClient.getDashboardCharts();
+            this.updateDashboardCharts(charts);
+
+            // Load recent activity
+            const activity = await apiClient.getRecentActivity();
+            this.updateRecentActivity(activity);
+
+        } catch (error) {
+            console.error('Failed to load dashboard data:', error);
+        }
+    }
+
+    /**
+     * Update dashboard stats
+     */
+    updateDashboardStats(stats) {
+        document.getElementById('total-users').textContent = stats.total_users || 0;
+        document.getElementById('active-drivers').textContent = stats.active_drivers || 0;
+        document.getElementById('today-trips').textContent = stats.today_trips || 0;
+        document.getElementById('today-revenue').textContent = `$${stats.today_revenue?.toFixed(2) || '0.00'}`;
+    }
+
+    /**
+     * Update dashboard charts
+     */
+    updateDashboardCharts(charts) {
+        // Initialize charts if not already done
+        if (!this.charts.trips) {
+            this.initializeCharts();
+        }
+
+        // Update chart data
+        if (this.charts.trips && charts.tripData) {
+            this.charts.trips.data.labels = charts.tripData.labels;
+            this.charts.trips.data.datasets[0].data = charts.tripData.data;
+            this.charts.trips.update();
+        }
+
+        if (this.charts.revenue && charts.revenueData) {
+            this.charts.revenue.data.labels = charts.revenueData.labels;
+            this.charts.revenue.data.datasets[0].data = charts.revenueData.data;
+            this.charts.revenue.update();
+        }
+    }
+
+    /**
+     * Initialize charts
+     */
+    initializeCharts() {
+        const tripsCtx = document.getElementById('trips-chart');
+        const revenueCtx = document.getElementById('revenue-chart');
+
+        if (tripsCtx) {
+            this.charts.trips = new Chart(tripsCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Trips',
+                        data: [],
+                        borderColor: '#1976D2',
+                        backgroundColor: 'rgba(25, 118, 210, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        if (revenueCtx) {
+            this.charts.revenue = new Chart(revenueCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Revenue ($)',
+                        data: [],
+                        backgroundColor: '#4CAF50',
+                        borderColor: '#388E3C',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    /**
+     * Update recent activity
+     */
+    updateRecentActivity(activity) {
+        const activityFeed = document.getElementById('activity-feed');
+        activityFeed.innerHTML = '';
+
+        if (!activity || activity.length === 0) {
+            activityFeed.innerHTML = '<p>No recent activity</p>';
+            return;
+        }
+
+        activity.forEach(item => {
+            const activityElement = document.createElement('div');
+            activityElement.className = 'activity-item';
+
+            activityElement.innerHTML = `
+                <div class="activity-icon">${this.getActivityIcon(item.type)}</div>
+                <div class="activity-content">
+                    <div class="activity-text">${item.description}</div>
+                    <div class="activity-time">${this.formatTimeAgo(item.timestamp)}</div>
+                </div>
+            `;
+
+            activityFeed.appendChild(activityElement);
+        });
+    }
+
+    /**
+     * Get activity icon
+     */
+    getActivityIcon(type) {
+        const icons = {
+            user_registered: '👤',
+            trip_completed: '🚌',
+            payment_received: '💰',
+            driver_online: '🚗',
+            system_alert: '⚠️'
+        };
+        return icons[type] || '📝';
+    }
+
+    /**
+     * Format time ago
+     */
+    formatTimeAgo(timestamp) {
+        const now = new Date();
+        const time = new Date(timestamp);
+        const diff = now - time;
+
+        const minutes = Math.floor(diff / 60000);
+        const hours = Math.floor(diff / 3600000);
+        const days = Math.floor(diff / 86400000);
+
+        if (minutes < 1) return 'Just now';
+        if (minutes < 60) return `${minutes}m ago`;
+        if (hours < 24) return `${hours}h ago`;
+        return `${days}d ago`;
+    }
+
+    /**
+     * Load users
+     */
+    async loadUsers() {
+        try {
+            const params = {
+                ...this.currentFilters,
+                page: this.currentPagination.page,
+                limit: this.currentPagination.limit
+            };
+
+            const result = await apiClient.getUsers(params);
+            this.updateUsersTable(result.users);
+            this.updatePagination(result.pagination);
+
+        } catch (error) {
+            console.error('Failed to load users:', error);
+        }
+    }
+
+    /**
+     * Update users table
+     */
+    updateUsersTable(users) {
+        const tbody = document.querySelector('#users-table tbody');
+        tbody.innerHTML = '';
+
+        if (!users || users.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="loading-cell">No users found</td></tr>';
+            return;
+        }
+
+        users.forEach(user => {
+            const row = document.createElement('tr');
+
+            row.innerHTML = `
+                <td>${user.id}</td>
+                <td>${user.first_name} ${user.last_name}</td>
+                <td>${user.email}</td>
+                <td><span class="status-badge ${user.role}">${user.role}</span></td>
+                <td><span class="status-badge ${user.status}">${user.status}</span></td>
+                <td>$${user.balance?.toFixed(2) || '0.00'}</td>
+                <td>${user.last_login ? new Date(user.last_login).toLocaleDateString() : 'Never'}</td>
+                <td class="action-buttons">
+                    <button class="btn secondary small" onclick="adminApp.viewUser(${user.id})">View</button>
+                    <button class="btn primary small" onclick="adminApp.editUser(${user.id})">Edit</button>
+                </td>
+            `;
+
+            tbody.appendChild(row);
+        });
+    }
+
+    /**
+     * Load drivers
+     */
+    async loadDrivers() {
+        try {
+            const params = {
+                ...this.currentFilters,
+                page: this.currentPagination.page,
+                limit: this.currentPagination.limit
+            };
+
+            const result = await apiClient.getDrivers(params);
+            this.updateDriversTable(result.drivers);
+            this.updatePagination(result.pagination);
+
+        } catch (error) {
+            console.error('Failed to load drivers:', error);
+        }
+    }
+
+    /**
+     * Update drivers table
+     */
+    updateDriversTable(drivers) {
+        const tbody = document.querySelector('#drivers-table tbody');
+        if (!tbody) return;
+
+        tbody.innerHTML = '';
+
+        if (!drivers || drivers.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="loading-cell">No drivers found</td></tr>';
+            return;
+        }
+
+        drivers.forEach(driver => {
+            const row = document.createElement('tr');
+
+            row.innerHTML = `
+                <td>${driver.id}</td>
+                <td>${driver.first_name} ${driver.last_name}</td>
+                <td>${driver.email}</td>
+                <td><span class="status-badge ${driver.status}">${driver.status}</span></td>
+                <td>${driver.vehicle_make} ${driver.vehicle_model}</td>
+                <td>${driver.total_trips || 0}</td>
+                <td class="action-buttons">
+                    <button class="btn secondary small" onclick="adminApp.viewDriver(${driver.id})">View</button>
+                    <button class="btn primary small" onclick="adminApp.editDriver(${driver.id})">Edit</button>
+                </td>
+            `;
+
+            tbody.appendChild(row);
+        });
+    }
+
+    /**
+     * Load trips
+     */
+    async loadTrips() {
+        try {
+            const params = {
+                ...this.currentFilters,
+                page: this.currentPagination.page,
+                limit: this.currentPagination.limit
+            };
+
+            const result = await apiClient.getTrips(params);
+            this.updateTripsTable(result.trips);
+            this.updatePagination(result.pagination);
+
+        } catch (error) {
+            console.error('Failed to load trips:', error);
+        }
+    }
+
+    /**
+     * Update trips table
+     */
+    updateTripsTable(trips) {
+        const tbody = document.querySelector('#trips-table tbody');
+        tbody.innerHTML = '';
+
+        if (!trips || trips.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" class="loading-cell">No trips found</td></tr>';
+            return;
+        }
+
+        trips.forEach(trip => {
+            const row = document.createElement('tr');
+
+            row.innerHTML = `
+                <td>${trip.id}</td>
+                <td>${trip.user?.first_name} ${trip.user?.last_name}</td>
+                <td>${trip.driver?.first_name} ${trip.driver?.last_name}</td>
+                <td>${trip.route?.name}</td>
+                <td><span class="status-badge ${trip.status}">${trip.status}</span></td>
+                <td>$${trip.fare_amount?.toFixed(2) || '0.00'}</td>
+                <td>${new Date(trip.start_time).toLocaleString()}</td>
+                <td>${trip.end_time ? new Date(trip.end_time).toLocaleString() : '-'}</td>
+                <td class="action-buttons">
+                    <button class="btn secondary small" onclick="adminApp.viewTrip(${trip.id})">View</button>
+                    <button class="btn primary small" onclick="adminApp.editTrip(${trip.id})">Edit</button>
+                </td>
+            `;
+
+            tbody.appendChild(row);
+        });
+    }
+
+    /**
+     * Load routes
+     */
+    async loadRoutes() {
+        try {
+            const params = {
+                ...this.currentFilters,
+                page: this.currentPagination.page,
+                limit: this.currentPagination.limit
+            };
+
+            const result = await apiClient.getRoutes(params);
+            this.updateRoutesTable(result.routes);
+            this.updatePagination(result.pagination);
+
+        } catch (error) {
+            console.error('Failed to load routes:', error);
+        }
+    }
+
+    /**
+     * Update routes table
+     */
+    updateRoutesTable(routes) {
+        const tbody = document.querySelector('#routes-table tbody');
+        if (!tbody) return;
+
+        tbody.innerHTML = '';
+
+        if (!routes || routes.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="loading-cell">No routes found</td></tr>';
+            return;
+        }
+
+        routes.forEach(route => {
+            const row = document.createElement('tr');
+
+            row.innerHTML = `
+                <td>${route.id}</td>
+                <td>${route.name}</td>
+                <td>${route.start_location}</td>
+                <td>${route.end_location}</td>
+                <td>${route.distance_km} km</td>
+                <td class="action-buttons">
+                    <button class="btn secondary small" onclick="adminApp.viewRoute(${route.id})">View</button>
+                    <button class="btn primary small" onclick="adminApp.editRoute(${route.id})">Edit</button>
+                </td>
+            `;
+
+            tbody.appendChild(row);
+        });
+    }
+
+    /**
+     * Load fare schemes
+     */
+    async loadFareSchemes() {
+        try {
+            const params = {
+                ...this.currentFilters,
+                page: this.currentPagination.page,
+                limit: this.currentPagination.limit
+            };
+
+            const result = await apiClient.getFareSchemes(params);
+            this.updateFareSchemesTable(result.schemes);
+            this.updatePagination(result.pagination);
+
+        } catch (error) {
+            console.error('Failed to load fare schemes:', error);
+        }
+    }
+
+    /**
+     * Update fare schemes table
+     */
+    updateFareSchemesTable(schemes) {
+        const tbody = document.querySelector('#schemes-table tbody');
+        if (!tbody) return;
+
+        tbody.innerHTML = '';
+
+        if (!schemes || schemes.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="loading-cell">No fare schemes found</td></tr>';
+            return;
+        }
+
+        schemes.forEach(scheme => {
+            const row = document.createElement('tr');
+
+            row.innerHTML = `
+                <td>${scheme.id}</td>
+                <td>${scheme.name}</td>
+                <td>${scheme.type}</td>
+                <td><span class="status-badge ${scheme.status}">${scheme.status}</span></td>
+                <td class="action-buttons">
+                    <button class="btn secondary small" onclick="adminApp.viewFareScheme(${scheme.id})">View</button>
+                    <button class="btn primary small" onclick="adminApp.editFareScheme(${scheme.id})">Edit</button>
+                </td>
+            `;
+
+            tbody.appendChild(row);
+        });
+    }
+
+    /**
+     * Load system settings
+     */
+    async loadSystemSettings() {
+        try {
+            const settings = await apiClient.getSystemSettings();
+            this.updateSystemSettingsForm(settings);
+
+        } catch (error) {
+            console.error('Failed to load system settings:', error);
+        }
+    }
+
+    /**
+     * Update system settings form
+     */
+    updateSystemSettingsForm(settings) {
+        // Update form fields with current settings
+        Object.keys(settings).forEach(key => {
+            const element = document.getElementById(key);
+            if (element) {
+                if (element.type === 'checkbox') {
+                    element.checked = settings[key];
+                } else {
+                    element.value = settings[key];
+                }
+            }
+        });
+    }
+
+    /**
+     * Load system logs
+     */
+    async loadSystemLogs() {
+        try {
+            const params = {
+                ...this.currentFilters,
+                page: this.currentPagination.page,
+                limit: this.currentPagination.limit
+            };
+
+            const result = await apiClient.getSystemLogs(params);
+            this.updateLogsTable(result.logs);
+            this.updatePagination(result.pagination);
+
+        } catch (error) {
+            console.error('Failed to load system logs:', error);
+        }
+    }
+
+    /**
+     * Update logs table
+     */
+    updateLogsTable(logs) {
+        const tbody = document.querySelector('#logs-table tbody');
+        if (!tbody) return;
+
+        tbody.innerHTML = '';
+
+        if (!logs || logs.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="loading-cell">No logs found</td></tr>';
+            return;
+        }
+
+        logs.forEach(log => {
+            const row = document.createElement('tr');
+
+            row.innerHTML = `
+                <td>${new Date(log.timestamp).toLocaleString()}</td>
+                <td><span class="log-level ${log.level}">${log.level}</span></td>
+                <td>${log.category}</td>
+                <td>${log.message}</td>
+                <td>${log.user || 'System'}</td>
+            `;
+
+            tbody.appendChild(row);
+        });
+    }
+
+    /**
+     * Update pagination
+     */
+    updatePagination(pagination) {
+        if (!pagination) return;
+
+        const pageInfo = document.getElementById('page-info');
+        const prevBtn = document.getElementById('prev-page');
+        const nextBtn = document.getElementById('next-page');
+
+        pageInfo.textContent = `Page ${pagination.page} of ${pagination.total_pages}`;
+        prevBtn.disabled = pagination.page <= 1;
+        nextBtn.disabled = pagination.page >= pagination.total_pages;
+
+        this.currentPagination = {
+            page: pagination.page,
+            limit: pagination.limit,
+            total: pagination.total,
+            total_pages: pagination.total_pages
+        };
+    }
+
+    /**
+     * Change page
+     */
+    changePage(delta) {
+        const newPage = this.currentPagination.page + delta;
+        if (newPage >= 1 && newPage <= this.currentPagination.total_pages) {
+            this.currentPagination.page = newPage;
+            this.loadPageData(this.currentPage);
+        }
+    }
+
+    /**
+     * Apply filters
+     */
+    applyFilters() {
+        // Collect filter values
+        this.currentFilters = {};
+
+        // Get filter values based on current page
+        switch (this.currentPage) {
+            case 'users':
+                this.currentFilters.status = document.getElementById('user-status-filter')?.value;
+                this.currentFilters.role = document.getElementById('user-role-filter')?.value;
+                break;
+            case 'trips':
+                this.currentFilters.status = document.getElementById('trip-status-filter')?.value;
+                this.currentFilters.date = document.getElementById('trip-date-filter')?.value;
+                break;
+        }
+
+        // Reset to first page when filters change
+        this.currentPagination.page = 1;
+
+        // Reload data
+        this.loadPageData(this.currentPage);
+    }
+
+    /**
+     * Handle global search
+     */
+    handleGlobalSearch(query) {
+        this.currentFilters.search = query;
+        this.currentPagination.page = 1;
+        this.loadPageData(this.currentPage);
+    }
+
+    /**
+     * Load notifications
+     */
+    async loadNotifications() {
+        try {
+            const result = await apiClient.getNotifications({ limit: 10 });
+            this.notifications = result.notifications;
+            this.updateNotificationBadge();
+
+        } catch (error) {
+            console.error('Failed to load notifications:', error);
+        }
+    }
+
+    /**
+     * Update notification badge
+     */
+    updateNotificationBadge() {
+        const badge = document.getElementById('notification-count');
+        const unreadCount = this.notifications.filter(n => !n.read).length;
+
+        if (unreadCount > 0) {
+            badge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+            badge.style.display = 'inline';
+        } else {
+            badge.style.display = 'none';
+        }
+    }
+
+    /**
+     * Toggle sidebar
+     */
+    toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        sidebar.classList.toggle('open');
+    }
+
+    /**
+     * Close sidebar
+     */
+    closeSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        sidebar.classList.remove('open');
+    }
+
+    /**
+     * Toggle user menu
+     */
+    toggleUserMenu() {
+        const dropdown = document.getElementById('user-dropdown');
+        dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+    }
+
+    /**
+     * Close all modals
+     */
+    closeAllModals() {
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.classList.remove('show');
+        });
+    }
+
+    /**
+     * Show loading screen
+     */
+    showLoading() {
+        document.getElementById('loading-screen').style.display = 'flex';
+        document.getElementById('app').style.display = 'none';
+    }
+
+    /**
+     * Hide loading screen
+     */
+    hideLoading() {
+        document.getElementById('loading-screen').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
+    }
+
+    /**
+     * Show app
+     */
+    showApp() {
+        document.getElementById('loading-screen').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
+    }
+
+    /**
+     * Show login screen
+     */
+    showLogin() {
+        document.getElementById('loading-screen').style.display = 'none';
+        document.getElementById('login-screen').style.display = 'flex';
+        document.getElementById('app').style.display = 'none';
+    }
+
+    /**
+     * Show error
+     */
+    showError(message) {
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'error-message';
+        errorDiv.innerHTML = `
+            <h3>Error</h3>
+            <p>${message}</p>
+            <button onclick="location.reload()">Refresh Page</button>
+        `;
+
+        document.body.appendChild(errorDiv);
+    }
+
+    /**
+     * Show notification
+     */
+    showNotification(message, type = 'info') {
+        const notification = document.createElement('div');
+        notification.className = `in-app-notification ${type}`;
+        notification.innerHTML = `
+            <div class="notification-content">
+                <div class="notification-title">${message}</div>
+            </div>
+            <button class="notification-close" onclick="this.parentElement.remove()">×</button>
+        `;
+
+        const container = document.getElementById('notification-container');
+        container.appendChild(notification);
+
+        setTimeout(() => {
+            if (notification.parentElement) {
+                notification.remove();
+            }
+        }, 5000);
+    }
+
+    /**
+     * Handle keyboard shortcuts
+     */
+    handleKeyboard(e) {
+        // Escape key closes modals and dropdowns
+        if (e.key === 'Escape') {
+            this.closeAllModals();
+            document.getElementById('user-dropdown').style.display = 'none';
+        }
+
+        // Ctrl/Cmd + K focuses search
+        if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+            e.preventDefault();
+            document.getElementById('global-search').focus();
+        }
+    }
+
+    /**
+     * Logout
+     */
+    logout() {
+        apiClient.logout();
+    }
+
+    /**
+     * View user details
+     */
+    async viewUser(userId) {
+        try {
+            const user = await apiClient.getUser(userId);
+            this.showUserModal(user);
+        } catch (error) {
+            console.error('Failed to load user:', error);
+            this.showNotification('Failed to load user details', 'error');
+        }
+    }
+
+    /**
+     * Show user modal
+     */
+    showUserModal(user) {
+        const modal = document.getElementById('user-modal');
+        const content = document.getElementById('user-details-content');
+
+        content.innerHTML = `
+            <div class="user-details">
+                <div class="detail-row">
+                    <label>ID:</label>
+                    <span>${user.id}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Name:</label>
+                    <span>${user.first_name} ${user.last_name}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Email:</label>
+                    <span>${user.email}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Role:</label>
+                    <span>${user.role}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Status:</label>
+                    <span>${user.status}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Balance:</label>
+                    <span>$${user.balance?.toFixed(2) || '0.00'}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Created:</label>
+                    <span>${new Date(user.created_at).toLocaleString()}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Last Login:</label>
+                    <span>${user.last_login ? new Date(user.last_login).toLocaleString() : 'Never'}</span>
+                </div>
+            </div>
+        `;
+
+        modal.classList.add('show');
+    }
+
+    /**
+     * View trip details
+     */
+    async viewTrip(tripId) {
+        try {
+            const trip = await apiClient.getTrip(tripId);
+            this.showTripModal(trip);
+        } catch (error) {
+            console.error('Failed to load trip:', error);
+            this.showNotification('Failed to load trip details', 'error');
+        }
+    }
+
+    /**
+     * Show trip modal
+     */
+    showTripModal(trip) {
+        const modal = document.getElementById('trip-modal');
+        const content = document.getElementById('trip-details-content');
+
+        content.innerHTML = `
+            <div class="trip-details">
+                <div class="detail-row">
+                    <label>Trip ID:</label>
+                    <span>${trip.id}</span>
+                </div>
+                <div class="detail-row">
+                    <label>User:</label>
+                    <span>${trip.user?.first_name} ${trip.user?.last_name}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Driver:</label>
+                    <span>${trip.driver?.first_name} ${trip.driver?.last_name}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Route:</label>
+                    <span>${trip.route?.name}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Status:</label>
+                    <span>${trip.status}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Fare:</label>
+                    <span>$${trip.fare_amount?.toFixed(2) || '0.00'}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Start Time:</label>
+                    <span>${new Date(trip.start_time).toLocaleString()}</span>
+                </div>
+                <div class="detail-row">
+                    <label>End Time:</label>
+                    <span>${trip.end_time ? new Date(trip.end_time).toLocaleString() : '-'}</span>
+                </div>
+            </div>
+        `;
+
+        modal.classList.add('show');
+    }
+
+    /**
+     * Save system settings
+     */
+    async saveSystemSettings() {
+        try {
+            const settings = {};
+
+            // Collect form data
+            const formElements = document.querySelectorAll('#settings-page input, #settings-page select, #settings-page textarea');
+            formElements.forEach(element => {
+                if (element.type === 'checkbox') {
+                    settings[element.id] = element.checked;
+                } else {
+                    settings[element.id] = element.value;
+                }
+            });
+
+            await apiClient.updateSystemSettings(settings);
+            this.showNotification('Settings saved successfully!', 'success');
+
+        } catch (error) {
+            console.error('Failed to save settings:', error);
+            this.showNotification('Failed to save settings', 'error');
+        }
+    }
+
+    /**
+     * Load support dashboard
+     */
+    async loadSupportDashboard() {
+        try {
+            // Load support stats
+            const stats = await apiClient.getSupportStats();
+            this.updateSupportDashboardStats(stats);
+
+            // Load support activity
+            const activity = await apiClient.getSupportTickets({ limit: 10 });
+            this.updateSupportActivity(activity.tickets);
+
+            // Load agent performance
+            const agents = await apiClient.getSupportAgents({ limit: 5 });
+            this.updateAgentPerformance(agents.agents);
+
+        } catch (error) {
+            console.error('Failed to load support dashboard:', error);
+        }
+    }
+
+    /**
+     * Update support dashboard stats
+     */
+    updateSupportDashboardStats(stats) {
+        document.getElementById('total-support-tickets').textContent = stats.total_tickets || 0;
+        document.getElementById('open-support-tickets').textContent = stats.open_tickets || 0;
+        document.getElementById('active-support-agents').textContent = stats.active_agents || 0;
+        document.getElementById('avg-satisfaction-rate').textContent = `${stats.satisfaction_rate || 0}%`;
+    }
+
+    /**
+     * Update support activity
+     */
+    updateSupportActivity(tickets) {
+        const activityFeed = document.getElementById('support-activity-feed');
+        activityFeed.innerHTML = '';
+
+        if (!tickets || tickets.length === 0) {
+            activityFeed.innerHTML = '<p>No recent support activity</p>';
+            return;
+        }
+
+        tickets.forEach(ticket => {
+            const activityElement = document.createElement('div');
+            activityElement.className = 'activity-item';
+
+            activityElement.innerHTML = `
+                <div class="activity-icon">🎫</div>
+                <div class="activity-content">
+                    <div class="activity-text">${ticket.subject}</div>
+                    <div class="activity-time">${this.formatTimeAgo(ticket.created_at)}</div>
+                </div>
+            `;
+
+            activityFeed.appendChild(activityElement);
+        });
+    }
+
+    /**
+     * Update agent performance
+     */
+    updateAgentPerformance(agents) {
+        const performanceList = document.getElementById('agent-performance-list');
+        performanceList.innerHTML = '';
+
+        if (!agents || agents.length === 0) {
+            performanceList.innerHTML = '<p>No agent performance data</p>';
+            return;
+        }
+
+        agents.forEach(agent => {
+            const performanceElement = document.createElement('div');
+            performanceElement.className = 'performance-item';
+
+            performanceElement.innerHTML = `
+                <div class="agent-name">${agent.first_name} ${agent.last_name}</div>
+                <div class="agent-stats">
+                    <span class="stat">${agent.current_tickets || 0} tickets</span>
+                    <span class="stat">${agent.resolution_rate || 0}% resolved</span>
+                </div>
+            `;
+
+            performanceList.appendChild(performanceElement);
+        });
+    }
+
+    /**
+     * Load support tickets
+     */
+    async loadSupportTickets() {
+        try {
+            const params = {
+                ...this.currentFilters,
+                page: this.currentPagination.page,
+                limit: this.currentPagination.limit
+            };
+
+            const result = await apiClient.getSupportTickets(params);
+            this.updateSupportTicketsTable(result.tickets);
+            this.updatePagination(result.pagination);
+
+        } catch (error) {
+            console.error('Failed to load support tickets:', error);
+        }
+    }
+
+    /**
+     * Update support tickets table
+     */
+    updateSupportTicketsTable(tickets) {
+        const tbody = document.querySelector('#support-tickets-table tbody');
+        tbody.innerHTML = '';
+
+        if (!tickets || tickets.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="10" class="loading-cell">No support tickets found</td></tr>';
+            return;
+        }
+
+        tickets.forEach(ticket => {
+            const row = document.createElement('tr');
+
+            row.innerHTML = `
+                <td>${ticket.id}</td>
+                <td>${ticket.subject}</td>
+                <td>${ticket.user?.first_name} ${ticket.user?.last_name}</td>
+                <td>${ticket.category}</td>
+                <td><span class="priority-badge ${ticket.priority}">${ticket.priority}</span></td>
+                <td><span class="status-badge ${ticket.status}">${ticket.status}</span></td>
+                <td>${ticket.agent?.first_name} ${ticket.agent?.last_name || 'Unassigned'}</td>
+                <td>${new Date(ticket.created_at).toLocaleDateString()}</td>
+                <td>${ticket.last_update ? new Date(ticket.last_update).toLocaleDateString() : '-'}</td>
+                <td class="action-buttons">
+                    <button class="btn secondary small" onclick="adminApp.viewSupportTicket(${ticket.id})">View</button>
+                    <button class="btn primary small" onclick="adminApp.editSupportTicket(${ticket.id})">Edit</button>
+                </td>
+            `;
+
+            tbody.appendChild(row);
+        });
+    }
+
+    /**
+     * Load support agents
+     */
+    async loadSupportAgents() {
+        try {
+            const params = {
+                ...this.currentFilters,
+                page: this.currentPagination.page,
+                limit: this.currentPagination.limit
+            };
+
+            const result = await apiClient.getSupportAgents(params);
+            this.updateSupportAgentsTable(result.agents);
+            this.updatePagination(result.pagination);
+
+            // Update overview cards
+            this.updateAgentsOverview(result.stats);
+
+        } catch (error) {
+            console.error('Failed to load support agents:', error);
+        }
+    }
+
+    /**
+     * Update agents overview
+     */
+    updateAgentsOverview(stats) {
+        document.getElementById('total-agents').textContent = stats.total_agents || 0;
+        document.getElementById('active-agents').textContent = stats.active_agents || 0;
+        document.getElementById('avg-workload').textContent = `${stats.avg_workload || 0}%`;
+        document.getElementById('available-capacity').textContent = stats.available_capacity || 0;
+    }
+
+    /**
+     * Update support agents table
+     */
+    updateSupportAgentsTable(agents) {
+        const tbody = document.querySelector('#support-agents-table tbody');
+        tbody.innerHTML = '';
+
+        if (!agents || agents.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" class="loading-cell">No support agents found</td></tr>';
+            return;
+        }
+
+        agents.forEach(agent => {
+            const row = document.createElement('tr');
+
+            row.innerHTML = `
+                <td>${agent.id}</td>
+                <td>${agent.first_name} ${agent.last_name}</td>
+                <td>${agent.email}</td>
+                <td><span class="status-badge ${agent.status}">${agent.status}</span></td>
+                <td>${agent.current_tickets || 0}</td>
+                <td>${agent.capacity || 0}</td>
+                <td>${agent.performance_score || 0}%</td>
+                <td>${agent.last_active ? new Date(agent.last_active).toLocaleDateString() : 'Never'}</td>
+                <td class="action-buttons">
+                    <button class="btn secondary small" onclick="adminApp.viewSupportAgent(${agent.id})">View</button>
+                    <button class="btn primary small" onclick="adminApp.editSupportAgent(${agent.id})">Edit</button>
+                </td>
+            `;
+
+            tbody.appendChild(row);
+        });
+    }
+
+    /**
+     * Load knowledge base
+     */
+    async loadKnowledgeBase() {
+        try {
+            const params = {
+                ...this.currentFilters,
+                page: this.currentPagination.page,
+                limit: this.currentPagination.limit
+            };
+
+            const result = await apiClient.getKnowledgeBaseArticles(params);
+            this.updateKnowledgeBaseTable(result.articles);
+            this.updatePagination(result.pagination);
+
+            // Update overview cards
+            this.updateKBOverview(result.stats);
+
+        } catch (error) {
+            console.error('Failed to load knowledge base:', error);
+        }
+    }
+
+    /**
+     * Update KB overview
+     */
+    updateKBOverview(stats) {
+        document.getElementById('total-articles').textContent = stats.total_articles || 0;
+        document.getElementById('published-articles').textContent = stats.published_articles || 0;
+        document.getElementById('draft-articles').textContent = stats.draft_articles || 0;
+        document.getElementById('helpful-rate').textContent = `${stats.helpful_rate || 0}%`;
+    }
+
+    /**
+     * Update knowledge base table
+     */
+    updateKnowledgeBaseTable(articles) {
+        const tbody = document.querySelector('#kb-articles-table tbody');
+        tbody.innerHTML = '';
+
+        if (!articles || articles.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" class="loading-cell">No knowledge base articles found</td></tr>';
+            return;
+        }
+
+        articles.forEach(article => {
+            const row = document.createElement('tr');
+
+            row.innerHTML = `
+                <td>${article.id}</td>
+                <td>${article.title}</td>
+                <td>${article.category}</td>
+                <td><span class="status-badge ${article.status}">${article.status}</span></td>
+                <td>${article.views || 0}</td>
+                <td>${article.helpful_votes || 0}</td>
+                <td>${article.author?.first_name} ${article.author?.last_name}</td>
+                <td>${new Date(article.last_updated).toLocaleDateString()}</td>
+                <td class="action-buttons">
+                    <button class="btn secondary small" onclick="adminApp.viewKBArticle(${article.id})">View</button>
+                    <button class="btn primary small" onclick="adminApp.editKBArticle(${article.id})">Edit</button>
+                </td>
+            `;
+
+            tbody.appendChild(row);
+        });
+    }
+
+    /**
+     * Load support analytics
+     */
+    async loadSupportAnalytics() {
+        try {
+            const timeframe = document.getElementById('analytics-timeframe')?.value || '30d';
+            const analytics = await apiClient.getSupportAnalytics({ timeframe });
+
+            this.updateSupportAnalytics(analytics);
+
+        } catch (error) {
+            console.error('Failed to load support analytics:', error);
+        }
+    }
+
+    /**
+     * Update support analytics
+     */
+    updateSupportAnalytics(analytics) {
+        // Update KPI cards
+        document.getElementById('avg-response-time').textContent = `${analytics.avg_response_time || 0}m`;
+        document.getElementById('avg-resolution-time').textContent = `${analytics.avg_resolution_time || 0}h`;
+        document.getElementById('first-contact-resolution').textContent = `${analytics.first_contact_resolution || 0}%`;
+        document.getElementById('customer-satisfaction').textContent = `${analytics.customer_satisfaction || 0}%`;
+
+        // Update trend indicators
+        this.updateTrendIndicators(analytics.trends);
+
+        // Update charts
+        this.updateSupportCharts(analytics.charts);
+    }
+
+    /**
+     * Update trend indicators
+     */
+    updateTrendIndicators(trends) {
+        const trendsMap = {
+            'response-time-trend': trends.response_time,
+            'resolution-time-trend': trends.resolution_time,
+            'fcr-trend': trends.first_contact_resolution,
+            'csat-trend': trends.customer_satisfaction
+        };
+
+        Object.entries(trendsMap).forEach(([elementId, trend]) => {
+            const element = document.getElementById(elementId);
+            if (element && trend) {
+                element.textContent = trend > 0 ? `↗️ +${trend}%` : trend < 0 ? `↘️ ${trend}%` : '→ 0%';
+            }
+        });
+    }
+
+    /**
+     * Update support charts
+     */
+    updateSupportCharts(charts) {
+        // Initialize charts if not already done
+        if (!this.charts.ticketVolume) {
+            this.initializeSupportCharts();
+        }
+
+        // Update chart data
+        if (this.charts.ticketVolume && charts.ticketVolume) {
+            this.charts.ticketVolume.data.labels = charts.ticketVolume.labels;
+            this.charts.ticketVolume.data.datasets[0].data = charts.ticketVolume.data;
+            this.charts.ticketVolume.update();
+        }
+
+        if (this.charts.agentPerformance && charts.agentPerformance) {
+            this.charts.agentPerformance.data.labels = charts.agentPerformance.labels;
+            this.charts.agentPerformance.data.datasets[0].data = charts.agentPerformance.data;
+            this.charts.agentPerformance.update();
+        }
+
+        if (this.charts.statusDistribution && charts.statusDistribution) {
+            this.charts.statusDistribution.data.labels = charts.statusDistribution.labels;
+            this.charts.statusDistribution.data.datasets[0].data = charts.statusDistribution.data;
+            this.charts.statusDistribution.update();
+        }
+
+        if (this.charts.peakHours && charts.peakHours) {
+            this.charts.peakHours.data.labels = charts.peakHours.labels;
+            this.charts.peakHours.data.datasets[0].data = charts.peakHours.data;
+            this.charts.peakHours.update();
+        }
+    }
+
+    /**
+     * Initialize support charts
+     */
+    initializeSupportCharts() {
+        // Ticket volume chart
+        const ticketVolumeCtx = document.getElementById('ticket-volume-chart');
+        if (ticketVolumeCtx) {
+            this.charts.ticketVolume = new Chart(ticketVolumeCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Tickets',
+                        data: [],
+                        borderColor: '#1976D2',
+                        backgroundColor: 'rgba(25, 118, 210, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        // Agent performance chart
+        const agentPerformanceCtx = document.getElementById('agent-performance-chart');
+        if (agentPerformanceCtx) {
+            this.charts.agentPerformance = new Chart(agentPerformanceCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Resolution Rate (%)',
+                        data: [],
+                        backgroundColor: '#4CAF50'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        // Status distribution chart
+        const statusDistributionCtx = document.getElementById('status-distribution-chart');
+        if (statusDistributionCtx) {
+            this.charts.statusDistribution = new Chart(statusDistributionCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        // Peak hours chart
+        const peakHoursCtx = document.getElementById('peak-hours-chart');
+        if (peakHoursCtx) {
+            this.charts.peakHours = new Chart(peakHoursCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Tickets',
+                        data: [],
+                        backgroundColor: '#FF9800'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+    }
+
+    /**
+     * View support ticket details
+     */
+    async viewSupportTicket(ticketId) {
+        try {
+            const ticket = await apiClient.getSupportTicket(ticketId);
+            this.showSupportTicketModal(ticket);
+        } catch (error) {
+            console.error('Failed to load support ticket:', error);
+            this.showNotification('Failed to load ticket details', 'error');
+        }
+    }
+
+    /**
+     * Show support ticket modal
+     */
+    showSupportTicketModal(ticket) {
+        const modal = document.getElementById('support-ticket-modal');
+        const content = document.getElementById('support-ticket-details');
+
+        content.innerHTML = `
+            <div class="ticket-details">
+                <div class="detail-row">
+                    <label>Ticket ID:</label>
+                    <span>${ticket.id}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Subject:</label>
+                    <span>${ticket.subject}</span>
+                </div>
+                <div class="detail-row">
+                    <label>User:</label>
+                    <span>${ticket.user?.first_name} ${ticket.user?.last_name}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Category:</label>
+                    <span>${ticket.category}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Priority:</label>
+                    <span>${ticket.priority}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Status:</label>
+                    <span>${ticket.status}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Agent:</label>
+                    <span>${ticket.agent?.first_name} ${ticket.agent?.last_name || 'Unassigned'}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Created:</label>
+                    <span>${new Date(ticket.created_at).toLocaleString()}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Last Update:</label>
+                    <span>${ticket.last_update ? new Date(ticket.last_update).toLocaleString() : '-'}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Description:</label>
+                    <span>${ticket.description}</span>
+                </div>
+            </div>
+        `;
+
+        modal.classList.add('show');
+    }
+
+    /**
+     * View support agent details
+     */
+    async viewSupportAgent(agentId) {
+        try {
+            const agent = await apiClient.getSupportAgent(agentId);
+            this.showSupportAgentModal(agent);
+        } catch (error) {
+            console.error('Failed to load support agent:', error);
+            this.showNotification('Failed to load agent details', 'error');
+        }
+    }
+
+    /**
+     * Show support agent modal
+     */
+    showSupportAgentModal(agent) {
+        const modal = document.getElementById('support-agent-modal');
+        const content = document.getElementById('support-agent-details');
+
+        content.innerHTML = `
+            <div class="agent-details">
+                <div class="detail-row">
+                    <label>ID:</label>
+                    <span>${agent.id}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Name:</label>
+                    <span>${agent.first_name} ${agent.last_name}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Email:</label>
+                    <span>${agent.email}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Status:</label>
+                    <span>${agent.status}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Current Tickets:</label>
+                    <span>${agent.current_tickets || 0}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Capacity:</label>
+                    <span>${agent.capacity || 0}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Performance Score:</label>
+                    <span>${agent.performance_score || 0}%</span>
+                </div>
+                <div class="detail-row">
+                    <label>Last Active:</label>
+                    <span>${agent.last_active ? new Date(agent.last_active).toLocaleString() : 'Never'}</span>
+                </div>
+            </div>
+        `;
+
+        modal.classList.add('show');
+    }
+
+    /**
+     * View KB article details
+     */
+    async viewKBArticle(articleId) {
+        try {
+            const article = await apiClient.getKnowledgeBaseArticle(articleId);
+            this.showKBArticleModal(article);
+        } catch (error) {
+            console.error('Failed to load KB article:', error);
+            this.showNotification('Failed to load article details', 'error');
+        }
+    }
+
+    /**
+     * Show KB article modal
+     */
+    showKBArticleModal(article) {
+        const modal = document.getElementById('kb-article-modal');
+        const content = document.getElementById('kb-article-content');
+
+        content.innerHTML = `
+            <div class="article-details">
+                <div class="detail-row">
+                    <label>Title:</label>
+                    <span>${article.title}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Category:</label>
+                    <span>${article.category}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Status:</label>
+                    <span>${article.status}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Views:</label>
+                    <span>${article.views || 0}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Helpful Votes:</label>
+                    <span>${article.helpful_votes || 0}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Author:</label>
+                    <span>${article.author?.first_name} ${article.author?.last_name}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Last Updated:</label>
+                    <span>${new Date(article.last_updated).toLocaleString()}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Content:</label>
+                    <div class="article-content">${article.content}</div>
+                </div>
+            </div>
+        `;
+
+        modal.classList.add('show');
+    }
+}
+
+// Global functions for HTML event handlers
+function navigateTo(page) {
+    if (window.adminApp) window.adminApp.navigateToPage(page);
+}
+
+function logout() {
+    if (window.adminApp) window.adminApp.logout();
+}
+
+function closeUserModal() {
+    if (window.adminApp) window.adminApp.closeAllModals();
+}
+
+function closeTripModal() {
+    if (window.adminApp) window.adminApp.closeAllModals();
+}
+
+function closeSupportTicketModal() {
+    if (window.adminApp) window.adminApp.closeAllModals();
+}
+
+function closeSupportAgentModal() {
+    if (window.adminApp) window.adminApp.closeAllModals();
+}
+
+function closeKBArticleModal() {
+    if (window.adminApp) window.adminApp.closeAllModals();
+}
+
+// Initialize app when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    window.adminApp = new TPTAdminApp();
+});
+
+// Export for use in other modules
+window.TPTAdminApp = TPTAdminApp;

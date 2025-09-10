@@ -1,0 +1,83 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:80"
+    environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_NAME=tpt_transport
+      - DB_USER=postgres
+      - DB_PASS=postgres
+      - APP_ENV=development
+      - JWT_SECRET=your-docker-jwt-secret
+    depends_on:
+      - db
+    volumes:
+      - ./backend:/var/www/html
+      - ./database:/var/www/database
+    networks:
+      - tpt-network
+
+  db:
+    image: postgis/postgis:13-3.3
+    environment:
+      - POSTGRES_DB=tpt_transport
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./database/seed.php:/docker-entrypoint-initdb.d/02-seed.php
+    networks:
+      - tpt-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - tpt-network
+
+  websocket:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_NAME=tpt_transport
+      - DB_USER=postgres
+      - DB_PASS=postgres
+      - WEBSOCKET_PORT=8080
+      - WEBSOCKET_HOST=0.0.0.0
+    depends_on:
+      - db
+    volumes:
+      - ./backend:/var/www/html
+    networks:
+      - tpt-network
+    command: php websocket.php
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  tpt-network:
+    driver: bridge

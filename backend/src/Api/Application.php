@@ -1,0 +1,143 @@
+<?php
+namespace TPT\Api;
+
+use TPT\Core\Request;
+use TPT\Core\Response;
+use TPT\Core\Database;
+use TPT\Core\Auth;
+
+/**
+ * Main Application Class
+ * Handles routing and request processing
+ */
+class Application
+{
+    private $db;
+    private $auth;
+
+    public function __construct()
+    {
+        $this->db = new Database();
+        $this->auth = new Auth($this->db);
+    }
+
+    /**
+     * Handle incoming HTTP request
+     */
+    public function handleRequest($method, $uri)
+    {
+        $request = new Request($method, $uri);
+
+        // Parse the URI to get controller and action
+        $route = $this->parseRoute($uri);
+
+        if (!$route) {
+            return Response::error('Route not found', 404);
+        }
+
+        $controllerName = $route['controller'];
+        $action = $route['action'];
+        $params = $route['params'];
+        $middleware = $route['middleware'] ?? [];
+
+        // Apply middleware
+        $response = $this->applyMiddleware($request, $middleware, function($req) use ($controllerName, $action, $params) {
+            return $this->executeController($req, $controllerName, $action, $params);
+        });
+
+        return $response;
+    }
+
+    /**
+     * Apply middleware stack
+     */
+    private function applyMiddleware($request, $middleware, $finalHandler)
+    {
+        // Reverse middleware for proper execution order
+        $middleware = array_reverse($middleware);
+
+        $handler = $finalHandler;
+
+        foreach ($middleware as $middlewareName) {
+            $handler = function($req) use ($middlewareName, $handler) {
+                return $this->executeMiddleware($req, $middlewareName, $handler);
+            };
+        }
+
+        return $handler($request);
+    }
+
+    /**
+     * Execute middleware
+     */
+    private function executeMiddleware($request, $middlewareName, $next)
+    {
+        $middlewareClass = "TPT\\Core\\Middleware\\" . ucfirst($middlewareName) . "Middleware";
+
+        if (!class_exists($middlewareClass)) {
+            return Response::error("Middleware {$middlewareName} not found", 500);
+        }
+
+        $middleware = new $middlewareClass();
+        return $middleware->handle($request, $next);
+    }
+
+    /**
+     * Execute controller action
+     */
+    private function executeController($request, $controllerName, $action, $params)
+    {
+        // Check if controller exists
+        $controllerClass = "TPT\\Api\\Controllers\\" . ucfirst($controllerName) . "Controller";
+
+        if (!class_exists($controllerClass)) {
+            return Response::error('Controller not found', 404);
+        }
+
+        // Instantiate controller
+        $controller = new $controllerClass($this->db, $this->auth);
+
+        // Check if action exists
+        if (!method_exists($controller, $action)) {
+            return Response::error('Action not found', 404);
+        }
+
+        // Call the action
+        try {
+            return $controller->$action($request, $params);
+        } catch (\Exception $e) {
+            return Response::error('Internal server error: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Parse URI to extract controller, action, and parameters
+     */
+    private function parseRoute($uri)
+    {
+        // Remove leading/trailing slashes
+        $uri = trim($uri, '/');
+
+        if (empty($uri)) {
+            return [
+                'controller' => 'index',
+                'action' => 'index',
+                'params' => []
+            ];
+        }
+
+        // Split URI into segments
+        $segments = explode('/', $uri);
+
+        $controller = $segments[0] ?? 'index';
+        $action = $segments[1] ?? 'index';
+        $params = array_slice($segments, 2);
+
+        return [
+            'controller' => $controller,
+            'action' => $action,
+            'params' => $params
+        ];
+    }
+}
+?>

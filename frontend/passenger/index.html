@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2196F3">
+    <meta name="description" content="TPT Transport - Modern Public Transportation App">
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Favicon and Icons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Title -->
+    <title data-i18n="app.title">TPT Transport</title>
+
+    <!-- Preload critical resources -->
+    <link rel="preload" href="css/styles.css" as="style">
+    <link rel="preload" href="js/app.js" as="script">
+    <link rel="preload" href="js/api.js" as="script">
+    <link rel="preload" href="js/performance.js" as="script">
+
+    <!-- Performance optimizations -->
+    <link rel="dns-prefetch" href="//fonts.googleapis.com">
+    <link rel="dns-prefetch" href="//fonts.gstatic.com">
+    <link rel="preconnect" href="https://api.tpt-transport.com" crossorigin>
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <div class="loading-text">Loading TPT Transport...</div>
+        </div>
+    </div>
+
+    <!-- Skip Links -->
+    <a href="#main-content" class="skip-link sr-only">Skip to main content</a>
+    <a href="#sidebar" class="skip-link sr-only">Skip to navigation</a>
+
+    <!-- App Container -->
+    <div id="app" class="app-container" style="display: none;" role="application" aria-label="TPT Transport Passenger App">
+        <!-- Header -->
+        <header class="app-header" role="banner">
+            <div class="header-content">
+                <button id="menu-btn" class="menu-btn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="sidebar">
+                    <span class="menu-icon" aria-hidden="true"></span>
+                </button>
+                <h1 class="app-title">TPT Transport</h1>
+                <div class="header-actions">
+                    <button id="notifications-btn" class="notifications-btn" aria-label="Notifications" aria-describedby="notification-count">
+                        <span class="notification-badge" id="notification-count" style="display: none;" aria-label="unread notifications">0</span>
+                        <span aria-hidden="true">🔔</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation Sidebar -->
+        <nav id="sidebar" class="sidebar" role="navigation" aria-label="Main navigation">
+            <div class="sidebar-header">
+                <div class="user-avatar" id="user-avatar" role="img" aria-label="User avatar">
+                    <span id="user-initials" aria-hidden="true">U</span>
+                </div>
+                <div class="user-info">
+                    <div class="user-name" id="user-name" aria-label="User name">Guest User</div>
+                    <div class="user-balance" id="user-balance" aria-label="Account balance">$0.00</div>
+                </div>
+            </div>
+
+            <ul class="nav-menu" role="menubar" aria-label="Main menu">
+                <li class="nav-item active" data-page="home" role="none">
+                    <button class="nav-link" role="menuitem" aria-current="page" data-page="home">
+                        <span class="nav-icon" aria-hidden="true">🏠</span>
+                        <span class="nav-text">Home</span>
+                    </button>
+                </li>
+                <li class="nav-item" data-page="trips" role="none">
+                    <button class="nav-link" role="menuitem" data-page="trips">
+                        <span class="nav-icon" aria-hidden="true">🚌</span>
+                        <span class="nav-text">My Trips</span>
+                    </button>
+                </li>
+                <li class="nav-item" data-page="groups" role="none">
+                    <button class="nav-link" role="menuitem" data-page="groups">
+                        <span class="nav-icon" aria-hidden="true">👥</span>
+                        <span class="nav-text">Groups</span>
+                    </button>
+                </li>
+                <li class="nav-item" data-page="payments" role="none">
+                    <button class="nav-link" role="menuitem" data-page="payments">
+                        <span class="nav-icon" aria-hidden="true">💳</span>
+                        <span class="nav-text">Payments</span>
+                    </button>
+                </li>
+                <li class="nav-item" data-page="profile" role="none">
+                    <button class="nav-link" role="menuitem" data-page="profile">
+                        <span class="nav-icon" aria-hidden="true">👤</span>
+                        <span class="nav-text">Profile</span>
+                    </button>
+                </li>
+                <li class="nav-item" data-page="settings" role="none">
+                    <button class="nav-link" role="menuitem" data-page="settings">
+                        <span class="nav-icon" aria-hidden="true">⚙️</span>
+                        <span class="nav-text">Settings</span>
+                    </button>
+                </li>
+                <li class="nav-item" data-page="support" role="none">
+                    <button class="nav-link" role="menuitem" data-page="support">
+                        <span class="nav-icon" aria-hidden="true">🆘</span>
+                        <span class="nav-text">Support</span>
+                    </button>
+                </li>
+            </ul>
+
+            <div class="sidebar-footer">
+                <button id="logout-btn" class="logout-btn" aria-label="Logout from account">
+                    <span class="logout-icon" aria-hidden="true">🚪</span>
+                    <span class="logout-text">Logout</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Home Page -->
+            <div id="home-page" class="page active">
+                <div class="home-content">
+                    <!-- Quick Actions -->
+                    <div class="quick-actions">
+                        <button id="start-trip-btn" class="action-btn primary">
+                            <span class="action-icon">🎫</span>
+                            <span class="action-text">Start Trip</span>
+                        </button>
+                        <button id="scan-qr-btn" class="action-btn secondary">
+                            <span class="action-icon">📱</span>
+                            <span class="action-text">Scan QR</span>
+                        </button>
+                        <button id="add-funds-btn" class="action-btn secondary">
+                            <span class="action-icon">💰</span>
+                            <span class="action-text">Add Funds</span>
+                        </button>
+                    </div>
+
+                    <!-- Current Trip Status -->
+                    <div id="current-trip-card" class="card" style="display: none;">
+                        <div class="card-header">
+                            <h3>Current Trip</h3>
+                            <span class="trip-status active">Active</span>
+                        </div>
+                        <div class="card-content">
+                            <div class="trip-info">
+                                <div class="trip-route" id="current-trip-route">Route: Loading...</div>
+                                <div class="trip-time" id="current-trip-time">Started: --:--</div>
+                                <div class="trip-fare" id="current-trip-fare">$0.00</div>
+                            </div>
+                            <button id="end-trip-btn" class="btn primary">End Trip</button>
+                        </div>
+                    </div>
+
+                    <!-- Recent Trips -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Recent Trips</h3>
+                            <button class="view-all-btn">View All</button>
+                        </div>
+                        <div class="card-content">
+                            <div id="recent-trips-list" class="trips-list">
+                                <div class="empty-state">
+                                    <span class="empty-icon">🚌</span>
+                                    <p>No recent trips</p>
+                                    <p>Start your first trip to see it here</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Nearby Routes -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Nearby Routes</h3>
+                        </div>
+                        <div class="card-content">
+                            <div id="nearby-routes-list" class="routes-list">
+                                <div class="loading-state">
+                                    <div class="spinner small"></div>
+                                    <p>Finding nearby routes...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trips Page -->
+            <div id="trips-page" class="page">
+                <div class="page-header">
+                    <h2>My Trips</h2>
+                    <div class="page-actions">
+                        <select id="trip-filter" class="filter-select">
+                            <option value="all">All Trips</option>
+                            <option value="active">Active</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="trips-list" class="trips-list full">
+                    <div class="loading-state">
+                        <div class="spinner"></div>
+                        <p>Loading trips...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Groups Page -->
+            <div id="groups-page" class="page">
+                <div class="page-header">
+                    <h2>My Groups</h2>
+                    <button id="create-group-btn" class="btn primary">Create Group</button>
+                </div>
+
+                <div id="groups-list" class="groups-list">
+                    <div class="empty-state">
+                        <span class="empty-icon">👥</span>
+                        <p>No groups yet</p>
+                        <p>Create a family or company group to share transportation costs</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payments Page -->
+            <div id="payments-page" class="page">
+                <div class="page-header">
+                    <h2>Payments</h2>
+                </div>
+
+                <div class="payments-content">
+                    <!-- Balance Card -->
+                    <div class="card balance-card">
+                        <div class="card-header">
+                            <h3>Account Balance</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="balance-amount" id="account-balance">$0.00</div>
+                            <div class="balance-actions">
+                                <button id="add-funds-page-btn" class="btn primary">Add Funds</button>
+                                <button id="send-gift-btn" class="btn secondary">Send Gift</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Transaction History -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Transaction History</h3>
+                        </div>
+                        <div class="card-content">
+                            <div id="transactions-list" class="transactions-list">
+                                <div class="loading-state">
+                                    <div class="spinner small"></div>
+                                    <p>Loading transactions...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Page -->
+            <div id="profile-page" class="page">
+                <div class="page-header">
+                    <h2>Profile</h2>
+                </div>
+
+                <div class="profile-content">
+                    <div class="card">
+                        <div class="card-content">
+                            <div class="profile-form">
+                                <div class="form-group">
+                                    <label for="profile-first-name">First Name</label>
+                                    <input type="text" id="profile-first-name" class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label for="profile-last-name">Last Name</label>
+                                    <input type="text" id="profile-last-name" class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label for="profile-email">Email</label>
+                                    <input type="email" id="profile-email" class="form-input" readonly>
+                                </div>
+                                <div class="form-group">
+                                    <label for="profile-phone">Phone</label>
+                                    <input type="tel" id="profile-phone" class="form-input">
+                                </div>
+                                <button id="update-profile-btn" class="btn primary">Update Profile</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Page -->
+            <div id="settings-page" class="page">
+                <div class="page-header">
+                    <h2>Settings</h2>
+                </div>
+
+                <div class="settings-content">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 data-i18n="settings.appearance">Appearance</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="setting-item">
+                                <label class="setting-label">
+                                    <input type="checkbox" id="dark-mode-toggle">
+                                    <span data-i18n="settings.dark_mode">Dark Mode</span>
+                                </label>
+                                <small class="setting-description" data-i18n="settings.dark_mode_description">Switch between light and dark themes</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 data-i18n="settings.language">Language</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="setting-item">
+                                <label for="language-selector" data-i18n="settings.language">Language</label>
+                                <select id="language-selector" class="form-input">
+                                    <option value="en">English</option>
+                                    <option value="es">Español</option>
+                                    <option value="fr">Français</option>
+                                    <option value="de">Deutsch</option>
+                                    <option value="it">Italiano</option>
+                                    <option value="pt">Português</option>
+                                    <option value="zh">中文</option>
+                                    <option value="ja">日本語</option>
+                                    <option value="ko">한국어</option>
+                                    <option value="ar">العربية</option>
+                                    <option value="hi">हिन्दी</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 data-i18n="settings.profile">Profile</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="setting-item">
+                                <label class="setting-label">
+                                    <input type="checkbox" id="gps-tracking">
+                                    <span data-i18n="settings.enable_gps">Enable GPS tracking for auto-check-in</span>
+                                </label>
+                            </div>
+                            <div class="setting-item">
+                                <label class="setting-label">
+                                    <input type="checkbox" id="notifications">
+                                    <span data-i18n="settings.push_notifications">Push notifications</span>
+                                </label>
+                            </div>
+                        <div class="setting-item">
+                            <label class="setting-label">
+                                <input type="checkbox" id="offline-mode">
+                                    <span data-i18n="settings.offline_mode">Offline mode</span>
+                                </label>
+                        </div>
+                        <div class="setting-item">
+                            <label class="setting-label">
+                                <input type="checkbox" id="trip-notifications">
+                                    <span data-i18n="settings.trip_notifications">Trip status notifications</span>
+                                </label>
+                        </div>
+                        <div class="setting-item">
+                            <label class="setting-label">
+                                <input type="checkbox" id="payment-notifications">
+                                    <span data-i18n="settings.payment_notifications">Payment notifications</span>
+                                </label>
+                        </div>
+                        <div class="setting-item">
+                            <label class="setting-label">
+                                <input type="checkbox" id="support-notifications">
+                                    <span data-i18n="settings.support_notifications">Support ticket updates</span>
+                                </label>
+                        </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Account</h3>
+                        </div>
+                        <div class="card-content">
+                            <button id="change-password-btn" class="btn secondary">Change Password</button>
+                            <button id="export-data-btn" class="btn secondary">Export My Data</button>
+                            <button id="delete-account-btn" class="btn danger">Delete Account</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Support Page -->
+            <div id="support-page" class="page">
+                <div class="page-header">
+                    <h2>Support</h2>
+                    <div class="header-actions">
+                        <button id="new-ticket-btn" class="btn primary mobile-full">
+                            <span class="btn-icon">🎫</span>
+                            <span class="btn-text">New Ticket</span>
+                        </button>
+                        <button id="quick-help-btn" class="btn secondary mobile-icon" title="Quick Help">
+                            <span class="btn-icon">❓</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mobile Quick Actions -->
+                <div class="mobile-quick-actions">
+                    <div class="quick-action-grid">
+                        <button onclick="showFAQ()" class="quick-action-btn">
+                            <span class="action-icon">❓</span>
+                            <span class="action-text">FAQ</span>
+                        </button>
+                        <button onclick="startLiveChat()" class="quick-action-btn">
+                            <span class="action-icon">💬</span>
+                            <span class="action-text">Live Chat</span>
+                        </button>
+                        <button onclick="showContactInfo()" class="quick-action-btn">
+                            <span class="action-icon">📞</span>
+                            <span class="action-text">Contact</span>
+                        </button>
+                        <button onclick="showKnowledgeBase()" class="quick-action-btn">
+                            <span class="action-icon">📚</span>
+                            <span class="action-text">Help</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="support-content">
+                    <!-- Support Stats -->
+                    <div class="support-stats">
+                        <div class="stat-card">
+                            <div class="stat-icon">🎫</div>
+                            <div class="stat-content">
+                                <div class="stat-value" id="total-tickets">0</div>
+                                <div class="stat-label">Total Tickets</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">⏳</div>
+                            <div class="stat-content">
+                                <div class="stat-value" id="open-tickets">0</div>
+                                <div class="stat-label">Open Tickets</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">⭐</div>
+                            <div class="stat-content">
+                                <div class="stat-value" id="avg-satisfaction">0%</div>
+                                <div class="stat-label">Satisfaction</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">🔔</div>
+                            <div class="stat-content">
+                                <div class="stat-value" id="unread-notifications">0</div>
+                                <div class="stat-label">New Updates</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Real-time Notifications -->
+                    <div id="support-notifications" class="support-notifications" style="display: none;">
+                        <div class="notification-header">
+                            <h4>Recent Updates</h4>
+                            <button id="clear-notifications" class="clear-btn">Clear All</button>
+                        </div>
+                        <div id="notification-list" class="notification-list">
+                            <!-- Notifications will be added here -->
+                        </div>
+                    </div>
+
+                    <!-- Tickets List -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>My Support Tickets</h3>
+                            <div class="card-actions">
+                                <div class="search-filters">
+                                    <div class="search-group">
+                                        <input type="text" id="ticket-search" placeholder="Search tickets..." class="search-input">
+                                        <button id="clear-search-btn" class="clear-search-btn" style="display: none;">✕</button>
+                                    </div>
+                                    <div class="filter-group">
+                                        <select id="ticket-status-filter" class="filter-select">
+                                            <option value="all">All Status</option>
+                                            <option value="open">Open</option>
+                                            <option value="in_progress">In Progress</option>
+                                            <option value="resolved">Resolved</option>
+                                            <option value="closed">Closed</option>
+                                        </select>
+                                        <select id="ticket-priority-filter" class="filter-select">
+                                            <option value="all">All Priorities</option>
+                                            <option value="urgent">Urgent</option>
+                                            <option value="high">High</option>
+                                            <option value="medium">Medium</option>
+                                            <option value="low">Low</option>
+                                        </select>
+                                        <select id="ticket-category-filter" class="filter-select">
+                                            <option value="all">All Categories</option>
+                                            <option value="trip_start">Trip Start Issues</option>
+                                            <option value="payment_failed">Payment Issues</option>
+                                            <option value="qr_scan">QR Code Issues</option>
+                                            <option value="account">Account Issues</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                    </div>
+                                    <div class="sort-group">
+                                        <select id="ticket-sort" class="filter-select">
+                                            <option value="newest">Newest First</option>
+                                            <option value="oldest">Oldest First</option>
+                                            <option value="priority">Priority</option>
+                                            <option value="status">Status</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="filter-actions">
+                                    <button id="apply-filters-btn" class="btn secondary small">Apply Filters</button>
+                                    <button id="clear-filters-btn" class="btn secondary small">Clear All</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-content">
+                            <div id="support-tickets-list" class="support-tickets-list">
+                                <div class="loading-state">
+                                    <div class="spinner small"></div>
+                                    <p>Loading your support tickets...</p>
+                                </div>
+                            </div>
+
+                            <!-- Bookmarked Tickets Section -->
+                            <div id="bookmarked-tickets-section" class="bookmarked-tickets-section" style="display: none;">
+                                <div class="section-header">
+                                    <h4>📌 Bookmarked Tickets</h4>
+                                    <button onclick="toggleBookmarkedSection()" class="toggle-btn">Hide</button>
+                                </div>
+                                <div id="bookmarked-tickets-list" class="bookmarked-tickets-list">
+                                    <div class="empty-bookmarks">
+                                        <span class="bookmark-icon">📌</span>
+                                        <p>No bookmarked tickets</p>
+                                        <p>Bookmark important tickets to access them quickly</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Conversation History Template -->
+                            <div id="conversation-history-template" class="conversation-history" style="display: none;">
+                                <div class="conversation-header">
+                                    <div class="conversation-info">
+                                        <h4 id="conversation-subject">Ticket Subject</h4>
+                                        <div class="conversation-meta">
+                                            <span class="conversation-status" id="conversation-status">Open</span>
+                                            <span class="conversation-priority" id="conversation-priority">Medium</span>
+                                            <span class="conversation-date" id="conversation-date">2025-01-01</span>
+                                        </div>
+                                    </div>
+                                    <div class="conversation-actions">
+                                        <button onclick="closeConversation()" class="btn secondary small">Back to Tickets</button>
+                                        <button onclick="addReply()" class="btn primary small">Add Reply</button>
+                                    </div>
+                                </div>
+
+                                <div class="conversation-messages" id="conversation-messages">
+                                    <!-- Messages will be loaded here -->
+                                </div>
+
+                                <!-- Reply Form -->
+                                <div class="reply-form" id="reply-form" style="display: none;">
+                                    <div class="form-group">
+                                        <label for="reply-message">Your Reply</label>
+                                        <textarea id="reply-message" class="form-input" rows="4" maxlength="2000" placeholder="Type your reply here..."></textarea>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="reply-attachment">Attachment (optional)</label>
+                                        <div class="file-upload-area small" id="reply-file-upload-area">
+                                            <div class="file-upload-content">
+                                                <div class="upload-icon small">📎</div>
+                                                <p>Click to select file</p>
+                                                <small>Max 5MB</small>
+                                            </div>
+                                            <input type="file" id="reply-attachment" class="file-input" accept="image/*,.pdf,.txt,.doc,.docx,.xls,.xlsx">
+                                        </div>
+                                        <div id="reply-file-preview" class="file-preview small">
+                                            <!-- File preview will be added here -->
+                                        </div>
+                                    </div>
+                                    <div class="form-actions">
+                                        <button onclick="cancelReply()" class="btn secondary small">Cancel</button>
+                                        <button onclick="submitReply()" class="btn primary small">Send Reply</button>
+                                    </div>
+                                </div>
+
+                                <!-- Message Template -->
+                                <div id="message-template" class="message-item" style="display: none;">
+                                    <div class="message-avatar">
+                                        <span class="message-initials" id="message-initials">U</span>
+                                    </div>
+                                    <div class="message-content">
+                                        <div class="message-header">
+                                            <span class="message-author" id="message-author">User Name</span>
+                                            <span class="message-time" id="message-time">2 hours ago</span>
+                                            <span class="message-role" id="message-role">Customer</span>
+                                        </div>
+                                        <div class="message-body" id="message-body">
+                                            Message content here...
+                                        </div>
+                                        <div class="message-attachments" id="message-attachments" style="display: none;">
+                                            <!-- Attachments will be shown here -->
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Ticket Escalation Options -->
+                            <div class="escalation-options" id="escalation-options" style="display: none;">
+                                <h4>Need Faster Resolution?</h4>
+                                <div class="escalation-actions">
+                                    <button id="escalate-priority-btn" class="btn secondary">
+                                        <span class="escalation-icon">⚡</span>
+                                        Escalate Priority
+                                    </button>
+                                    <button id="request-callback-btn" class="btn secondary">
+                                        <span class="escalation-icon">📞</span>
+                                        Request Callback
+                                    </button>
+                                    <button id="contact-supervisor-btn" class="btn secondary">
+                                        <span class="escalation-icon">👔</span>
+                                        Contact Supervisor
+                                    </button>
+                                </div>
+                                <div class="escalation-info">
+                                    <small>⚠️ Escalation should only be used for urgent issues that require immediate attention</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Recent Activity</h3>
+                        </div>
+                        <div class="card-content">
+                            <div id="recent-activity-list" class="activity-list">
+                                <div class="activity-placeholder">
+                                    <p>📝 Your recent support activity will appear here</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Chat Support -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Live Chat Support</h3>
+                            <div class="chat-status">
+                                <span id="chat-status-indicator" class="status-indicator offline">●</span>
+                                <span id="chat-status-text">Offline</span>
+                            </div>
+                        </div>
+                        <div class="card-content">
+                            <div class="chat-preview">
+                                <p>💬 Need immediate help? Start a live chat with our support team</p>
+                                <div class="chat-features">
+                                    <div class="feature-item">
+                                        <span class="feature-icon">⚡</span>
+                                        <span>Instant responses</span>
+                                    </div>
+                                    <div class="feature-item">
+                                        <span class="feature-icon">👥</span>
+                                        <span>Expert assistance</span>
+                                    </div>
+                                    <div class="feature-item">
+                                        <span class="feature-icon">📱</span>
+                                        <span>Available on mobile</span>
+                                    </div>
+                                </div>
+                                <button id="start-live-chat-btn" class="btn primary full-width">
+                                    <span class="chat-icon">💬</span>
+                                    Start Live Chat
+                                </button>
+                                <div class="chat-hours">
+                                    <small>🕒 Support hours: Mon-Fri 9AM-6PM, Sat 10AM-4PM</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contact Information -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Contact Information</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="contact-info">
+                                <div class="contact-item">
+                                    <span class="contact-icon">📧</span>
+                                    <div class="contact-details">
+                                        <div class="contact-label">Email Support</div>
+                                        <div class="contact-value">support@tpt-transport.com</div>
+                                        <div class="contact-note">Response within 24 hours</div>
+                                    </div>
+                                </div>
+
+                                <div class="contact-item">
+                                    <span class="contact-icon">📞</span>
+                                    <div class="contact-details">
+                                        <div class="contact-label">Phone Support</div>
+                                        <div class="contact-value">+1 (555) 123-4567</div>
+                                        <div class="contact-note">Mon-Fri 9AM-6PM, Sat 10AM-4PM</div>
+                                    </div>
+                                </div>
+
+                                <div class="contact-item">
+                                    <span class="contact-icon">💬</span>
+                                    <div class="contact-details">
+                                        <div class="contact-label">Live Chat</div>
+                                        <div class="contact-value">Available now</div>
+                                        <div class="contact-note">Average response: 2 minutes</div>
+                                    </div>
+                                </div>
+
+                                <div class="contact-item">
+                                    <span class="contact-icon">📱</span>
+                                    <div class="contact-details">
+                                        <div class="contact-label">Emergency Hotline</div>
+                                        <div class="contact-value">+1 (555) 911-HELP</div>
+                                        <div class="contact-note">24/7 for urgent transport issues</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="support-hours">
+                                <h4>Support Hours</h4>
+                                <div class="hours-schedule">
+                                    <div class="hours-item">
+                                        <span class="day">Monday - Friday</span>
+                                        <span class="time">9:00 AM - 6:00 PM</span>
+                                    </div>
+                                    <div class="hours-item">
+                                        <span class="day">Saturday</span>
+                                        <span class="time">10:00 AM - 4:00 PM</span>
+                                    </div>
+                                    <div class="hours-item">
+                                        <span class="day">Sunday</span>
+                                        <span class="time">Closed</span>
+                                    </div>
+                                    <div class="hours-item">
+                                        <span class="day">Public Holidays</span>
+                                        <span class="time">10:00 AM - 2:00 PM</span>
+                                    </div>
+                                </div>
+                                <div class="timezone-note">
+                                    <small>All times are in your local timezone</small>
+                                </div>
+                            </div>
+
+                            <div class="response-times">
+                                <h4>Expected Response Times</h4>
+                                <div class="response-item">
+                                    <span class="response-type">Live Chat</span>
+                                    <span class="response-time">Instant - 5 minutes</span>
+                                </div>
+                                <div class="response-item">
+                                    <span class="response-type">Phone Support</span>
+                                    <span class="response-time">Immediate</span>
+                                </div>
+                                <div class="response-item">
+                                    <span class="response-type">Email Support</span>
+                                    <span class="response-time">Within 24 hours</span>
+                                </div>
+                                <div class="response-item">
+                                    <span class="response-type">Support Tickets</span>
+                                    <span class="response-time">Within 4 hours</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FAQ Section -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Frequently Asked Questions</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="faq-list" id="faq-list">
+                                <div class="faq-item">
+                                    <div class="faq-question" onclick="toggleFAQ(this)">
+                                        <span class="faq-icon">❓</span>
+                                        <span>How do I start a trip?</span>
+                                        <span class="faq-toggle">▼</span>
+                                    </div>
+                                    <div class="faq-answer">
+                                        <p>To start a trip, tap the "Start Trip" button on the home screen, then scan the QR code at your transport stop or use GPS auto-check-in if enabled.</p>
+                                    </div>
+                                </div>
+                                <div class="faq-item">
+                                    <div class="faq-question" onclick="toggleFAQ(this)">
+                                        <span class="faq-icon">💳</span>
+                                        <span>How do I add funds to my account?</span>
+                                        <span class="faq-toggle">▼</span>
+                                    </div>
+                                    <div class="faq-answer">
+                                        <p>Go to Payments > Add Funds, enter the amount, and complete the payment using your preferred method (credit card, PayPal, etc.).</p>
+                                    </div>
+                                </div>
+                                <div class="faq-item">
+                                    <div class="faq-question" onclick="toggleFAQ(this)">
+                                        <span class="faq-icon">👥</span>
+                                        <span>How do I create a group account?</span>
+                                        <span class="faq-toggle">▼</span>
+                                    </div>
+                                    <div class="faq-answer">
+                                        <p>Navigate to Groups > Create Group, set a group name and invite members via email. You can share transportation costs and set spending limits.</p>
+                                    </div>
+                                </div>
+                                <div class="faq-item">
+                                    <div class="faq-question" onclick="toggleFAQ(this)">
+                                        <span class="faq-icon">🎫</span>
+                                        <span>What if I forget to end my trip?</span>
+                                        <span class="faq-toggle">▼</span>
+                                    </div>
+                                    <div class="faq-answer">
+                                        <p>The app will automatically end your trip after a period of inactivity or when you reach your destination. You can also end trips manually.</p>
+                                    </div>
+                                </div>
+                                <div class="faq-item">
+                                    <div class="faq-question" onclick="toggleFAQ(this)">
+                                        <span class="faq-icon">📱</span>
+                                        <span>How does offline mode work?</span>
+                                        <span class="faq-toggle">▼</span>
+                                    </div>
+                                    <div class="faq-answer">
+                                        <p>Offline mode allows you to start and end trips without internet. Your data will sync automatically when connectivity returns.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="faq-footer">
+                                <p>Can't find what you're looking for?</p>
+                                <button id="contact-support-btn" class="btn primary">Contact Support</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Knowledge Base -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Help Articles</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="kb-search">
+                                <input type="text" id="kb-search" placeholder="Search help articles..." class="form-input">
+                                <button id="kb-search-btn" class="btn secondary">Search</button>
+                            </div>
+
+                            <!-- Popular Articles -->
+                            <div class="popular-articles">
+                                <h4>Popular Articles</h4>
+                                <div class="article-list">
+                                    <div class="article-item" onclick="openArticle('trip-management')">
+                                        <span class="article-icon">🚌</span>
+                                        <div class="article-content">
+                                            <div class="article-title">Trip Management Guide</div>
+                                            <div class="article-description">Learn how to start, end, and manage your trips effectively</div>
+                                        </div>
+                                        <span class="article-arrow">→</span>
+                                    </div>
+                                    <div class="article-item" onclick="openArticle('payment-methods')">
+                                        <span class="article-icon">💳</span>
+                                        <div class="article-content">
+                                            <div class="article-title">Payment Methods & Billing</div>
+                                            <div class="article-description">Understanding payments, refunds, and billing statements</div>
+                                        </div>
+                                        <span class="article-arrow">→</span>
+                                    </div>
+                                    <div class="article-item" onclick="openArticle('group-features')">
+                                        <span class="article-icon">👥</span>
+                                        <div class="article-content">
+                                            <div class="article-title">Group Accounts & Sharing</div>
+                                            <div class="article-description">How to create and manage group accounts for shared costs</div>
+                                        </div>
+                                        <span class="article-arrow">→</span>
+                                    </div>
+                                    <div class="article-item" onclick="openArticle('troubleshooting')">
+                                        <span class="article-icon">🔧</span>
+                                        <div class="article-content">
+                                            <div class="article-title">Troubleshooting Common Issues</div>
+                                            <div class="article-description">Solutions for common app problems and error messages</div>
+                                        </div>
+                                        <span class="article-arrow">→</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="kb-results" class="kb-results" style="display: none;">
+                                <div class="kb-placeholder">
+                                    <p>🔍 Search results will appear here</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- QR Scanner Modal -->
+        <div id="qr-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Scan QR Code</h3>
+                    <button class="modal-close" onclick="closeQRModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div id="qr-reader" class="qr-reader"></div>
+                    <div class="qr-instructions">
+                        <p>Point your camera at a QR code to scan</p>
+                        <p>You can also enter a code manually:</p>
+                        <input type="text" id="manual-qr-code" placeholder="Enter QR code" class="form-input">
+                        <button onclick="processManualQRCode()" class="btn primary">Process Code</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Funds Modal -->
+        <div id="add-funds-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Add Funds</h3>
+                    <button class="modal-close" onclick="closeAddFundsModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="funds-amount">Amount ($)</label>
+                        <input type="number" id="funds-amount" class="form-input" min="1" max="500" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label for="payment-method">Payment Method</label>
+                        <select id="payment-method" class="form-input">
+                            <option value="credit_card">Credit Card</option>
+                            <option value="paypal">PayPal</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                        </select>
+                    </div>
+                    <button onclick="processAddFunds()" class="btn primary">Add Funds</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Offline Indicator -->
+        <div id="offline-indicator" class="offline-indicator" style="display: none;">
+            <span class="offline-icon">📶</span>
+            <span class="offline-text">You're offline</span>
+        </div>
+
+        <!-- Service Worker Update Prompt -->
+        <div id="update-prompt" class="update-prompt" style="display: none;">
+            <div class="update-content">
+                <p>A new version is available!</p>
+                <button onclick="updateApp()" class="btn primary">Update Now</button>
+                <button onclick="dismissUpdate()" class="btn secondary">Later</button>
+            </div>
+        </div>
+
+        <!-- New Ticket Modal -->
+        <div id="new-ticket-modal" class="modal" style="display: none;">
+            <div class="modal-content large">
+                <div class="modal-header">
+                    <h3>Create Support Ticket</h3>
+                    <button class="modal-close" onclick="closeNewTicketModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <form id="new-ticket-form" class="ticket-form">
+                        <div class="form-group">
+                            <label for="ticket-subject">Subject *</label>
+                            <input type="text" id="ticket-subject" class="form-input" required maxlength="255" placeholder="Brief description of your issue">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="ticket-category">Category *</label>
+                            <select id="ticket-category" class="form-input" required>
+                                <option value="">Select a category</option>
+                                <optgroup label="🚫 Trip & Transport Issues">
+                                    <option value="trip_start">Can't Start Trip</option>
+                                    <option value="trip_end">Can't End Trip</option>
+                                    <option value="qr_scan">QR Code Scanning Issues</option>
+                                    <option value="route_finding">Route Finding Problems</option>
+                                    <option value="location_accuracy">GPS/Location Issues</option>
+                                    <option value="fare_calculation">Fare Calculation Errors</option>
+                                </optgroup>
+                                <optgroup label="💳 Payment & Billing">
+                                    <option value="payment_failed">Payment Failed</option>
+                                    <option value="refund_issue">Refund Not Received</option>
+                                    <option value="balance_wrong">Incorrect Balance</option>
+                                    <option value="billing_error">Billing Statement Error</option>
+                                    <option value="gift_card">Gift Card Issues</option>
+                                    <option value="subscription">Subscription Problems</option>
+                                </optgroup>
+                                <optgroup label="👤 Account & Profile">
+                                    <option value="login_issue">Login Problems</option>
+                                    <option value="password_reset">Password Reset</option>
+                                    <option value="profile_update">Profile Update Issues</option>
+                                    <option value="verification">Account Verification</option>
+                                    <option value="two_factor">Two-Factor Authentication</option>
+                                    <option value="account_deletion">Account Deletion</option>
+                                </optgroup>
+                                <optgroup label="👥 Groups & Sharing">
+                                    <option value="group_creation">Group Creation Issues</option>
+                                    <option value="member_invite">Member Invitation Problems</option>
+                                    <option value="balance_sharing">Balance Sharing Issues</option>
+                                    <option value="permission_error">Permission Errors</option>
+                                    <option value="group_leave">Leaving Groups</option>
+                                </optgroup>
+                                <optgroup label="📱 App & Technical">
+                                    <option value="app_crash">App Crashing</option>
+                                    <option value="slow_performance">Slow Performance</option>
+                                    <option value="offline_sync">Offline Sync Issues</option>
+                                    <option value="notification_error">Notification Problems</option>
+                                    <option value="compatibility">Device Compatibility</option>
+                                    <option value="update_issue">App Update Problems</option>
+                                </optgroup>
+                                <optgroup label="🚀 Feature Requests">
+                                    <option value="new_feature">New Feature Request</option>
+                                    <option value="improvement">App Improvement</option>
+                                    <option value="integration">Third-party Integration</option>
+                                    <option value="accessibility">Accessibility Enhancement</option>
+                                </optgroup>
+                                <optgroup label="❓ General">
+                                    <option value="how_to">How-to Questions</option>
+                                    <option value="feedback">General Feedback</option>
+                                    <option value="complaint">Service Complaint</option>
+                                    <option value="other">Other</option>
+                                </optgroup>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="ticket-priority">Priority *</label>
+                            <div class="priority-selector">
+                                <div class="priority-options">
+                                    <label class="priority-option" data-priority="low">
+                                        <input type="radio" name="ticket-priority" value="low">
+                                        <div class="priority-content">
+                                            <div class="priority-header">
+                                                <span class="priority-icon">🐌</span>
+                                                <span class="priority-name">Low</span>
+                                            </div>
+                                            <div class="priority-description">General inquiry or feature request</div>
+                                            <div class="priority-response">Response within 24-48 hours</div>
+                                        </div>
+                                    </label>
+                                    <label class="priority-option" data-priority="medium">
+                                        <input type="radio" name="ticket-priority" value="medium" checked>
+                                        <div class="priority-content">
+                                            <div class="priority-header">
+                                                <span class="priority-icon">⚖️</span>
+                                                <span class="priority-name">Medium</span>
+                                            </div>
+                                            <div class="priority-description">Standard issue affecting usage</div>
+                                            <div class="priority-response">Response within 12-24 hours</div>
+                                        </div>
+                                    </label>
+                                    <label class="priority-option" data-priority="high">
+                                        <input type="radio" name="ticket-priority" value="high">
+                                        <div class="priority-content">
+                                            <div class="priority-header">
+                                                <span class="priority-icon">⚡</span>
+                                                <span class="priority-name">High</span>
+                                            </div>
+                                            <div class="priority-description">Significantly affecting usage</div>
+                                            <div class="priority-response">Response within 4-12 hours</div>
+                                        </div>
+                                    </label>
+                                    <label class="priority-option" data-priority="urgent">
+                                        <input type="radio" name="ticket-priority" value="urgent">
+                                        <div class="priority-content">
+                                            <div class="priority-header">
+                                                <span class="priority-icon">🚨</span>
+                                                <span class="priority-name">Urgent</span>
+                                            </div>
+                                            <div class="priority-description">Critical issue requiring immediate attention</div>
+                                            <div class="priority-response">Response within 1-4 hours</div>
+                                        </div>
+                                    </label>
+                                </div>
+                                <div class="priority-guidance">
+                                    <small>⚠️ Please select the appropriate priority. Urgent should only be used for critical issues that prevent you from using the service.</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="ticket-description">Description *</label>
+                            <div class="template-selector">
+                                <select id="ticket-template" class="form-input">
+                                    <option value="">Choose a template (optional)</option>
+                                    <option value="trip_start">Can't Start Trip</option>
+                                    <option value="payment_failed">Payment Failed</option>
+                                    <option value="qr_scan">QR Code Scanning Issues</option>
+                                    <option value="location">GPS/Location Issues</option>
+                                    <option value="balance">Account Balance Issues</option>
+                                    <option value="refund">Refund Request</option>
+                                    <option value="feature">Feature Request</option>
+                                    <option value="bug">Report a Bug</option>
+                                    <option value="other">Other Issue</option>
+                                </select>
+                            </div>
+                            <textarea id="ticket-description" class="form-input" required rows="6" maxlength="5000" placeholder="Please provide detailed information about your issue. Include any error messages, steps to reproduce, or relevant details."></textarea>
+                            <div class="template-preview" id="template-preview" style="display: none;">
+                                <div class="template-content">
+                                    <h5 id="template-title"></h5>
+                                    <p id="template-description"></p>
+                                    <div class="template-fields" id="template-fields"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="ticket-attachment">Attachment (optional)</label>
+                            <div class="file-upload-area" id="file-upload-area">
+                                <div class="file-upload-content">
+                                    <div class="upload-icon">📎</div>
+                                    <p>Click to select files or drag and drop</p>
+                                    <small>Max 5 files, 5MB each. Supported: Images, PDF, Text, Word, Excel</small>
+                                </div>
+                                <input type="file" id="ticket-attachment" class="file-input" accept="image/*,.pdf,.txt,.doc,.docx,.xls,.xlsx" multiple>
+                            </div>
+                            <div id="file-preview" class="file-preview">
+                                <!-- File previews will be added here -->
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" onclick="closeNewTicketModal()" class="btn secondary">Cancel</button>
+                            <button type="submit" class="btn primary">Create Ticket</button>
+                        </div>
+
+                        <!-- Offline Submission Notice -->
+                        <div id="offline-submission-notice" class="offline-notice" style="display: none;">
+                            <div class="offline-notice-content">
+                                <span class="offline-icon">📶</span>
+                                <div class="offline-text">
+                                    <strong>You're currently offline</strong>
+                                    <p>Your ticket will be saved locally and submitted automatically when you're back online.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Draft Saving Indicator -->
+                        <div id="draft-saving-indicator" class="draft-indicator" style="display: none;">
+                            <span class="draft-icon">💾</span>
+                            <span class="draft-text">Draft saved automatically</span>
+                        </div>
+
+                        <!-- Draft Management -->
+                        <div id="draft-management" class="draft-management" style="display: none;">
+                            <div class="draft-header">
+                                <h5>Draft Saved</h5>
+                                <span class="draft-timestamp" id="draft-timestamp">2 minutes ago</span>
+                            </div>
+                            <div class="draft-actions">
+                                <button onclick="loadDraft()" class="btn secondary small">Load Draft</button>
+                                <button onclick="discardDraft()" class="btn danger small">Discard</button>
+                            </div>
+                        </div>
+
+                        <!-- Auto-save Status -->
+                        <div id="auto-save-status" class="auto-save-status" style="display: none;">
+                            <div class="save-status-content">
+                                <span class="save-icon">💾</span>
+                                <span class="save-text" id="save-status-text">Saving draft...</span>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ticket Detail Modal -->
+        <div id="ticket-detail-modal" class="modal" style="display: none;">
+            <div class="modal-content large">
+                <div class="modal-header">
+                    <h3 id="ticket-detail-title">Support Ticket</h3>
+                    <button class="modal-close" onclick="closeTicketDetailModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div id="ticket-detail-content">
+                        <!-- Ticket details will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rate Ticket Modal -->
+        <div id="rate-ticket-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Rate Your Experience</h3>
+                    <button class="modal-close" onclick="closeRateTicketModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="rating-form">
+                        <p>How would you rate the support you received?</p>
+                        <div class="rating-stars" id="rating-stars">
+                            <span class="star" data-rating="1">⭐</span>
+                            <span class="star" data-rating="2">⭐</span>
+                            <span class="star" data-rating="3">⭐</span>
+                            <span class="star" data-rating="4">⭐</span>
+                            <span class="star" data-rating="5">⭐</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="rating-feedback">Additional Feedback (optional)</label>
+                            <textarea id="rating-feedback" class="form-input" rows="3" maxlength="1000" placeholder="Tell us more about your experience..."></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button onclick="closeRateTicketModal()" class="btn secondary">Skip</button>
+                            <button id="submit-rating-btn" onclick="submitRating()" class="btn primary" disabled>Submit Rating</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Support Feedback Modal -->
+        <div id="support-feedback-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Share Your Support Experience</h3>
+                    <button class="modal-close" onclick="closeSupportFeedbackModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="feedback-form">
+                        <div class="feedback-section">
+                            <h4>How satisfied are you with our support?</h4>
+                            <div class="rating-stars" id="support-rating-stars">
+                                <span class="star" data-rating="1">⭐</span>
+                                <span class="star" data-rating="2">⭐</span>
+                                <span class="star" data-rating="3">⭐</span>
+                                <span class="star" data-rating="4">⭐</span>
+                                <span class="star" data-rating="5">⭐</span>
+                            </div>
+                            <div class="rating-labels">
+                                <span>Poor</span>
+                                <span>Excellent</span>
+                            </div>
+                        </div>
+
+                        <div class="feedback-section">
+                            <h4>What did we do well?</h4>
+                            <div class="feedback-options">
+                                <label class="option-label">
+                                    <input type="checkbox" value="response_time"> Fast response time
+                                </label>
+                                <label class="option-label">
+                                    <input type="checkbox" value="solution_quality"> Quality of solution
+                                </label>
+                                <label class="option-label">
+                                    <input type="checkbox" value="communication"> Clear communication
+                                </label>
+                                <label class="option-label">
+                                    <input type="checkbox" value="friendliness"> Friendly and helpful
+                                </label>
+                                <label class="option-label">
+                                    <input type="checkbox" value="knowledge"> Technical knowledge
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="feedback-section">
+                            <h4>What could we improve?</h4>
+                            <div class="feedback-options">
+                                <label class="option-label">
+                                    <input type="checkbox" value="response_time"> Response time
+                                </label>
+                                <label class="option-label">
+                                    <input type="checkbox" value="solution_quality"> Solution quality
+                                </label>
+                                <label class="option-label">
+                                    <input type="checkbox" value="communication"> Communication clarity
+                                </label>
+                                <label class="option-label">
+                                    <input type="checkbox" value="availability"> Support availability
+                                </label>
+                                <label class="option-label">
+                                    <input type="checkbox" value="other"> Other
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="feedback-section">
+                            <label for="feedback-comments">Additional Comments (optional)</label>
+                            <textarea id="feedback-comments" class="form-input" rows="4" maxlength="1000" placeholder="Tell us more about your experience or any suggestions you have..."></textarea>
+                        </div>
+
+                        <div class="feedback-section">
+                            <h4>Would you recommend our support to others?</h4>
+                            <div class="recommendation-options">
+                                <label class="option-label">
+                                    <input type="radio" name="recommendation" value="yes"> Yes, definitely
+                                </label>
+                                <label class="option-label">
+                                    <input type="radio" name="recommendation" value="maybe"> Maybe
+                                </label>
+                                <label class="option-label">
+                                    <input type="radio" name="recommendation" value="no"> No
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="feedback-actions">
+                            <button onclick="closeSupportFeedbackModal()" class="btn secondary">Skip Feedback</button>
+                            <button id="submit-feedback-btn" onclick="submitSupportFeedback()" class="btn primary" disabled>Submit Feedback</button>
+                        </div>
+
+                        <div class="feedback-privacy">
+                            <small>Your feedback helps us improve our support services. All responses are anonymous and confidential.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Support Survey Modal -->
+        <div id="support-survey-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Help Us Improve Our Support</h3>
+                    <button class="modal-close" onclick="closeSupportSurveyModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="survey-form">
+                        <div class="survey-progress">
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="survey-progress-fill"></div>
+                            </div>
+                            <div class="progress-text">
+                                <span id="current-question">1</span> of <span id="total-questions">5</span>
+                            </div>
+                        </div>
+
+                        <div class="survey-question" id="survey-question">
+                            <h4 id="question-text">How satisfied are you with the resolution of your issue?</h4>
+                            <div class="survey-options" id="survey-options">
+                                <button class="survey-option" data-value="1">Very Dissatisfied</button>
+                                <button class="survey-option" data-value="2">Dissatisfied</button>
+                                <button class="survey-option" data-value="3">Neutral</button>
+                                <button class="survey-option" data-value="4">Satisfied</button>
+                                <button class="survey-option" data-value="5">Very Satisfied</button>
+                            </div>
+                        </div>
+
+                        <div class="survey-navigation">
+                            <button id="prev-question-btn" class="btn secondary" style="display: none;">Previous</button>
+                            <button id="next-question-btn" class="btn primary">Next</button>
+                            <button id="submit-survey-btn" class="btn primary" style="display: none;">Submit Survey</button>
+                        </div>
+
+                        <div class="survey-note">
+                            <small>This survey should only take 2 minutes to complete. Your feedback is valuable to us!</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Support Quality Feedback -->
+        <div id="support-quality-feedback" class="support-quality-feedback" style="display: none;">
+            <div class="quality-feedback-content">
+                <div class="quality-header">
+                    <span class="quality-icon">🎯</span>
+                    <span class="quality-title">How was your support experience?</span>
+                </div>
+                <div class="quality-actions">
+                    <button onclick="giveQualityFeedback('good')" class="quality-btn good">
+                        <span class="quality-emoji">👍</span>
+                        <span>Good</span>
+                    </button>
+                    <button onclick="giveQualityFeedback('neutral')" class="quality-btn neutral">
+                        <span class="quality-emoji">😐</span>
+                        <span>Okay</span>
+                    </button>
+                    <button onclick="giveQualityFeedback('poor')" class="quality-btn poor">
+                        <span class="quality-emoji">👎</span>
+                        <span>Poor</span>
+                    </button>
+                </div>
+                <button onclick="dismissQualityFeedback()" class="dismiss-feedback">Not now</button>
+            </div>
+        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/performance.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/qr-scanner.js" data-priority="high"></script>
+    <script src="js/geolocation.js" data-priority="high"></script>
+    <script src="js/notifications.js" data-priority="normal"></script>
+</body>
+</html>

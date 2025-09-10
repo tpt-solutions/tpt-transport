@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/10.1/phpunit.xsd"
+         bootstrap="backend/vendor/autoload.php"
+         cacheDirectory=".phpunit.cache"
+         executionOrder="depends,defects"
+         requireCoverageMetadata="true"
+         beStrictAboutCoverageMetadata="true"
+         beStrictAboutOutputDuringTests="true"
+         beStrictAboutTodoAnnotatedTests="true"
+         failOnRisky="true"
+         failOnWarning="true">
+    <php>
+        <ini name="display_errors" value="1" />
+        <ini name="display_startup_errors" value="1" />
+        <ini name="error_reporting" value="E_ALL" />
+        <env name="APP_ENV" value="testing" />
+        <env name="DB_CONNECTION" value="sqlite" />
+        <env name="DB_DATABASE" value=":memory:" />
+    </php>
+
+    <testsuites>
+        <testsuite name="Unit Tests">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature Tests">
+            <directory>tests/Feature</directory>
+        </testsuite>
+        <testsuite name="Integration Tests">
+            <directory>tests/Integration</directory>
+        </testsuite>
+        <testsuite name="E2E Tests">
+            <directory>tests/E2E</directory>
+        </testsuite>
+        <testsuite name="Security Tests">
+            <directory>tests/Security</directory>
+        </testsuite>
+        <testsuite name="GPS Tests">
+            <directory>tests/GPS</directory>
+        </testsuite>
+        <testsuite name="Load Tests">
+            <directory>tests/Load</directory>
+        </testsuite>
+        <testsuite name="Performance Tests">
+            <directory>tests/Performance</directory>
+        </testsuite>
+        <testsuite name="All Tests">
+            <directory>tests</directory>
+        </testsuite>
+    </testsuites>
+
+    <coverage>
+        <include>
+            <directory suffix=".php">backend/src</directory>
+        </include>
+        <exclude>
+            <directory>backend/src/config</directory>
+            <file>backend/src/autoload.php</file>
+        </exclude>
+        <report>
+            <html outputDirectory="tests/reports/coverage" />
+            <text outputDirectory="tests/reports/coverage" />
+            <clover outputFile="tests/reports/coverage/clover.xml" />
+        </report>
+    </coverage>
+
+    <logging>
+        <junit outputFile="tests/reports/junit.xml" />
+        <testdoxHtml outputFile="tests/reports/testdox.html" />
+        <testdoxText outputFile="tests/reports/testdox.txt" />
+    </logging>
+
+    <source>
+        <include>
+            <directory suffix=".php">backend/src</directory>
+        </include>
+    </source>
+</phpunit>

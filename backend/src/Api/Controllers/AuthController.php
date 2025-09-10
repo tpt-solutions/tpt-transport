@@ -1,0 +1,456 @@
+<?php
+namespace TPT\Api\Controllers;
+
+use TPT\Core\Request;
+use TPT\Core\Response;
+use TPT\Core\Auth;
+use TPT\Core\Database;
+use TPT\Models\User;
+use TPT\Core\DeviceFingerprinting;
+
+/**
+ * Authentication Controller
+ * Handles user authentication, registration, and token management
+ */
+class AuthController
+{
+    private $auth;
+    private $db;
+
+    public function __construct($db, $auth)
+    {
+        $this->db = $db;
+        $this->auth = $auth;
+    }
+
+    /**
+     * User login
+     */
+    public function login(Request $request)
+    {
+        // Validate input
+        $validation = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required|min:6'
+        ]);
+
+        if (!$validation) {
+            return Response::validationError($request->errors());
+        }
+
+        $email = $request->input('email');
+        $password = $request->input('password');
+
+        // Attempt authentication
+        $token = $this->auth->authenticate($email, $password);
+
+        if (!$token) {
+            return Response::unauthorized('Invalid email or password');
+        }
+
+        // Get user details
+        $user = $this->auth->getCurrentUser($token);
+        $userId = $user['id'];
+
+        // Device fingerprinting check
+        $deviceFingerprinting = new DeviceFingerprinting($this->db);
+        $deviceInfo = $request->input('device_info', []);
+        $ipAddress = $request->getClientIp();
+
+        // Generate device fingerprint
+        $fingerprint = $deviceFingerprinting->generateFingerprint(array_merge($deviceInfo, [
+            'ipAddress' => $ipAddress,
+            'userAgent' => $request->getHeader('User-Agent')
+        ]));
+
+        // Register or validate device
+        $deviceId = $deviceFingerprinting->registerDevice($userId, $fingerprint, $deviceInfo, $ipAddress);
+
+        if (!$deviceId) {
+            // Device registration failed (limit exceeded or blocked)
+            return Response::error('Device access denied. Please contact support.', 403);
+        }
+
+        // Validate device access
+        $deviceValidation = $deviceFingerprinting->validateDeviceAccess($userId, $fingerprint, $ipAddress);
+
+        if (!$deviceValidation['isValid']) {
+            // Log suspicious activity
+            $this->logDeviceSuspiciousActivity($userId, $deviceValidation, $deviceInfo);
+
+            if ($deviceValidation['riskLevel'] === 'high') {
+                return Response::error('Suspicious device activity detected. Additional verification required.', 403);
+            }
+        }
+
+        // Update last login
+        $userModel = new User();
+        $userModel->updateLastLogin($userId);
+
+        return Response::success([
+            'token' => $token,
+            'user' => $user,
+            'expires_in' => JWT_EXPIRY,
+            'device_validation' => $deviceValidation
+        ], 'Login successful');
+    }
+
+    /**
+     * User registration
+     */
+    public function register(Request $request)
+    {
+        // Validate input
+        $validation = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required|min:8',
+            'first_name' => 'required|min:2|max:50',
+            'last_name' => 'required|min:2|max:50',
+            'phone' => 'required|min:10|max:20'
+        ]);
+
+        if (!$validation) {
+            return Response::validationError($request->errors());
+        }
+
+        try {
+            // Create user
+            $userData = [
+                'email' => $request->input('email'),
+                'password' => $request->input('password'),
+                'first_name' => $request->input('first_name'),
+                'last_name' => $request->input('last_name'),
+                'phone' => $request->input('phone'),
+                'date_of_birth' => $request->input('date_of_birth'),
+                'profile_image_url' => $request->input('profile_image_url')
+            ];
+
+            $user = User::createUser($userData);
+
+            // Assign default passenger role
+            $passengerRole = $this->db->fetchOne("SELECT id FROM roles WHERE name = 'passenger'");
+            if ($passengerRole) {
+                $this->db->insert('user_roles', [
+                    'user_id' => $user->id,
+                    'role_id' => $passengerRole['id']
+                ]);
+            }
+
+            // Create initial balance
+            $this->db->insert('balances', [
+                'user_id' => $user->id,
+                'currency' => 'USD',
+                'amount' => 0.00,
+                'available_amount' => 0.00
+            ]);
+
+            // Generate token
+            $token = $this->auth->generateToken($user->id);
+
+            return Response::created([
+                'token' => $token,
+                'user' => $user->toArray(),
+                'expires_in' => JWT_EXPIRY
+            ], 'User registered successfully');
+
+        } catch (\Exception $e) {
+            return Response::error('Registration failed: ' . $e->getMessage(), 400);
+        }
+    }
+
+    /**
+     * Get current user profile
+     */
+    public function profile(Request $request)
+    {
+        if (!isset($request->user)) {
+            return Response::unauthorized('Authentication required');
+        }
+
+        $user = $request->user;
+
+        // Get additional user data
+        $userModel = new User();
+        $user['groups'] = $userModel->getGroups($user['id']);
+        $user['balance'] = $userModel->getBalance($user['id']);
+        $user['roles'] = $userModel->getRoles($user['id']);
+        $user['permissions'] = $userModel->getPermissions($user['id']);
+
+        return Response::success(['user' => $user], 'Profile retrieved successfully');
+    }
+
+    /**
+     * Update user profile
+     */
+    public function updateProfile(Request $request)
+    {
+        if (!isset($request->user)) {
+            return Response::unauthorized('Authentication required');
+        }
+
+        $userId = $request->user['id'];
+
+        // Validate input
+        $validation = $request->validate([
+            'first_name' => 'min:2|max:50',
+            'last_name' => 'min:2|max:50',
+            'phone' => 'min:10|max:20',
+            'profile_image_url' => 'max:500'
+        ]);
+
+        if (!$validation) {
+            return Response::validationError($request->errors());
+        }
+
+        // Update user
+        $updateData = array_filter([
+            'first_name' => $request->input('first_name'),
+            'last_name' => $request->input('last_name'),
+            'phone' => $request->input('phone'),
+            'profile_image_url' => $request->input('profile_image_url')
+        ]);
+
+        if (empty($updateData)) {
+            return Response::error('No valid fields to update', 400);
+        }
+
+        $userModel = new User();
+        $updatedUser = $userModel->update($userId, $updateData);
+
+        if (!$updatedUser) {
+            return Response::error('Failed to update profile', 500);
+        }
+
+        return Response::success([
+            'user' => $updatedUser->toArray()
+        ], 'Profile updated successfully');
+    }
+
+    /**
+     * Change password
+     */
+    public function changePassword(Request $request)
+    {
+        if (!isset($request->user)) {
+            return Response::unauthorized('Authentication required');
+        }
+
+        // Validate input
+        $validation = $request->validate([
+            'current_password' => 'required',
+            'new_password' => 'required|min:8',
+            'confirm_password' => 'required'
+        ]);
+
+        if (!$validation) {
+            return Response::validationError($request->errors());
+        }
+
+        $userId = $request->user['id'];
+        $currentPassword = $request->input('current_password');
+        $newPassword = $request->input('new_password');
+        $confirmPassword = $request->input('confirm_password');
+
+        // Verify new password confirmation
+        if ($newPassword !== $confirmPassword) {
+            return Response::error('New passwords do not match', 400);
+        }
+
+        // Get user and verify current password
+        $user = $this->db->fetchOne("SELECT password_hash FROM users WHERE id = ?", [$userId]);
+
+        if (!$user || !password_verify($currentPassword, $user['password_hash'])) {
+            return Response::error('Current password is incorrect', 400);
+        }
+
+        // Update password
+        $newHash = password_hash($newPassword, PASSWORD_BCRYPT, ['cost' => BCRYPT_COST]);
+        $updated = $this->db->update('users', ['password_hash' => $newHash], 'id = ?', [$userId]);
+
+        if (!$updated) {
+            return Response::error('Failed to update password', 500);
+        }
+
+        return Response::success([], 'Password changed successfully');
+    }
+
+    /**
+     * Refresh authentication token
+     */
+    public function refresh(Request $request)
+    {
+        if (!isset($request->user)) {
+            return Response::unauthorized('Authentication required');
+        }
+
+        $userId = $request->user['id'];
+        $newToken = $this->auth->generateToken($userId);
+
+        return Response::success([
+            'token' => $newToken,
+            'expires_in' => JWT_EXPIRY
+        ], 'Token refreshed successfully');
+    }
+
+    /**
+     * Logout (client-side token removal)
+     */
+    public function logout(Request $request)
+    {
+        // In a stateless JWT system, logout is handled client-side
+        // We could implement token blacklisting here if needed
+        return Response::success([], 'Logged out successfully');
+    }
+
+    /**
+     * Verify email
+     */
+    public function verifyEmail(Request $request)
+    {
+        // Validate input
+        $validation = $request->validate([
+            'token' => 'required'
+        ]);
+
+        if (!$validation) {
+            return Response::validationError($request->errors());
+        }
+
+        // In a real implementation, you'd validate the email verification token
+        // For now, we'll just mark the email as verified
+        $token = $request->input('token');
+
+        // Decode and validate token (simplified)
+        $payload = $this->auth->validateToken($token);
+
+        if (!$payload || !isset($payload['user_id'])) {
+            return Response::error('Invalid verification token', 400);
+        }
+
+        $userId = $payload['user_id'];
+
+        $updated = $this->db->update('users', ['email_verified' => true], 'id = ?', [$userId]);
+
+        if (!$updated) {
+            return Response::error('Failed to verify email', 500);
+        }
+
+        return Response::success([], 'Email verified successfully');
+    }
+
+    /**
+     * Request password reset
+     */
+    public function requestPasswordReset(Request $request)
+    {
+        // Validate input
+        $validation = $request->validate([
+            'email' => 'required|email'
+        ]);
+
+        if (!$validation) {
+            return Response::validationError($request->errors());
+        }
+
+        $email = $request->input('email');
+
+        // Check if user exists
+        $user = $this->db->fetchOne("SELECT id FROM users WHERE email = ?", [$email]);
+
+        if (!$user) {
+            // Don't reveal if email exists for security
+            return Response::success([], 'If the email exists, a reset link has been sent');
+        }
+
+        // Generate reset token
+        $resetToken = bin2hex(random_bytes(32));
+        $expiresAt = date('c', strtotime('+1 hour'));
+
+        // Store reset token
+        $this->db->insert('password_resets', [
+            'email' => $email,
+            'token' => password_hash($resetToken, PASSWORD_DEFAULT),
+            'expires_at' => $expiresAt
+        ]);
+
+        // In a real implementation, send email with reset link
+        // For now, just return success
+        return Response::success([
+            'reset_token' => $resetToken // Remove in production
+        ], 'Password reset link sent to your email');
+    }
+
+    /**
+     * Reset password
+     */
+    public function resetPassword(Request $request)
+    {
+        // Validate input
+        $validation = $request->validate([
+            'token' => 'required',
+            'email' => 'required|email',
+            'password' => 'required|min:8',
+            'confirm_password' => 'required'
+        ]);
+
+        if (!$validation) {
+            return Response::validationError($request->errors());
+        }
+
+        $token = $request->input('token');
+        $email = $request->input('email');
+        $password = $request->input('password');
+        $confirmPassword = $request->input('confirm_password');
+
+        if ($password !== $confirmPassword) {
+            return Response::error('Passwords do not match', 400);
+        }
+
+        // Find reset token
+        $resetRecord = $this->db->fetchOne(
+            "SELECT * FROM password_resets WHERE email = ? AND expires_at > NOW() ORDER BY created_at DESC LIMIT 1",
+            [$email]
+        );
+
+        if (!$resetRecord || !password_verify($token, $resetRecord['token'])) {
+            return Response::error('Invalid or expired reset token', 400);
+        }
+
+        // Update password
+        $newHash = password_hash($password, PASSWORD_BCRYPT, ['cost' => BCRYPT_COST]);
+        $updated = $this->db->update('users', ['password_hash' => $newHash], 'email = ?', [$email]);
+
+        if (!$updated) {
+            return Response::error('Failed to reset password', 500);
+        }
+
+        // Delete used reset token
+        $this->db->delete('password_resets', 'email = ?', [$email]);
+
+        return Response::success([], 'Password reset successfully');
+    }
+
+    /**
+     * Log suspicious device activity
+     */
+    private function logDeviceSuspiciousActivity($userId, $deviceValidation, $deviceInfo)
+    {
+        try {
+            $this->db->insert('suspicious_activity', [
+                'user_id' => $userId,
+                'activity_type' => 'device_fingerprint_mismatch',
+                'details' => json_encode([
+                    'device_validation' => $deviceValidation,
+                    'device_info' => $deviceInfo,
+                    'ip_address' => $this->db->getLastQuery()['ip'] ?? null
+                ]),
+                'severity' => $deviceValidation['riskLevel'] === 'high' ? 'high' : 'medium',
+                'detected_at' => time()
+            ]);
+        } catch (\Exception $e) {
+            // Log error but don't fail the request
+            error_log('Failed to log device suspicious activity: ' . $e->getMessage());
+        }
+    }
+}
+?>

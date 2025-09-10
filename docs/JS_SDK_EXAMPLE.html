@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TPT Transport JavaScript SDK Example</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .code-block {
+            background: #f8f8f8;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            overflow-x: auto;
+        }
+        .result {
+            background: #e8f5e8;
+            border: 1px solid #4caf50;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        .error {
+            background: #ffebee;
+            border: 1px solid #f44336;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        button {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #1976D2;
+        }
+        input, select {
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+        }
+        .section {
+            margin: 30px 0;
+            padding: 20px;
+            border-left: 4px solid #2196F3;
+            background: #f8f9fa;
+        }
+        h2 {
+            color: #333;
+            border-bottom: 2px solid #2196F3;
+            padding-bottom: 10px;
+        }
+        h3 {
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>TPT Transport JavaScript SDK Examples</h1>
+        <p>This page demonstrates how to use the TPT Transport JavaScript SDK for common operations.</p>
+
+        <div class="section">
+            <h2>1. Setup and Authentication</h2>
+            <div class="code-block">
+// Initialize the SDK
+const tptClient = new TPTTransport({
+    baseURL: 'http://localhost:8000/api',
+    timeout: 10000
+});
+
+// Login
+async function login() {
+    try {
+        const response = await tptClient.auth.login({
+            email: 'user@example.com',
+            password: 'password123'
+        });
+
+        console.log('Login successful:', response.user);
+        return response.token;
+    } catch (error) {
+        console.error('Login failed:', error.message);
+        throw error;
+    }
+}
+            </div>
+            <button onclick="runLogin()">Test Login</button>
+            <div id="login-result"></div>
+        </div>
+
+        <div class="section">
+            <h2>2. User Management</h2>
+            <div class="code-block">
+// Get current user profile
+async function getUserProfile() {
+    try {
+        const user = await tptClient.users.getCurrentUser();
+        console.log('User profile:', user);
+        return user;
+    } catch (error) {
+        console.error('Failed to get user profile:', error.message);
+        throw error;
+    }
+}
+
+// Update user profile
+async function updateProfile(updates) {
+    try {
+        const user = await tptClient.users.update(updates);
+        console.log('Profile updated:', user);
+        return user;
+    } catch (error) {
+        console.error('Failed to update profile:', error.message);
+        throw error;
+    }
+}
+            </div>
+            <button onclick="runGetProfile()">Get Profile</button>
+            <button onclick="runUpdateProfile()">Update Profile</button>
+            <div id="profile-result"></div>
+        </div>
+
+        <div class="section">
+            <h2>3. Trip Management</h2>
+            <div class="code-block">
+// Create a new trip
+async function createTrip(routeId, startLocation) {
+    try {
+        const trip = await tptClient.trips.create({
+            route_id: routeId,
+            start_location: startLocation,
+            group_id: null // Optional: for group trips
+        });
+        console.log('Trip created:', trip);
+        return trip;
+    } catch (error) {
+        console.error('Failed to create trip:', error.message);
+        throw error;
+    }
+}
+
+// Get user's trips
+async function getUserTrips(page = 1, status = null) {
+    try {
+        const trips = await tptClient.trips.getUserTrips({
+            page: page,
+            status: status // 'active', 'completed', 'cancelled'
+        });
+        console.log('User trips:', trips);
+        return trips;
+    } catch (error) {
+        console.error('Failed to get trips:', error.message);
+        throw error;
+    }
+}
+
+// Complete a trip
+async function completeTrip(tripId, endLocation) {
+    try {
+        const trip = await tptClient.trips.complete(tripId, {
+            end_location: endLocation,
+            checkout_method: 'qr'
+        });
+        console.log('Trip completed:', trip);
+        return trip;
+    } catch (error) {
+        console.error('Failed to complete trip:', error.message);
+        throw error;
+    }
+}
+            </div>
+            <input type="text" id="route-id" placeholder="Route ID" value="route-uuid">
+            <input type="text" id="start-lat" placeholder="Start Latitude" value="-36.8485">
+            <input type="text" id="start-lng" placeholder="Start Longitude" value="174.7633">
+            <button onclick="runCreateTrip()">Create Trip</button>
+            <button onclick="runGetTrips()">Get Trips</button>
+            <div id="trip-result"></div>
+        </div>
+
+        <div class="section">
+            <h2>4. Payment System</h2>
+            <div class="code-block">
+// Get user balance
+async function getBalance() {
+    try {
+        const balance = await tptClient.payments.getBalance();
+        console.log('User balance:', balance);
+        return balance;
+    } catch (error) {
+        console.error('Failed to get balance:', error.message);
+        throw error;
+    }
+}
+
+// Top up balance
+async function topUpBalance(amount, paymentMethod) {
+    try {
+        const result = await tptClient.payments.topUp({
+            amount: amount,
+            currency: 'USD',
+            payment_method: paymentMethod,
+            payment_token: 'tok_1234567890' // From payment processor
+        });
+        console.log('Balance topped up:', result);
+        return result;
+    } catch (error) {
+        console.error('Failed to top up balance:', error.message);
+        throw error;
+    }
+}
+
+// Send QR gift
+async function sendGift(recipientEmail, amount, message) {
+    try {
+        const gift = await tptClient.payments.sendGift({
+            recipient_email: recipientEmail,
+            amount: amount,
+            message: message
+        });
+        console.log('Gift sent:', gift);
+        return gift;
+    } catch (error) {
+        console.error('Failed to send gift:', error.message);
+        throw error;
+    }
+}
+
+// Redeem gift
+async function redeemGift(giftCode) {
+    try {
+        const result = await tptClient.payments.redeemGift(giftCode);
+        console.log('Gift redeemed:', result);
+        return result;
+    } catch (error) {
+        console.error('Failed to redeem gift:', error.message);
+        throw error;
+    }
+}
+            </div>
+            <button onclick="runGetBalance()">Get Balance</button>
+            <input type="number" id="topup-amount" placeholder="Amount" value="50">
+            <select id="payment-method">
+                <option value="credit_card">Credit Card</option>
+                <option value="paypal">PayPal</option>
+            </select>
+            <button onclick="runTopUp()">Top Up</button>
+            <div id="payment-result"></div>
+        </div>
+
+        <div class="section">
+            <h2>5. Group Management</h2>
+            <div class="code-block">
+// Create a new group
+async function createGroup(name, type, description) {
+    try {
+        const group = await tptClient.groups.create({
+            name: name,
+            type: type, // 'family' or 'company'
+            description: description,
+            max_members: 10
+        });
+        console.log('Group created:', group);
+        return group;
+    } catch (error) {
+        console.error('Failed to create group:', error.message);
+        throw error;
+    }
+}
+
+// Get user's groups
+async function getMyGroups() {
+    try {
+        const groups = await tptClient.groups.getMyGroups();
+        console.log('My groups:', groups);
+        return groups;
+    } catch (error) {
+        console.error('Failed to get groups:', error.message);
+        throw error;
+    }
+}
+
+// Get group details
+async function getGroupDetails(groupId) {
+    try {
+        const group = await tptClient.groups.getDetails(groupId);
+        console.log('Group details:', group);
+        return group;
+    } catch (error) {
+        console.error('Failed to get group details:', error.message);
+        throw error;
+    }
+}
+
+// Invite user to group
+async function inviteToGroup(groupId, email, role, spendingLimit) {
+    try {
+        const result = await tptClient.groups.invite(groupId, {
+            email: email,
+            role: role, // 'member' or 'admin'
+            spending_limit: spendingLimit
+        });
+        console.log('User invited:', result);
+        return result;
+    } catch (error) {
+        console.error('Failed to invite user:', error.message);
+        throw error;
+    }
+}
+
+// Add funds to group
+async function addGroupFunds(groupId, amount) {
+    try {
+        const result = await tptClient.groups.addFunds(groupId, {
+            amount: amount,
+            currency: 'USD'
+        });
+        console.log('Funds added to group:', result);
+        return result;
+    } catch (error) {
+        console.error('Failed to add funds:', error.message);
+        throw error;
+    }
+}
+            </div>
+            <input type="text" id="group-name" placeholder="Group Name" value="Smith Family">
+            <select id="group-type">
+                <option value="family">Family</option>
+                <option value="company">Company</option>
+            </select>
+            <button onclick="runCreateGroup()">Create Group</button>
+            <button onclick="runGetGroups()">Get My Groups</button>
+            <div id="group-result"></div>
+        </div>
+
+        <div class="section">
+            <h2>6. Real-time Updates (WebSocket)</h2>
+            <div class="code-block">
+// Connect to WebSocket for real-time updates
+function connectWebSocket(token) {
+    const ws = new WebSocket('ws://localhost:8000/ws?token=' + token);
+
+    ws.onopen = function(event) {
+        console.log('WebSocket connected');
+    };
+
+    ws.onmessage = function(event) {
+        const message = JSON.parse(event.data);
+        console.log('Received:', message);
+
+        switch(message.type) {
+            case 'trip.update':
+                handleTripUpdate(message.data);
+                break;
+            case 'payment.notification':
+                handlePaymentNotification(message.data);
+                break;
+            case 'location.update':
+                handleLocationUpdate(message.data);
+                break;
+        }
+    };
+
+    ws.onclose = function(event) {
+        console.log('WebSocket disconnected');
+    };
+
+    ws.onerror = function(error) {
+        console.error('WebSocket error:', error);
+    };
+
+    return ws;
+}
+
+// Handle different event types
+function handleTripUpdate(data) {
+    console.log('Trip updated:', data.trip_id, data.status);
+    // Update UI with new trip status
+}
+
+function handlePaymentNotification(data) {
+    console.log('Payment notification:', data);
+    // Update balance display
+}
+
+function handleLocationUpdate(data) {
+    console.log('Location update:', data);
+    // Update map with new location
+}
+            </div>
+            <button onclick="runConnectWebSocket()">Connect WebSocket</button>
+            <div id="websocket-result"></div>
+        </div>
+
+        <div class="section">
+            <h2>7. Error Handling</h2>
+            <div class="code-block">
+// Comprehensive error handling
+async function safeApiCall(apiFunction, ...args) {
+    try {
+        const result = await apiFunction(...args);
+        return { success: true, data: result };
+    } catch (error) {
+        console.error('API call failed:', error);
+
+        // Handle different error types
+        switch(error.code) {
+            case 'VALIDATION_ERROR':
+                // Show validation errors
+                showValidationErrors(error.details);
+                break;
+            case 'INSUFFICIENT_BALANCE':
+                // Prompt to add funds
+                promptAddFunds(error.details.shortfall);
+                break;
+            case 'RATE_LIMIT_EXCEEDED':
+                // Show retry message
+                showRetryMessage(error.message);
+                break;
+            case 'TOKEN_EXPIRED':
+                // Auto-refresh token
+                await refreshToken();
+                // Retry the original call
+                return await safeApiCall(apiFunction, ...args);
+                break;
+            default:
+                showGenericError(error.message);
+        }
+
+        return { success: false, error: error };
+    }
+}
+
+// Usage example
+async function safeTripCreation(routeId, location) {
+    const result = await safeApiCall(
+        tptClient.trips.create,
+        { route_id: routeId, start_location: location }
+    );
+
+    if (result.success) {
+        console.log('Trip created successfully:', result.data);
+    } else {
+        console.log('Trip creation failed:', result.error.message);
+    }
+}
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>8. Advanced Features</h2>
+            <div class="code-block">
+// Batch operations
+async function batchOperations() {
+    try {
+        // Create multiple trips
+        const tripPromises = routes.map(route =>
+            tptClient.trips.create({
+                route_id: route.id,
+                start_location: currentLocation
+            })
+        );
+
+        const trips = await Promise.all(tripPromises);
+        console.log('Batch trips created:', trips);
+
+        // Bulk user updates (admin only)
+        const userUpdates = await tptClient.admin.bulkUpdateUsers({
+            operation: 'activate',
+            user_ids: ['user1', 'user2', 'user3']
+        });
+
+        console.log('Bulk update result:', userUpdates);
+
+    } catch (error) {
+        console.error('Batch operation failed:', error.message);
+    }
+}
+
+// File uploads
+async function uploadAvatar(file) {
+    try {
+        const formData = new FormData();
+        formData.append('avatar', file);
+
+        const result = await tptClient.upload('/upload/avatar', {
+            method: 'POST',
+            body: formData
+        });
+
+        console.log('Avatar uploaded:', result);
+        return result;
+    } catch (error) {
+        console.error('Upload failed:', error.message);
+        throw error;
+    }
+}
+
+// Data export
+async function exportTripData(format = 'csv') {
+    try {
+        const exportUrl = await tptClient.admin.exportTrips({
+            format: format,
+            date_from: '2025-01-01',
+            date_to: '2025-12-31'
+        });
+
+        // Download the file
+        window.open(exportUrl, '_blank');
+        console.log('Export initiated');
+    } catch (error) {
+        console.error('Export failed:', error.message);
+    }
+}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mock TPT Transport SDK for demonstration
+        class TPTTransport {
+            constructor(config) {
+                this.config = config;
+                this.token = null;
+            }
+
+            async request(method, endpoint, data = null) {
+                const url = this.config.baseURL + endpoint;
+                const headers = {
+                    'Content-Type': 'application/json'
+                };
+
+                if (this.token) {
+                    headers['Authorization'] = 'Bearer ' + this.token;
+                }
+
+                const options = {
+                    method: method,
+                    headers: headers
+                };
+
+                if (data && (method === 'POST' || method === 'PUT' || method === 'PATCH')) {
+                    options.body = JSON.stringify(data);
+                }
+
+                const response = await fetch(url, options);
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw result.error || new Error('Request failed');
+                }
+
+                return result.data || result;
+            }
+
+            auth = {
+                login: (credentials) => this.request('POST', '/auth/login', credentials),
+                register: (userData) => this.request('POST', '/auth/register', userData),
+                refresh: () => this.request('POST', '/auth/refresh')
+            };
+
+            users = {
+                getCurrentUser: () => this.request('GET', '/users/me'),
+                update: (updates) => this.request('PUT', '/users/me', updates)
+            };
+
+            trips = {
+                create: (tripData) => this.request('POST', '/trips', tripData),
+                getUserTrips: (params) => this.request('GET', '/trips?' + new URLSearchParams(params)),
+                complete: (tripId, data) => this.request('PUT', `/trips/${tripId}/checkout`, data)
+            };
+
+            payments = {
+                getBalance: () => this.request('GET', '/payments/balance'),
+                topUp: (data) => this.request('POST', '/payments/topup', data),
+                sendGift: (data) => this.request('POST', '/payments/gift', data),
+                redeemGift: (code) => this.request('POST', '/payments/redeem-gift', { gift_code: code })
+            };
+
+            groups = {
+                create: (data) => this.request('POST', '/groups', data),
+                getMyGroups: () => this.request('GET', '/groups/my'),
+                getDetails: (groupId) => this.request('GET', `/groups/${groupId}`),
+                invite: (groupId, data) => this.request('POST', `/groups/${groupId}/invite`, data),
+                addFunds: (groupId, data) => this.request('POST', `/groups/${groupId}/funds`, data)
+            };
+        }
+
+        // Global client instance
+        let tptClient = new TPTTransport({
+            baseURL: 'http://localhost:8000/api',
+            timeout: 10000
+        });
+
+        // Demo functions
+        async function runLogin() {
+            try {
+                const result = await tptClient.auth.login({
+                    email: 'demo@example.com',
+                    password: 'password123'
+                });
+                tptClient.token = result.token;
+                document.getElementById('login-result').innerHTML =
+                    '<div class="result">Login successful! Token: ' + result.token.substring(0, 20) + '...</div>';
+            } catch (error) {
+                document.getElementById('login-result').innerHTML =
+                    '<div class="error">Login failed: ' + error.message + '</div>';
+            }
+        }
+
+        async function runGetProfile() {
+            try {
+                const user = await tptClient.users.getCurrentUser();
+                document.getElementById('profile-result').innerHTML =
+                    '<div class="result">User: ' + user.first_name + ' ' + user.last_name + '</div>';
+            } catch (error) {
+                document.getElementById('profile-result').innerHTML =
+                    '<div class="error">Failed to get profile: ' + error.message + '</div>';
+            }
+        }
+
+        async function runUpdateProfile() {
+            try {
+                const user = await tptClient.users.update({
+                    first_name: 'Updated',
+                    last_name: 'Name'
+                });
+                document.getElementById('profile-result').innerHTML =
+                    '<div class="result">Profile updated: ' + user.first_name + ' ' + user.last_name + '</div>';
+            } catch (error) {
+                document.getElementById('profile-result').innerHTML =
+                    '<div class="error">Failed to update profile: ' + error.message + '</div>';
+            }
+        }
+
+        async function runCreateTrip() {
+            const routeId = document.getElementById('route-id').value;
+            const lat = document.getElementById('start-lat').value;
+            const lng = document.getElementById('start-lng').value;
+
+            try {
+                const trip = await tptClient.trips.create({
+                    route_id: routeId,
+                    start_location: { lat: parseFloat(lat), lng: parseFloat(lng) }
+                });
+                document.getElementById('trip-result').innerHTML =
+                    '<div class="result">Trip created with ID: ' + trip.id + '</div>';
+            } catch (error) {
+                document.getElementById('trip-result').innerHTML =
+                    '<div class="error">Failed to create trip: ' + error.message + '</div>';
+            }
+        }
+
+        async function runGetTrips() {
+            try {
+                const trips = await tptClient.trips.getUserTrips();
+                document.getElementById('trip-result').innerHTML =
+                    '<div class="result">Found ' + trips.length + ' trips</div>';
+            } catch (error) {
+                document.getElementById('trip-result').innerHTML =
+                    '<div class="error">Failed to get trips: ' + error.message + '</div>';
+            }
+        }
+
+        async function runGetBalance() {
+            try {
+                const balance = await tptClient.payments.getBalance();
+                document.getElementById('payment-result').innerHTML =
+                    '<div class="result">Balance: $' + balance.amount + ' ' + balance.currency + '</div>';
+            } catch (error) {
+                document.getElementById('payment-result').innerHTML =
+                    '<div class="error">Failed to get balance: ' + error.message + '</div>';
+            }
+        }
+
+        async function runTopUp() {
+            const amount = document.getElementById('topup-amount').value;
+            const method = document.getElementById('payment-method').value;
+
+            try {
+                const result = await tptClient.payments.topUp({
+                    amount: parseFloat(amount),
+                    currency: 'USD',
+                    payment_method: method,
+                    payment_token: 'tok_demo123'
+                });
+                document.getElementById('payment-result').innerHTML =
+                    '<div class="result">Top-up successful! New balance: $' + result.balance + '</div>';
+            } catch (error) {
+                document.getElementById('payment-result').innerHTML =
+                    '<div class="error">Top-up failed: ' + error.message + '</div>';
+            }
+        }
+
+        async function runCreateGroup() {
+            const name = document.getElementById('group-name').value;
+            const type = document.getElementById('group-type').value;
+
+            try {
+                const group = await tptClient.groups.create({
+                    name: name,
+                    type: type,
+                    description: 'Demo group',
+                    max_members: 10
+                });
+                document.getElementById('group-result').innerHTML =
+                    '<div class="result">Group created: ' + group.name + ' (ID: ' + group.id + ')</div>';
+            } catch (error) {
+                document.getElementById('group-result').innerHTML =
+                    '<div class="error">Failed to create group: ' + error.message + '</div>';
+            }
+        }
+
+        async function runGetGroups() {
+            try {
+                const groups = await tptClient.groups.getMyGroups();
+                document.getElementById('group-result').innerHTML =
+                    '<div class="result">Found ' + groups.length + ' groups</div>';
+            } catch (error) {
+                document.getElementById('group-result').innerHTML =
+                    '<div class="error">Failed to get groups: ' + error.message + '</div>';
+            }
+        }
+
+        function runConnectWebSocket() {
+            // Mock WebSocket connection for demo
+            document.getElementById('websocket-result').innerHTML =
+                '<div class="result">WebSocket connection simulated. Check console for events.</div>';
+            console.log('WebSocket would connect here with token:', tptClient.token);
+        }
+
+        // Error display functions
+        function showValidationErrors(errors) {
+            let message = 'Validation errors:\n';
+            for (const field in errors) {
+                message += `${field}: ${errors[field].join(', ')}\n`;
+            }
+            alert(message);
+        }
+
+        function promptAddFunds(shortfall) {
+            alert(`You need to add $${shortfall} to your balance.`);
+        }
+
+        function showRetryMessage(message) {
+            alert(`Rate limited: ${message}`);
+        }
+
+        function showGenericError(message) {
+            alert(`Error: ${message}`);
+        }
+    </script>
+</body>
+</html>
