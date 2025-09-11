@@ -3,21 +3,28 @@ namespace TPT\Core;
 
 /**
  * Response Helper Class
- * Handles API response formatting
+ * Handles API response formatting with caching support
  */
 class Response
 {
     /**
      * Success response
      */
-    public static function success($data = null, $message = 'Success', $status = 200)
+    public static function success($data = null, $message = 'Success', $status = 200, $cacheOptions = null)
     {
-        return [
+        $response = [
             'status' => 'success',
             'message' => $message,
             'data' => $data,
             'timestamp' => date('c')
         ];
+
+        // Add caching headers if specified
+        if ($cacheOptions) {
+            self::setCacheHeaders($response, $cacheOptions);
+        }
+
+        return $response;
     }
 
     /**

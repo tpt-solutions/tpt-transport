@@ -177,3 +177,4 @@ wp-content/cache/
 .local
 todo copy.md
 todo.md
+*.zip

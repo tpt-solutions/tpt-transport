@@ -1,6 +1,9 @@
 <?php
 namespace TPT\Core;
 
+use TPT\Core\Cache\RedisCache;
+use TPT\Core\Cache\CacheInterface;
+
 /**
  * Database Connection Class
  * Handles PostgreSQL database connections and queries with ORM-like functionality
@@ -10,6 +13,8 @@ class Database
     private $pdo;
     private static $instance = null;
     private $config;
+    private $cache;
+    private $cacheEnabled;
 
     private function __construct()
     {
@@ -22,6 +27,7 @@ class Database
         ];
 
         $this->connect();
+        $this->initializeCache();
     }
 
     /**
@@ -232,6 +238,202 @@ class Database
     public function raw($sql)
     {
         return $this->pdo->exec($sql);
+    }
+
+    /**
+     * Initialize cache system
+     */
+    private function initializeCache()
+    {
+        $this->cacheEnabled = defined('CACHE_DRIVER') && CACHE_DRIVER === 'redis';
+
+        if ($this->cacheEnabled) {
+            try {
+                $this->cache = new RedisCache(
+                    REDIS_HOST ?? 'localhost',
+                    REDIS_PORT ?? 6379,
+                    null, // password
+                    0     // database
+                );
+
+                if (!$this->cache->isAvailable()) {
+                    $this->cacheEnabled = false;
+                    error_log('Redis cache not available, falling back to no cache');
+                }
+            } catch (\Exception $e) {
+                $this->cacheEnabled = false;
+                error_log('Failed to initialize Redis cache: ' . $e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * Execute cached query
+     */
+    public function fetchAllCached($sql, $params = [], $cacheKey = null, $ttl = null)
+    {
+        if (!$this->cacheEnabled || !$cacheKey) {
+            return $this->fetchAll($sql, $params);
+        }
+
+        // Try to get from cache first
+        $cached = $this->cache->get($cacheKey);
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        // Execute query and cache result
+        $result = $this->fetchAll($sql, $params);
+        $this->cache->set($cacheKey, $result, $ttl ?? CACHE_TTL);
+
+        return $result;
+    }
+
+    /**
+     * Execute cached single row query
+     */
+    public function fetchOneCached($sql, $params = [], $cacheKey = null, $ttl = null)
+    {
+        if (!$this->cacheEnabled || !$cacheKey) {
+            return $this->fetchOne($sql, $params);
+        }
+
+        // Try to get from cache first
+        $cached = $this->cache->get($cacheKey);
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        // Execute query and cache result
+        $result = $this->fetchOne($sql, $params);
+        $this->cache->set($cacheKey, $result, $ttl ?? CACHE_TTL);
+
+        return $result;
+    }
+
+    /**
+     * Execute cached value query
+     */
+    public function fetchValueCached($sql, $params = [], $cacheKey = null, $ttl = null)
+    {
+        if (!$this->cacheEnabled || !$cacheKey) {
+            return $this->fetchValue($sql, $params);
+        }
+
+        // Try to get from cache first
+        $cached = $this->cache->get($cacheKey);
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        // Execute query and cache result
+        $result = $this->fetchValue($sql, $params);
+        $this->cache->set($cacheKey, $result, $ttl ?? CACHE_TTL);
+
+        return $result;
+    }
+
+    /**
+     * Invalidate cache by pattern
+     */
+    public function invalidateCache($pattern)
+    {
+        if (!$this->cacheEnabled) {
+            return;
+        }
+
+        try {
+            // Get all keys matching pattern
+            $keys = $this->cache->getStats();
+            // Note: This is a simplified implementation
+            // In production, you might want to use Redis SCAN or KEYS with pattern matching
+            $this->cache->clear(); // Clear all for now
+        } catch (\Exception $e) {
+            error_log('Failed to invalidate cache: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Clear all cache
+     */
+    public function clearCache()
+    {
+        if ($this->cacheEnabled) {
+            $this->cache->clear();
+        }
+    }
+
+    /**
+     * Get cache statistics
+     */
+    public function getCacheStats()
+    {
+        if (!$this->cacheEnabled) {
+            return ['enabled' => false];
+        }
+
+        return array_merge(
+            ['enabled' => true],
+            $this->cache->getStats()
+        );
+    }
+
+    /**
+     * Check if cache is enabled
+     */
+    public function isCacheEnabled()
+    {
+        return $this->cacheEnabled;
+    }
+
+    /**
+     * Generate cache key for query
+     */
+    public function generateCacheKey($sql, $params = [])
+    {
+        return 'query:' . md5($sql . serialize($params));
+    }
+
+    /**
+     * Warm up cache for common queries
+     */
+    public function warmupCache()
+    {
+        if (!$this->cacheEnabled) {
+            return;
+        }
+
+        // Warm up common queries
+        try {
+            // Cache active routes
+            $routes = $this->fetchAllCached(
+                "SELECT id, name, start_location, end_location FROM routes WHERE is_active = true",
+                [],
+                'routes:active',
+                3600
+            );
+
+            // Cache transport providers
+            $providers = $this->fetchAllCached(
+                "SELECT id, name, code, type FROM transport_providers WHERE is_active = true",
+                [],
+                'providers:active',
+                3600
+            );
+
+            // Cache fare schemes
+            $fareSchemes = $this->fetchAllCached(
+                "SELECT id, name, provider_id FROM fare_schemes WHERE is_active = true",
+                [],
+                'fare_schemes:active',
+                1800
+            );
+
+            error_log('Cache warmup completed successfully');
+
+        } catch (\Exception $e) {
+            error_log('Cache warmup failed: ' . $e->getMessage());
+        }
     }
 }
 ?>
