@@ -106,6 +106,9 @@
   --line-height-normal: 1.5;
   --line-height-relaxed: 1.75;
 
+  /* Font Loading Optimization */
+  --font-display: swap;
+
   /* Transitions */
   --transition-fast: 0.15s ease;
   --transition-normal: 0.3s ease;

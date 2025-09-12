@@ -234,24 +234,50 @@ class TripController
 
         $userId = $request->user['id'];
 
-        // Get pagination parameters
-        $page = (int) $request->getQueryParam('page', 1);
-        $perPage = (int) $request->getQueryParam('per_page', 20);
-        $offset = ($page - 1) * $perPage;
+        // Check if cursor-based pagination is requested
+        $cursor = $request->getQueryParam('cursor');
+        $limit = (int) $request->getQueryParam('limit', 20);
 
-        // Get user's trips
-        $trips = Trip::getUserTrips($userId, $perPage, $offset);
+        if ($cursor) {
+            // Cursor-based pagination
+            $trips = $this->db->fetchAll("
+                SELECT * FROM trips 
+                WHERE user_id = ? AND created_at < ? 
+                ORDER BY created_at DESC 
+                LIMIT ?
+            ", [$userId, $cursor, $limit + 1]);
 
-        // Get total count
-        $total = $this->db->fetchValue("SELECT COUNT(*) FROM trips WHERE user_id = ?", [$userId]);
+            $hasNext = count($trips) > $limit;
+            if ($hasNext) {
+                array_pop($trips); // Remove the extra item
+            }
 
-        return Response::paginated(
-            array_map(function($trip) { return $trip->toArray(); }, $trips),
-            $total,
-            $page,
-            $perPage,
-            'Trip history retrieved successfully'
-        );
+            return Response::cursorPaginated(
+                array_map(function($trip) { return $trip; }, $trips),
+                $cursor,
+                $hasNext,
+                'Trip history retrieved successfully'
+            );
+        } else {
+            // Traditional pagination
+            $page = (int) $request->getQueryParam('page', 1);
+            $perPage = (int) $request->getQueryParam('per_page', 20);
+            $offset = ($page - 1) * $perPage;
+
+            // Get user's trips
+            $trips = Trip::getUserTrips($userId, $perPage, $offset);
+
+            // Get total count
+            $total = $this->db->fetchValue("SELECT COUNT(*) FROM trips WHERE user_id = ?", [$userId]);
+
+            return Response::paginated(
+                array_map(function($trip) { return $trip->toArray(); }, $trips),
+                $total,
+                $page,
+                $perPage,
+                'Trip history retrieved successfully'
+            );
+        }
     }
 
     /**
@@ -356,11 +382,20 @@ class TripController
         $dateFrom = $request->getQueryParam('from');
         $dateTo = $request->getQueryParam('to');
 
+        // Generate cache key based on parameters
+        $cacheKey = 'trip_stats_' . $userId . '_' . ($dateFrom ?: 'all') . '_' . ($dateTo ?: 'all') . '_' . date('Y-m-d-H');
+        $ttl = 600; // Cache for 10 minutes
+
+        // Try to get cached response
+        $cachedResponse = Response::cached($cacheKey, null, $ttl);
+        if ($cachedResponse !== null) {
+            return $cachedResponse;
+        }
+
         $stats = Trip::getTripStats($userId, $dateFrom, $dateTo);
 
-        return Response::success([
-            'stats' => $stats
-        ], 'Trip statistics retrieved successfully');
+        // Cache and return response
+        return Response::cached($cacheKey, ['stats' => $stats], $ttl, 'Trip statistics retrieved successfully');
     }
 
     /**

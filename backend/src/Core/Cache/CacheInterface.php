@@ -56,4 +56,19 @@ interface CacheInterface
      * Get cache statistics
      */
     public function getStats(): array;
+
+    /**
+     * Warm up cache with frequently accessed data
+     */
+    public function warmUp(array $keys): bool;
+
+    /**
+     * Invalidate cache by pattern
+     */
+    public function invalidatePattern(string $pattern): bool;
+
+    /**
+     * Get cache hit/miss ratio
+     */
+    public function getHitRatio(): float;
 }

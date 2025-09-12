@@ -47,6 +47,14 @@ try {
     seedFareSchemes($db);
     echo "✓ Fare schemes seeded\n";
 
+    // Seed cities
+    seedCities($db);
+    echo "✓ Cities seeded\n";
+
+    // Seed city configurations
+    seedCityConfigurations($db);
+    echo "✓ City configurations seeded\n";
+
     echo "\nDatabase seeding completed successfully!\n";
 
 } catch (Exception $e) {
@@ -344,6 +352,386 @@ function seedFareSchemes($db)
 
     foreach ($schemes as $scheme) {
         $db->insert('fare_schemes', $scheme);
+    }
+}
+
+function seedCities($db)
+{
+    $cities = [
+        [
+            'name' => 'New York City',
+            'code' => 'NYC',
+            'country' => 'United States',
+            'state_province' => 'New York',
+            'timezone' => 'America/New_York',
+            'currency' => 'USD',
+            'population' => 8500000,
+            'area_sq_km' => 783.8,
+            'is_active' => true,
+            'center_point' => 'POINT(-74.0060 40.7128)',
+            'metadata' => json_encode([
+                'mayor' => 'Eric Adams',
+                'website' => 'https://www.nyc.gov',
+                'transport_authority' => 'MTA'
+            ])
+        ],
+        [
+            'name' => 'London',
+            'code' => 'LON',
+            'country' => 'United Kingdom',
+            'state_province' => 'England',
+            'timezone' => 'Europe/London',
+            'currency' => 'GBP',
+            'population' => 9000000,
+            'area_sq_km' => 1572,
+            'is_active' => true,
+            'center_point' => 'POINT(-0.1278 51.5074)',
+            'metadata' => json_encode([
+                'mayor' => 'Sadiq Khan',
+                'website' => 'https://www.london.gov.uk',
+                'transport_authority' => 'TfL'
+            ])
+        ],
+        [
+            'name' => 'Tokyo',
+            'code' => 'TOK',
+            'country' => 'Japan',
+            'state_province' => 'Tokyo',
+            'timezone' => 'Asia/Tokyo',
+            'currency' => 'JPY',
+            'population' => 14000000,
+            'area_sq_km' => 2194,
+            'is_active' => true,
+            'center_point' => 'POINT(139.6917 35.6895)',
+            'metadata' => json_encode([
+                'governor' => 'Yuriko Koike',
+                'website' => 'https://www.metro.tokyo.lg.jp',
+                'transport_authority' => 'Tokyo Metro'
+            ])
+        ],
+        [
+            'name' => 'Sydney',
+            'code' => 'SYD',
+            'country' => 'Australia',
+            'state_province' => 'New South Wales',
+            'timezone' => 'Australia/Sydney',
+            'currency' => 'AUD',
+            'population' => 5300000,
+            'area_sq_km' => 12368,
+            'is_active' => true,
+            'center_point' => 'POINT(151.2093 -33.8688)',
+            'metadata' => json_encode([
+                'lord_mayor' => 'Clover Moore',
+                'website' => 'https://www.sydney.nsw.gov.au',
+                'transport_authority' => 'Transport for NSW'
+            ])
+        ]
+    ];
+
+    foreach ($cities as $city) {
+        $db->insert('cities', $city);
+    }
+}
+
+function seedCityConfigurations($db)
+{
+    $cities = $db->fetchAll("SELECT id, code FROM cities");
+
+    foreach ($cities as $city) {
+        $cityId = $city['id'];
+        $cityCode = $city['code'];
+
+        // Base configurations for each city
+        $baseConfigs = [
+            [
+                'city_id' => $cityId,
+                'config_key' => 'max_trip_distance_km',
+                'config_value' => json_encode(50),
+                'config_type' => 'limit',
+                'is_active' => true,
+                'description' => 'Maximum allowed trip distance in kilometers'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'max_trip_duration_minutes',
+                'config_value' => json_encode(180),
+                'config_type' => 'limit',
+                'is_active' => true,
+                'description' => 'Maximum allowed trip duration in minutes'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'enable_night_surcharge',
+                'config_value' => json_encode(true),
+                'config_type' => 'feature_flag',
+                'is_active' => true,
+                'description' => 'Enable night time surcharge'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'enable_weekend_surcharge',
+                'config_value' => json_encode(true),
+                'config_type' => 'feature_flag',
+                'is_active' => true,
+                'description' => 'Enable weekend surcharge'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'enable_peak_surcharge',
+                'config_value' => json_encode(true),
+                'config_type' => 'feature_flag',
+                'is_active' => true,
+                'description' => 'Enable peak hour surcharge'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'night_surcharge_start',
+                'config_value' => json_encode('22:00'),
+                'config_type' => 'setting',
+                'is_active' => true,
+                'description' => 'Night surcharge start time'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'night_surcharge_end',
+                'config_value' => json_encode('06:00'),
+                'config_type' => 'setting',
+                'is_active' => true,
+                'description' => 'Night surcharge end time'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'peak_hours_morning_start',
+                'config_value' => json_encode('07:00'),
+                'config_type' => 'setting',
+                'is_active' => true,
+                'description' => 'Morning peak hours start time'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'peak_hours_morning_end',
+                'config_value' => json_encode('09:00'),
+                'config_type' => 'setting',
+                'is_active' => true,
+                'description' => 'Morning peak hours end time'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'peak_hours_evening_start',
+                'config_value' => json_encode('17:00'),
+                'config_type' => 'setting',
+                'is_active' => true,
+                'description' => 'Evening peak hours start time'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'peak_hours_evening_end',
+                'config_value' => json_encode('19:00'),
+                'config_type' => 'setting',
+                'is_active' => true,
+                'description' => 'Evening peak hours end time'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'enable_group_discounts',
+                'config_value' => json_encode(true),
+                'config_type' => 'feature_flag',
+                'is_active' => true,
+                'description' => 'Enable group/family discounts'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'enable_student_discounts',
+                'config_value' => json_encode(true),
+                'config_type' => 'feature_flag',
+                'is_active' => true,
+                'description' => 'Enable student discounts'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'enable_senior_discounts',
+                'config_value' => json_encode(true),
+                'config_type' => 'feature_flag',
+                'is_active' => true,
+                'description' => 'Enable senior citizen discounts'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'max_group_size',
+                'config_value' => json_encode(8),
+                'config_type' => 'limit',
+                'is_active' => true,
+                'description' => 'Maximum group size for discounts'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'enable_crowdsourced_data',
+                'config_value' => json_encode(true),
+                'config_type' => 'feature_flag',
+                'is_active' => true,
+                'description' => 'Enable crowdsourced transport data collection'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'enable_real_time_tracking',
+                'config_value' => json_encode(true),
+                'config_type' => 'feature_flag',
+                'is_active' => true,
+                'description' => 'Enable real-time vehicle tracking'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'enable_qr_payments',
+                'config_value' => json_encode(true),
+                'config_type' => 'feature_flag',
+                'is_active' => true,
+                'description' => 'Enable QR code payments'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'enable_contactless_payments',
+                'config_value' => json_encode(true),
+                'config_type' => 'feature_flag',
+                'is_active' => true,
+                'description' => 'Enable contactless/NFC payments'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'support_multi_language',
+                'config_value' => json_encode(true),
+                'config_type' => 'feature_flag',
+                'is_active' => true,
+                'description' => 'Enable multi-language support'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'default_language',
+                'config_value' => json_encode('en'),
+                'config_type' => 'setting',
+                'is_active' => true,
+                'description' => 'Default language for the city'
+            ],
+            [
+                'city_id' => $cityId,
+                'config_key' => 'supported_languages',
+                'config_value' => json_encode(['en', 'es', 'fr', 'de', 'it', 'pt', 'zh', 'ja', 'ko', 'ar', 'hi']),
+                'config_type' => 'setting',
+                'is_active' => true,
+                'description' => 'List of supported languages'
+            ]
+        ];
+
+        // City-specific configurations
+        $citySpecificConfigs = [];
+
+        switch ($cityCode) {
+            case 'NYC':
+                $citySpecificConfigs = [
+                    [
+                        'city_id' => $cityId,
+                        'config_key' => 'subway_integration',
+                        'config_value' => json_encode(true),
+                        'config_type' => 'feature_flag',
+                        'is_active' => true,
+                        'description' => 'Enable MTA subway integration'
+                    ],
+                    [
+                        'city_id' => $cityId,
+                        'config_key' => 'bike_share_integration',
+                        'config_value' => json_encode(true),
+                        'config_type' => 'feature_flag',
+                        'is_active' => true,
+                        'description' => 'Enable Citi Bike integration'
+                    ],
+                    [
+                        'city_id' => $cityId,
+                        'config_key' => 'traffic_congestion_surcharge',
+                        'config_value' => json_encode(true),
+                        'config_type' => 'feature_flag',
+                        'is_active' => true,
+                        'description' => 'Enable Manhattan congestion surcharge'
+                    ]
+                ];
+                break;
+
+            case 'LON':
+                $citySpecificConfigs = [
+                    [
+                        'city_id' => $cityId,
+                        'config_key' => 'oyster_card_integration',
+                        'config_value' => json_encode(true),
+                        'config_type' => 'feature_flag',
+                        'is_active' => true,
+                        'description' => 'Enable Oyster card integration'
+                    ],
+                    [
+                        'city_id' => $cityId,
+                        'config_key' => 'congestion_charge_integration',
+                        'config_value' => json_encode(true),
+                        'config_type' => 'feature_flag',
+                        'is_active' => true,
+                        'description' => 'Enable congestion charge integration'
+                    ],
+                    [
+                        'city_id' => $cityId,
+                        'config_key' => 'ultra_low_emission_zone',
+                        'config_value' => json_encode(true),
+                        'config_type' => 'feature_flag',
+                        'is_active' => true,
+                        'description' => 'Enable ULEZ integration'
+                    ]
+                ];
+                break;
+
+            case 'TOK':
+                $citySpecificConfigs = [
+                    [
+                        'city_id' => $cityId,
+                        'config_key' => 'ic_card_integration',
+                        'config_value' => json_encode(true),
+                        'config_type' => 'feature_flag',
+                        'is_active' => true,
+                        'description' => 'Enable IC card (Suica/Pasmo) integration'
+                    ],
+                    [
+                        'city_id' => $cityId,
+                        'config_key' => 'shinkansen_integration',
+                        'config_value' => json_encode(true),
+                        'config_type' => 'feature_flag',
+                        'is_active' => true,
+                        'description' => 'Enable Shinkansen bullet train integration'
+                    ]
+                ];
+                break;
+
+            case 'SYD':
+                $citySpecificConfigs = [
+                    [
+                        'city_id' => $cityId,
+                        'config_key' => 'opal_card_integration',
+                        'config_value' => json_encode(true),
+                        'config_type' => 'feature_flag',
+                        'is_active' => true,
+                        'description' => 'Enable Opal card integration'
+                    ],
+                    [
+                        'city_id' => $cityId,
+                        'config_key' => 'ferry_integration',
+                        'config_value' => json_encode(true),
+                        'config_type' => 'feature_flag',
+                        'is_active' => true,
+                        'description' => 'Enable Sydney Ferries integration'
+                    ]
+                ];
+                break;
+        }
+
+        // Insert all configurations
+        $allConfigs = array_merge($baseConfigs, $citySpecificConfigs);
+
+        foreach ($allConfigs as $config) {
+            $db->insert('city_configurations', $config);
+        }
     }
 }
 ?>

@@ -47,6 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 // Include configuration and autoloader
 require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/config/session.php';
 require_once __DIR__ . '/src/autoload.php';
 
 // Initialize the application

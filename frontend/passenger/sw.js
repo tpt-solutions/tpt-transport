@@ -1,46 +1,74 @@
 /**
- * TPT Transport - Service Worker
- * Handles caching, offline functionality, and push notifications
- * @version 1.0.0
+ * TPT Transport - Advanced Service Worker
+ * Handles intelligent caching, offline functionality, and push notifications
+ * @version 2.0.0
  */
 
-const CACHE_NAME = 'tpt-transport-v1.0.0';
-const STATIC_CACHE = 'tpt-transport-static-v1.0.0';
-const DYNAMIC_CACHE = 'tpt-transport-dynamic-v1.0.0';
+const CACHE_NAME = 'tpt-transport-v2.0.0';
+const STATIC_CACHE = 'tpt-transport-static-v2.0.0';
+const DYNAMIC_CACHE = 'tpt-transport-dynamic-v2.0.0';
+const APP_SHELL_CACHE = 'tpt-transport-shell-v2.0.0';
+const IMAGE_CACHE = 'tpt-transport-images-v2.0.0';
 
-// Files to cache immediately
-const STATIC_FILES = [
+// App shell files - critical for PWA functionality
+const APP_SHELL_FILES = [
     '/',
     '/index.html',
     '/css/styles.css',
     '/js/app.js',
     '/js/api.js',
     '/js/notifications.js',
+    '/js/performance.js',
     '/js/device-fingerprint.js',
     '/manifest.json',
     '/icons/icon-192.png',
     '/icons/icon-512.png'
 ];
 
-// API endpoints to cache
-const API_CACHE_PATTERNS = [
-    /\/api\/routes/,
-    /\/api\/user\/balance/,
-    /\/api\/user\/profile/
+// Static assets to cache
+const STATIC_FILES = [
+    '/css/styles.css',
+    '/js/app.js',
+    '/js/api.js',
+    '/js/notifications.js',
+    '/js/performance.js',
+    '/js/device-fingerprint.js',
+    '/manifest.json'
 ];
 
-// Install event - cache static files
+// Critical API endpoints for offline functionality
+const CRITICAL_API_PATTERNS = [
+    /\/api\/user\/profile/,
+    /\/api\/user\/balance/,
+    /\/api\/routes/,
+    /\/api\/user\/preferences/
+];
+
+// Background sync tags
+const SYNC_TAGS = {
+    OFFLINE_DATA: 'sync-offline-data',
+    ROUTE_UPDATES: 'sync-route-updates',
+    USER_DATA: 'sync-user-data'
+};
+
+// Install event - cache static files with app shell
 self.addEventListener('install', (event) => {
     console.log('[SW] Installing service worker');
     event.waitUntil(
-        caches.open(STATIC_CACHE)
-            .then((cache) => {
+        Promise.all([
+            // Cache app shell files
+            caches.open(APP_SHELL_CACHE).then(cache => {
+                console.log('[SW] Caching app shell files');
+                return cache.addAll(APP_SHELL_FILES);
+            }),
+            // Cache static assets
+            caches.open(STATIC_CACHE).then(cache => {
                 console.log('[SW] Caching static files');
                 return cache.addAll(STATIC_FILES);
             })
-            .then(() => {
-                return self.skipWaiting();
-            })
+        ]).then(() => {
+            return self.skipWaiting();
+        })
     );
 });
 
@@ -63,47 +91,185 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-// Fetch event - serve from cache or network
+// Fetch event - advanced caching strategies
 self.addEventListener('fetch', (event) => {
     const { request } = event;
     const url = new URL(request.url);
 
-    // Handle API requests
+    // Handle different resource types with appropriate strategies
     if (url.pathname.startsWith('/api/')) {
         event.respondWith(handleApiRequest(request));
         return;
     }
 
-    // Handle static assets
-    if (STATIC_FILES.some(file => url.pathname.endsWith(file))) {
+    // Handle images with dedicated cache
+    if (isImageRequest(request)) {
+        event.respondWith(handleImageRequest(request));
+        return;
+    }
+
+    // Handle app shell files (cache-first)
+    if (APP_SHELL_FILES.some(file => url.pathname.endsWith(file))) {
         event.respondWith(
-            caches.match(request)
-                .then((response) => {
-                    return response || fetch(request);
-                })
+            caches.match(request, { cacheName: APP_SHELL_CACHE })
+                .then(response => response || fetch(request))
         );
         return;
     }
 
-    // Default strategy: Network first, fallback to cache
-    event.respondWith(
-        fetch(request)
-            .then((response) => {
-                // Cache successful responses
+    // Handle static assets (stale-while-revalidate)
+    if (STATIC_FILES.some(file => url.pathname.endsWith(file))) {
+        event.respondWith(handleStaleWhileRevalidate(request));
+        return;
+    }
+
+    // Default strategy: Network first with offline fallback
+    event.respondWith(handleNetworkFirst(request));
+});
+
+// Advanced API request handling
+function handleApiRequest(request) {
+    const url = new URL(request.url);
+
+    // Critical API endpoints - cache-first with background refresh
+    if (CRITICAL_API_PATTERNS.some(pattern => pattern.test(url.pathname))) {
+        return handleCacheFirstWithRefresh(request);
+    }
+
+    // User-specific data - network-first
+    if (url.pathname.includes('/user/')) {
+        return handleNetworkFirst(request);
+    }
+
+    // Trip data - cache with frequent updates
+    if (url.pathname.includes('/trip')) {
+        return handleStaleWhileRevalidate(request);
+    }
+
+    // Default API strategy
+    return handleNetworkFirst(request);
+}
+
+// Handle image requests with responsive image caching
+function handleImageRequest(request) {
+    return caches.match(request, { cacheName: IMAGE_CACHE })
+        .then(response => {
+            if (response) {
+                // Check if image is still fresh
+                const cacheTime = new Date(response.headers.get('sw-cache-time'));
+                const now = new Date();
+                const age = (now - cacheTime) / 1000 / 60 / 60; // hours
+
+                if (age < 24) { // 24 hours
+                    return response;
+                }
+            }
+
+            // Fetch new image
+            return fetch(request).then(response => {
                 if (response.status === 200) {
                     const responseClone = response.clone();
-                    caches.open(DYNAMIC_CACHE)
-                        .then((cache) => {
-                            cache.put(request, responseClone);
-                        });
+                    // Add cache timestamp
+                    const headers = new Headers(responseClone.headers);
+                    headers.set('sw-cache-time', new Date().toISOString());
+
+                    const modifiedResponse = new Response(responseClone.body, {
+                        status: responseClone.status,
+                        statusText: responseClone.statusText,
+                        headers: headers
+                    });
+
+                    caches.open(IMAGE_CACHE).then(cache => {
+                        cache.put(request, modifiedResponse);
+                    });
                 }
                 return response;
-            })
-            .catch(() => {
-                return caches.match(request);
-            })
-    );
-});
+            });
+        });
+}
+
+// Cache-first with background refresh strategy
+function handleCacheFirstWithRefresh(request) {
+    return caches.match(request).then(response => {
+        if (response) {
+            // Refresh cache in background
+            fetch(request).then(freshResponse => {
+                if (freshResponse.status === 200) {
+                    caches.open(DYNAMIC_CACHE).then(cache => {
+                        cache.put(request, freshResponse.clone());
+                    });
+                }
+            }).catch(() => {
+                // Background refresh failed, use cached version
+            });
+
+            return response;
+        }
+
+        // No cache, fetch from network
+        return fetch(request).then(response => {
+            if (response.status === 200) {
+                caches.open(DYNAMIC_CACHE).then(cache => {
+                    cache.put(request, response.clone());
+                });
+            }
+            return response;
+        });
+    });
+}
+
+// Stale-while-revalidate strategy
+function handleStaleWhileRevalidate(request) {
+    return caches.match(request).then(response => {
+        const fetchPromise = fetch(request).then(networkResponse => {
+            if (networkResponse.status === 200) {
+                caches.open(DYNAMIC_CACHE).then(cache => {
+                    cache.put(request, networkResponse.clone());
+                });
+            }
+            return networkResponse;
+        });
+
+        return response || fetchPromise;
+    });
+}
+
+// Network-first strategy with offline fallback
+function handleNetworkFirst(request) {
+    return fetch(request)
+        .then(response => {
+            // Cache successful responses
+            if (response.status === 200 && shouldCacheResponse(response)) {
+                const responseClone = response.clone();
+                caches.open(DYNAMIC_CACHE).then(cache => {
+                    cache.put(request, responseClone);
+                });
+            }
+            return response;
+        })
+        .catch(() => {
+            // Network failed, try cache
+            return caches.match(request).then(response => {
+                if (response) {
+                    return response;
+                }
+                // No cache available, return offline page
+                return caches.match('/offline.html') || new Response('Offline', { status: 503 });
+            });
+        });
+}
+
+// Helper functions
+function isImageRequest(request) {
+    return request.destination === 'image' ||
+           /\.(png|jpg|jpeg|gif|webp|svg|ico)$/i.test(request.url);
+}
+
+function shouldCacheResponse(response) {
+    return response.status === 200 &&
+           response.type === 'basic' &&
+           !response.headers.get('cache-control')?.includes('no-store');
+}
 
 // Handle API requests with different strategies
 function handleApiRequest(request) {

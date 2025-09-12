@@ -20,6 +20,11 @@ $criticalClasses = [
     'TPT\\Core\\Response',
     'TPT\\Core\\Validator',
     'TPT\\Core\\Logger',
+    'TPT\\Core\\Encryption',
+    'TPT\\Core\\GPSSpoofingDetector',
+    'TPT\\Core\\DeviceFingerprinting',
+    'TPT\\Core\\FareEngine',
+    'TPT\\Core\\CrowdsourceAnalyzer',
 
     // Cache classes
     'TPT\\Core\\Cache\\RedisCache',
@@ -31,6 +36,15 @@ $criticalClasses = [
     // Common models
     'TPT\\Models\\User',
     'TPT\\Models\\Trip',
+    'TPT\\Models\\Group',
+    'TPT\\Models\\Balance',
+    'TPT\\Models\\Transaction',
+    'TPT\\Models\\Route',
+    'TPT\\Models\\TransportProvider',
+    'TPT\\Models\\FareScheme',
+    'TPT\\Models\\FareRule',
+    'TPT\\Models\\SupportTicket',
+    'TPT\\Models\\SupportCategory',
 
     // API Application
     'TPT\\Api\\Application',
@@ -39,11 +53,32 @@ $criticalClasses = [
     'TPT\\Api\\Controllers\\AuthController',
     'TPT\\Api\\Controllers\\UserController',
     'TPT\\Api\\Controllers\\TripController',
+    'TPT\\Api\\Controllers\\GroupController',
+    'TPT\\Api\\Controllers\\PaymentController',
+    'TPT\\Api\\Controllers\\RouteController',
+    'TPT\\Api\\Controllers\\SupportController',
+    'TPT\\Api\\Controllers\\AdminController',
 
     // Core middleware
     'TPT\\Core\\Middleware\\AuthMiddleware',
     'TPT\\Core\\Middleware\\CorsMiddleware',
     'TPT\\Core\\Middleware\\RateLimitMiddleware',
+    'TPT\\Core\\Middleware\\SecurityMiddleware',
+    'TPT\\Core\\Middleware\\LoggingMiddleware',
+
+    // Exception classes
+    'TPT\\Core\\Exceptions\\AuthException',
+    'TPT\\Core\\Exceptions\\ValidationException',
+    'TPT\\Core\\Exceptions\\NotFoundException',
+    'TPT\\Core\\Exceptions\\PermissionException',
+    'TPT\\Core\\Exceptions\\PaymentException',
+
+    // Utility classes
+    'TPT\\Core\\Utils\\QRCodeGenerator',
+    'TPT\\Core\\Utils\\GeoUtils',
+    'TPT\\Core\\Utils\\StringUtils',
+    'TPT\\Core\\Utils\\DateUtils',
+    'TPT\\Core\\Utils\\ArrayUtils',
 ];
 
 // Load critical classes
@@ -54,13 +89,20 @@ foreach ($criticalClasses as $class) {
 
     $file = __DIR__ . '/src/' . str_replace('\\', '/', $class) . '.php';
     if (file_exists($file)) {
-        require_once $file;
+        opcache_compile_file($file);
     }
 }
 
 // Preload commonly used functions and constants
-require_once __DIR__ . '/config/config.php';
-require_once __DIR__ . '/src/autoload.php';
+$configFile = __DIR__ . '/config/config.php';
+if (file_exists($configFile)) {
+    opcache_compile_file($configFile);
+}
+
+$autoloadFile = __DIR__ . '/src/autoload.php';
+if (file_exists($autoloadFile)) {
+    opcache_compile_file($autoloadFile);
+}
 
 // Initialize core components that benefit from preloading
 try {

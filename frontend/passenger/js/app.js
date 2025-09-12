@@ -555,7 +555,17 @@ class TPTApp {
             'ja': '日本語',
             'ko': '한국어',
             'ar': 'العربية',
-            'hi': 'हिन्दी'
+            'hi': 'हिन्दी',
+            'bn': 'বাংলা',
+            'ur': 'اردو',
+            'tr': 'Türkçe',
+            'ta': 'தமிழ்',
+            'te': 'తెలుగు',
+            'mr': 'मराठी',
+            'vi': 'Tiếng Việt',
+            'th': 'ไทย',
+            'fa': 'فارسی',
+            'ms': 'Bahasa Melayu'
         };
         return languageNames[this.currentLanguage] || this.currentLanguage;
     }
@@ -612,7 +622,17 @@ class TPTApp {
             { code: 'ja', name: '日本語' },
             { code: 'ko', name: '한국어' },
             { code: 'ar', name: 'العربية' },
-            { code: 'hi', name: 'हिन्दी' }
+            { code: 'hi', name: 'हिन्दी' },
+            { code: 'bn', name: 'বাংলা' },
+            { code: 'ur', name: 'اردو' },
+            { code: 'tr', name: 'Türkçe' },
+            { code: 'ta', name: 'தமிழ்' },
+            { code: 'te', name: 'తెలుగు' },
+            { code: 'mr', name: 'मराठी' },
+            { code: 'vi', name: 'Tiếng Việt' },
+            { code: 'th', name: 'ไทย' },
+            { code: 'fa', name: 'فارسی' },
+            { code: 'ms', name: 'Bahasa Melayu' }
         ];
 
         languageSelector.innerHTML = languages.map(lang => `
@@ -1519,6 +1539,9 @@ class TPTApp {
                 // Setup performance monitoring
                 this.setupPerformanceMonitoring();
 
+                // Initialize image optimization
+                this.initializeImageOptimization();
+
                 console.log('Performance optimizations initialized');
             } else {
                 console.warn('Performance manager not available');
@@ -1576,6 +1599,31 @@ class TPTApp {
                     document.body.classList.add('low-battery');
                 }
             });
+        }
+    }
+
+    /**
+     * Initialize image optimization features
+     */
+    async initializeImageOptimization() {
+        try {
+            // Import image utilities
+            const imageUtils = await import('./utils/imageUtils.js');
+            
+            // Set up lazy loading for images
+            imageUtils.lazyLoadImages('img[data-src]');
+            
+            // Preload critical images
+            const criticalImages = [
+                '/images/logo.png',
+                '/images/icons/app-icon-192.png',
+                '/images/icons/app-icon-512.png'
+            ];
+            imageUtils.preloadCriticalImages(criticalImages);
+            
+            console.log('Image optimization initialized');
+        } catch (error) {
+            console.error('Failed to initialize image optimization:', error);
         }
     }
 

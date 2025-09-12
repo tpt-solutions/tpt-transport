@@ -3,10 +3,12 @@ namespace TPT\Core;
 
 use TPT\Core\Cache\RedisCache;
 use TPT\Core\Cache\CacheInterface;
+use TPT\Core\Database\ConnectionPool;
 
 /**
  * Database Connection Class
  * Handles PostgreSQL database connections and queries with ORM-like functionality
+ * Uses connection pooling for better performance and scalability
  */
 class Database
 {
@@ -15,6 +17,11 @@ class Database
     private $config;
     private $cache;
     private $cacheEnabled;
+    private $connectionPool;
+    private $useConnectionPool;
+    private $transactionConnection;
+    private $logger;
+    private $slowQueryThreshold;
 
     private function __construct()
     {
@@ -26,8 +33,20 @@ class Database
             'password' => DB_PASS
         ];
 
-        $this->connect();
+        // Check if connection pooling is enabled
+        $this->useConnectionPool = defined('USE_CONNECTION_POOL') ? USE_CONNECTION_POOL : true;
+
+        // Set slow query threshold (default 1000ms)
+        $this->slowQueryThreshold = defined('SLOW_QUERY_THRESHOLD') ? SLOW_QUERY_THRESHOLD : 1000;
+
+        if ($this->useConnectionPool) {
+            $this->initializeConnectionPool();
+        } else {
+            $this->connect();
+        }
+
         $this->initializeCache();
+        $this->initializeLogger();
     }
 
     /**
@@ -42,7 +61,21 @@ class Database
     }
 
     /**
-     * Establish database connection
+     * Initialize connection pool
+     */
+    private function initializeConnectionPool()
+    {
+        try {
+            $this->connectionPool = new ConnectionPool($this->config, 20, 5);
+        } catch (\Exception $e) {
+            error_log('Failed to initialize connection pool, falling back to single connection: ' . $e->getMessage());
+            $this->useConnectionPool = false;
+            $this->connect();
+        }
+    }
+
+    /**
+     * Establish database connection (fallback method)
      */
     private function connect()
     {
@@ -77,6 +110,9 @@ class Database
      */
     public function getPdo()
     {
+        if ($this->useConnectionPool && $this->connectionPool) {
+            return $this->connectionPool->getConnection();
+        }
         return $this->pdo;
     }
 
@@ -85,13 +121,7 @@ class Database
      */
     public function query($sql, $params = [])
     {
-        try {
-            $stmt = $this->pdo->prepare($sql);
-            $stmt->execute($params);
-            return $stmt;
-        } catch (\PDOException $e) {
-            throw new \Exception("Query failed: " . $e->getMessage());
-        }
+        return $this->executeQueryWithTiming($sql, $params);
     }
 
     /**
@@ -99,7 +129,7 @@ class Database
      */
     public function fetchAll($sql, $params = [])
     {
-        return $this->query($sql, $params)->fetchAll();
+        return $this->executeQueryWithTiming($sql, $params)->fetchAll();
     }
 
     /**
@@ -107,7 +137,7 @@ class Database
      */
     public function fetchOne($sql, $params = [])
     {
-        return $this->query($sql, $params)->fetch();
+        return $this->executeQueryWithTiming($sql, $params)->fetch();
     }
 
     /**
@@ -170,6 +200,13 @@ class Database
      */
     public function beginTransaction()
     {
+        if ($this->useConnectionPool && $this->connectionPool) {
+            $connection = $this->connectionPool->getConnection();
+            $result = $connection->beginTransaction();
+            // Store the connection for the duration of the transaction
+            $this->transactionConnection = $connection;
+            return $result;
+        }
         return $this->pdo->beginTransaction();
     }
 
@@ -178,6 +215,12 @@ class Database
      */
     public function commit()
     {
+        if ($this->useConnectionPool && $this->connectionPool && isset($this->transactionConnection)) {
+            $result = $this->transactionConnection->commit();
+            $this->connectionPool->returnConnection($this->transactionConnection);
+            unset($this->transactionConnection);
+            return $result;
+        }
         return $this->pdo->commit();
     }
 
@@ -186,6 +229,12 @@ class Database
      */
     public function rollback()
     {
+        if ($this->useConnectionPool && $this->connectionPool && isset($this->transactionConnection)) {
+            $result = $this->transactionConnection->rollBack();
+            $this->connectionPool->returnConnection($this->transactionConnection);
+            unset($this->transactionConnection);
+            return $result;
+        }
         return $this->pdo->rollBack();
     }
 
@@ -194,6 +243,9 @@ class Database
      */
     public function inTransaction()
     {
+        if ($this->useConnectionPool && $this->connectionPool && isset($this->transactionConnection)) {
+            return $this->transactionConnection->inTransaction();
+        }
         return $this->pdo->inTransaction();
     }
 
@@ -238,6 +290,81 @@ class Database
     public function raw($sql)
     {
         return $this->pdo->exec($sql);
+    }
+
+    /**
+     * Initialize logger
+     */
+    private function initializeLogger()
+    {
+        // Create a simple logger instance for slow query logging
+        $this->logger = new class {
+            public function log($level, $message, $context = []) {
+                $timestamp = date('Y-m-d H:i:s');
+                $contextStr = empty($context) ? '' : ' ' . json_encode($context);
+                $logEntry = sprintf("[%s] %s: %s%s\n", $timestamp, $level, $message, $contextStr);
+                error_log($logEntry);
+            }
+        };
+    }
+
+    /**
+     * Log slow query
+     */
+    private function logSlowQuery($sql, $params, $executionTime)
+    {
+        if ($executionTime > $this->slowQueryThreshold) {
+            $this->logger->log('WARNING', 'Slow Query Detected', [
+                'query' => $sql,
+                'params' => $params,
+                'execution_time_ms' => $executionTime,
+                'threshold_ms' => $this->slowQueryThreshold,
+                'backtrace' => debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 3)
+            ]);
+        }
+    }
+
+    /**
+     * Execute query with timing
+     */
+    private function executeQueryWithTiming($sql, $params = [])
+    {
+        $startTime = microtime(true);
+        
+        try {
+            if ($this->useConnectionPool && $this->connectionPool) {
+                // Use connection pool
+                $connection = $this->connectionPool->getConnection();
+                $stmt = $connection->prepare($sql);
+                $stmt->execute($params);
+                $this->connectionPool->returnConnection($connection);
+            } else {
+                // Use single connection
+                $stmt = $this->pdo->prepare($sql);
+                $stmt->execute($params);
+            }
+            
+            $endTime = microtime(true);
+            $executionTime = ($endTime - $startTime) * 1000; // Convert to milliseconds
+            
+            // Log slow query if needed
+            $this->logSlowQuery($sql, $params, $executionTime);
+            
+            return $stmt;
+        } catch (\PDOException $e) {
+            $endTime = microtime(true);
+            $executionTime = ($endTime - $startTime) * 1000;
+            
+            // Log failed query
+            $this->logger->log('ERROR', 'Query Failed', [
+                'query' => $sql,
+                'params' => $params,
+                'execution_time_ms' => $executionTime,
+                'error' => $e->getMessage()
+            ]);
+            
+            throw new \Exception("Query failed: " . $e->getMessage());
+        }
     }
 
     /**

@@ -182,6 +182,18 @@
                 </li>
 
                 <li class="nav-section">
+                    <span class="nav-section-title">Cities</span>
+                </li>
+                <li class="nav-item" data-page="cities">
+                    <span class="nav-icon">🏙️</span>
+                    <span class="nav-text">City Management</span>
+                </li>
+                <li class="nav-item" data-page="city-setup">
+                    <span class="nav-icon">🚀</span>
+                    <span class="nav-text">City Setup Wizard</span>
+                </li>
+
+                <li class="nav-section">
                     <span class="nav-section-title">System</span>
                 </li>
                 <li class="nav-item" data-page="settings">
@@ -932,6 +944,327 @@ https://driver.tpt-transport.com</textarea>
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
+
+            <!-- Cities Page -->
+            <div id="cities-page" class="page">
+                <div class="page-header">
+                    <h2>City Management</h2>
+                    <div class="page-actions">
+                        <button id="add-city-btn" class="btn primary">Add City</button>
+                        <button id="export-cities-btn" class="btn secondary">Export</button>
+                    </div>
+                </div>
+
+                <div class="filters-bar">
+                    <div class="filter-group">
+                        <label for="city-status-filter">Status:</label>
+                        <select id="city-status-filter" class="filter-select">
+                            <option value="all">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="city-country-filter">Country:</label>
+                        <select id="city-country-filter" class="filter-select">
+                            <option value="all">All Countries</option>
+                        </select>
+                    </div>
+
+                    <div class="search-group">
+                        <input type="text" id="city-search" placeholder="Search cities..." class="search-input">
+                    </div>
+                </div>
+
+                <div class="data-table-container">
+                    <table id="cities-table" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Code</th>
+                                <th>Name</th>
+                                <th>Country</th>
+                                <th>State/Province</th>
+                                <th>Population</th>
+                                <th>Currency</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="9" class="loading-cell">
+                                    <div class="spinner small"></div>
+                                    Loading cities...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <button id="cities-prev-page" class="btn secondary">Previous</button>
+                    <span id="cities-page-info">Page 1 of 1</span>
+                    <button id="cities-next-page" class="btn secondary">Next</button>
+                </div>
+            </div>
+
+            <!-- City Setup Wizard Page -->
+            <div id="city-setup-page" class="page">
+                <div class="page-header">
+                    <h2>City Setup Wizard</h2>
+                    <div class="page-actions">
+                        <button id="start-new-setup" class="btn primary">Start New Setup</button>
+                        <button id="view-setup-templates" class="btn secondary">Setup Templates</button>
+                    </div>
+                </div>
+
+                <!-- Setup Progress -->
+                <div id="setup-progress" class="setup-progress" style="display: none;">
+                    <div class="progress-steps">
+                        <div class="step active" data-step="1">
+                            <span class="step-number">1</span>
+                            <span class="step-title">Basic Info</span>
+                        </div>
+                        <div class="step" data-step="2">
+                            <span class="step-number">2</span>
+                            <span class="step-title">Boundaries</span>
+                        </div>
+                        <div class="step" data-step="3">
+                            <span class="step-number">3</span>
+                            <span class="step-title">Fare Config</span>
+                        </div>
+                        <div class="step" data-step="4">
+                            <span class="step-number">4</span>
+                            <span class="step-title">Providers</span>
+                        </div>
+                        <div class="step" data-step="5">
+                            <span class="step-number">5</span>
+                            <span class="step-title">Deploy</span>
+                        </div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill" style="width: 20%;"></div>
+                    </div>
+                </div>
+
+                <!-- Setup Content -->
+                <div id="setup-content" class="setup-content">
+                    <!-- Welcome Screen -->
+                    <div id="setup-welcome" class="setup-step active">
+                        <div class="welcome-content">
+                            <h3>Welcome to City Setup</h3>
+                            <p>This wizard will guide you through setting up a new city for the TPT Transport system.</p>
+                            <div class="setup-options">
+                                <div class="option-card" onclick="startQuickSetup()">
+                                    <h4>🚀 Quick Setup</h4>
+                                    <p>Use default configurations for a fast setup</p>
+                                </div>
+                                <div class="option-card" onclick="startCustomSetup()">
+                                    <h4>⚙️ Custom Setup</h4>
+                                    <p>Configure everything manually for full control</p>
+                                </div>
+                                <div class="option-card" onclick="startTemplateSetup()">
+                                    <h4>📋 Template Setup</h4>
+                                    <p>Use a pre-configured template</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 1: Basic Information -->
+                    <div id="setup-step-1" class="setup-step">
+                        <h3>Step 1: Basic City Information</h3>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="setup-city-name">City Name *</label>
+                                <input type="text" id="setup-city-name" class="form-input" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="setup-city-code">City Code *</label>
+                                <input type="text" id="setup-city-code" class="form-input" maxlength="10" required>
+                                <small class="form-hint">Unique identifier (e.g., NYC, LON, TOK)</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="setup-country">Country *</label>
+                                <select id="setup-country" class="form-input" required>
+                                    <option value="">Select Country</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="setup-state">State/Province</label>
+                                <input type="text" id="setup-state" class="form-input">
+                            </div>
+                            <div class="form-group">
+                                <label for="setup-timezone">Timezone *</label>
+                                <select id="setup-timezone" class="form-input" required>
+                                    <option value="UTC">UTC</option>
+                                    <option value="America/New_York">Eastern Time</option>
+                                    <option value="Europe/London">London</option>
+                                    <option value="Pacific/Auckland">Auckland</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="setup-currency">Currency *</label>
+                                <select id="setup-currency" class="form-input" required>
+                                    <option value="USD">USD ($)</option>
+                                    <option value="EUR">EUR (€)</option>
+                                    <option value="GBP">GBP (£)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="setup-population">Population</label>
+                                <input type="number" id="setup-population" class="form-input" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label for="setup-area">Area (sq km)</label>
+                                <input type="number" id="setup-area" class="form-input" min="0" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Geographic Boundaries -->
+                    <div id="setup-step-2" class="setup-step">
+                        <h3>Step 2: Geographic Boundaries</h3>
+                        <div class="boundary-setup">
+                            <div class="boundary-options">
+                                <div class="option-card active" onclick="selectBoundaryOption('auto')">
+                                    <h4>🎯 Auto-Detect</h4>
+                                    <p>Automatically detect city boundaries</p>
+                                </div>
+                                <div class="option-card" onclick="selectBoundaryOption('manual')">
+                                    <h4>✏️ Manual Draw</h4>
+                                    <p>Draw boundaries on the map</p>
+                                </div>
+                                <div class="option-card" onclick="selectBoundaryOption('upload')">
+                                    <h4>📤 Upload GeoJSON</h4>
+                                    <p>Upload boundary data</p>
+                                </div>
+                            </div>
+                            <div id="boundary-map" class="boundary-map">
+                                <!-- Map will be rendered here -->
+                                <div class="map-placeholder">
+                                    <p>Map integration will be available here</p>
+                                    <small>For now, boundaries will be set automatically based on city coordinates</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Fare Configuration -->
+                    <div id="setup-step-3" class="setup-step">
+                        <h3>Step 3: Fare Configuration</h3>
+                        <div class="fare-config">
+                            <div class="fare-templates">
+                                <h4>Choose a Fare Template</h4>
+                                <div class="template-options">
+                                    <div class="template-card active" onclick="selectFareTemplate('standard')">
+                                        <h5>🚕 Standard</h5>
+                                        <p>$2.50 base + $1.50/km</p>
+                                    </div>
+                                    <div class="template-card" onclick="selectFareTemplate('premium')">
+                                        <h5>⭐ Premium</h5>
+                                        <p>$3.50 base + $2.00/km</p>
+                                    </div>
+                                    <div class="template-card" onclick="selectFareTemplate('budget')">
+                                        <h5>💰 Budget</h5>
+                                        <p>$1.50 base + $1.00/km</p>
+                                    </div>
+                                    <div class="template-card" onclick="selectFareTemplate('custom')">
+                                        <h5>⚙️ Custom</h5>
+                                        <p>Set your own rates</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="fare-custom-config" class="fare-custom-config" style="display: none;">
+                                <h4>Custom Fare Settings</h4>
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label for="base-fare">Base Fare ($)</label>
+                                        <input type="number" id="base-fare" class="form-input" step="0.01" value="2.50">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="per-km-rate">Per Kilometer ($)</label>
+                                        <input type="number" id="per-km-rate" class="form-input" step="0.01" value="1.50">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="per-minute-rate">Per Minute ($)</label>
+                                        <input type="number" id="per-minute-rate" class="form-input" step="0.01" value="0.25">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="minimum-fare">Minimum Fare ($)</label>
+                                        <input type="number" id="minimum-fare" class="form-input" step="0.01" value="2.00">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Transport Providers -->
+                    <div id="setup-step-4" class="setup-step">
+                        <h3>Step 4: Transport Providers</h3>
+                        <div class="providers-setup">
+                            <div class="available-providers">
+                                <h4>Available Providers</h4>
+                                <div id="providers-list" class="providers-list">
+                                    <div class="loading-state">
+                                        <div class="spinner small"></div>
+                                        <p>Loading available providers...</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="selected-providers">
+                                <h4>Selected for City</h4>
+                                <div id="selected-providers-list" class="selected-providers-list">
+                                    <p class="empty-state">No providers selected yet</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 5: Deployment -->
+                    <div id="setup-step-5" class="setup-step">
+                        <h3>Step 5: Deployment</h3>
+                        <div class="deployment-summary">
+                            <div class="summary-card">
+                                <h4>📋 Setup Summary</h4>
+                                <div id="setup-summary" class="setup-summary">
+                                    <!-- Summary will be populated here -->
+                                </div>
+                            </div>
+                            <div class="deployment-options">
+                                <h4>🚀 Deployment Options</h4>
+                                <div class="option-group">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="deploy-immediately" checked>
+                                        Deploy immediately after setup
+                                    </label>
+                                </div>
+                                <div class="option-group">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="send-notifications" checked>
+                                        Send deployment notifications
+                                    </label>
+                                </div>
+                                <div class="option-group">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="create-backup" checked>
+                                        Create system backup before deployment
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Setup Navigation -->
+                <div id="setup-navigation" class="setup-navigation" style="display: none;">
+                    <button id="setup-prev-btn" class="btn secondary" onclick="previousSetupStep()">Previous</button>
+                    <button id="setup-next-btn" class="btn primary" onclick="nextSetupStep()">Next</button>
+                    <button id="setup-deploy-btn" class="btn success" onclick="deployCity()" style="display: none;">Deploy City</button>
                 </div>
             </div>
         </main>

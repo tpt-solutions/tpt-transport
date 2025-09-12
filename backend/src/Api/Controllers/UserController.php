@@ -34,21 +34,40 @@ class UserController
             return Response::forbidden('Insufficient permissions');
         }
 
-        // Get pagination parameters
-        $page = (int) $request->getQueryParam('page', 1);
-        $perPage = (int) $request->getQueryParam('per_page', 50);
-        $offset = ($page - 1) * $perPage;
+        // Check if cursor-based pagination is requested
+        $cursor = $request->getQueryParam('cursor');
+        $limit = (int) $request->getQueryParam('limit', 50);
 
-        // Get users with pagination
-        $users = $this->db->fetchAll(
-            "SELECT id, email, first_name, last_name, phone, is_active, email_verified, phone_verified, created_at, updated_at, last_login_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?",
-            [$perPage, $offset]
-        );
+        if ($cursor) {
+            // Cursor-based pagination
+            $users = $this->db->fetchAll(
+                "SELECT id, email, first_name, last_name, phone, is_active, email_verified, phone_verified, created_at, updated_at, last_login_at FROM users WHERE created_at < ? ORDER BY created_at DESC LIMIT ?",
+                [$cursor, $limit + 1] // +1 to check if there are more results
+            );
 
-        // Get total count
-        $total = $this->db->fetchValue("SELECT COUNT(*) FROM users");
+            $hasNext = count($users) > $limit;
+            if ($hasNext) {
+                array_pop($users); // Remove the extra item
+            }
 
-        return Response::paginated($users, $total, $page, $perPage, 'Users retrieved successfully');
+            return Response::cursorPaginated($users, $cursor, $hasNext, 'Users retrieved successfully');
+        } else {
+            // Traditional pagination
+            $page = (int) $request->getQueryParam('page', 1);
+            $perPage = (int) $request->getQueryParam('per_page', 50);
+            $offset = ($page - 1) * $perPage;
+
+            // Get users with pagination
+            $users = $this->db->fetchAll(
+                "SELECT id, email, first_name, last_name, phone, is_active, email_verified, phone_verified, created_at, updated_at, last_login_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                [$perPage, $offset]
+            );
+
+            // Get total count
+            $total = $this->db->fetchValue("SELECT COUNT(*) FROM users");
+
+            return Response::paginated($users, $total, $page, $perPage, 'Users retrieved successfully');
+        }
     }
 
     /**
@@ -275,6 +294,16 @@ class UserController
             return Response::forbidden('Insufficient permissions');
         }
 
+        // Generate cache key based on user permissions and current date
+        $cacheKey = 'user_stats_' . date('Y-m-d');
+        $ttl = 300; // Cache for 5 minutes
+
+        // Try to get cached response
+        $cachedResponse = Response::cached($cacheKey, null, $ttl);
+        if ($cachedResponse !== null) {
+            return $cachedResponse;
+        }
+
         $stats = [
             'total_users' => $this->db->fetchValue("SELECT COUNT(*) FROM users"),
             'active_users' => $this->db->fetchValue("SELECT COUNT(*) FROM users WHERE is_active = true"),
@@ -290,7 +319,8 @@ class UserController
             ")
         ];
 
-        return Response::success(['stats' => $stats], 'User statistics retrieved successfully');
+        // Cache and return response
+        return Response::cached($cacheKey, ['stats' => $stats], $ttl, 'User statistics retrieved successfully');
     }
 
     /**

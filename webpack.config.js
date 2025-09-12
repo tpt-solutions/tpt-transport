@@ -135,9 +135,31 @@ module.exports = (env, argv) => {
           type: 'json'
         },
 
-        // Handle image files
+        // Handle image files with WebP support
         {
-          test: /\.(png|jpg|jpeg|gif|svg|webp)$/,
+          test: /\.(png|jpg|jpeg|gif|svg)$/,
+          use: [
+            {
+              loader: 'file-loader',
+              options: {
+                name: isProduction ? '[name].[contenthash].[ext]' : '[name].[ext]',
+                outputPath: 'images/',
+                publicPath: '/images/'
+              }
+            },
+            // WebP conversion for modern browsers
+            {
+              loader: 'webp-loader',
+              options: {
+                quality: 80
+              }
+            }
+          ]
+        },
+        
+        // Handle WebP files directly
+        {
+          test: /\.webp$/,
           use: {
             loader: 'file-loader',
             options: {

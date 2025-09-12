@@ -1,25 +1,46 @@
-# 🚗 TPT Transport Platform
+# 🚌 TPT Transport Platform
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![PHP Version](https://img.shields.io/badge/PHP-8.1+-blue.svg)](https://php.net/)
 [![Node.js Version](https://img.shields.io/badge/Node.js-18+-green.svg)](https://nodejs.org/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://docker.com/)
 
-A comprehensive, open-source transportation platform that connects passengers with drivers through an intuitive, secure, and efficient system. Built with modern technologies and optimized for high performance and scalability.
+A comprehensive, open-source **public transportation platform** designed specifically for cities, municipalities, and transport authorities. Unlike ride-sharing services, TPT Transport provides a complete solution for managing scheduled public transport services, real-time transit information, and passenger management systems. Built with modern technologies and optimized for high performance and scalability.
+
+## 🎯 **Public Transport Focus**
+
+### **Designed for Municipalities & Transport Authorities**
+TPT Transport is specifically engineered for **public transportation systems**, not ride-sharing services. It's a complete solution that helps cities and transport operators:
+
+- **Manage Bus/Train/Tram Networks** - Schedule management, route optimization, and fleet tracking
+- **Real-time Passenger Information** - Live updates, delay notifications, and service disruptions
+- **Multi-modal Integration** - Unified system for buses, trains, trams, and other public transport modes
+- **Fare Management** - Integrated ticketing, fare calculation, and revenue collection
+- **Passenger Services** - Journey planning, accessibility features, and customer support
+
+### **Key Differences from Ride-Sharing**
+| Feature | TPT Transport (Public) | Ride-Sharing (Private) |
+|---------|----------------------|----------------------|
+| **Target Users** | General public, daily commuters | Individual travelers |
+| **Service Model** | Scheduled, fixed routes | On-demand, flexible routes |
+| **Business Model** | Municipal service, fare collection | Private company, commission-based |
+| **Scale** | City-wide infrastructure | Individual ride requests |
+| **Integration** | Multi-modal transport systems | Standalone ride service |
+| **Accessibility** | Universal design requirements | Commercial service standards |
 
 ## 🌟 Features
 
 ### 🚀 **Core Platform Features**
-- **Real-time Ride Matching**: Advanced algorithms for optimal driver-passenger matching
-- **Multi-modal Transport**: Support for rides, deliveries, and scheduled services
-- **GPS Tracking**: Real-time location tracking with geofencing capabilities
-- **Secure Payments**: Multiple payment gateways with fraud detection
-- **Rating System**: Driver and passenger rating with quality assurance
-- **Route Optimization**: AI-powered route planning and traffic optimization
+- **Real-time Transit Information**: Live bus/train locations, arrival times, and service updates
+- **Multi-modal Transport Integration**: Unified system for buses, trains, trams, and ferries
+- **GPS Fleet Tracking**: Real-time vehicle location monitoring and geofencing
+- **Fare Management System**: Integrated ticketing, fare calculation, and revenue collection
+- **Service Quality Monitoring**: Performance tracking, delay notifications, and passenger feedback
+- **Route Optimization**: AI-powered scheduling and route planning for efficiency
 
-### 📱 **Mobile Applications**
-- **Passenger App**: iOS and Android apps with PWA support
-- **Driver App**: Dedicated driver interface with earnings tracking
+### 📱 **Progressive Web Applications**
+- **Passenger PWA**: Cross-platform web app with native app-like experience
+- **Driver PWA**: Dedicated driver interface with earnings tracking
 - **Admin Dashboard**: Comprehensive management and analytics platform
 
 ### 🔒 **Security & Compliance**
@@ -231,23 +252,31 @@ curl -X POST https://api.tpt-transport.com/auth/login \
 }
 ```
 
-### Create a Ride Request
+### Get Real-time Transit Information
 ```bash
-curl -X POST https://api.tpt-transport.com/rides \
+curl -X GET "https://api.tpt-transport.com/transit/stops/123/arrivals" \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -H "Content-Type: application/json"
+```
+
+### Plan a Journey
+```bash
+curl -X POST https://api.tpt-transport.com/journey/plan \
   -H "Authorization: Bearer YOUR_JWT_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "pickup_location": {
+    "from": {
       "lat": -36.8485,
       "lng": 174.7633,
       "address": "Auckland CBD"
     },
-    "dropoff_location": {
+    "to": {
       "lat": -36.8509,
       "lng": 174.7645,
       "address": "Auckland Airport"
     },
-    "service_type": "standard"
+    "departure_time": "2025-09-11T14:30:00Z",
+    "modes": ["bus", "train", "walk"]
   }'
 ```
 
@@ -325,8 +354,23 @@ We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) f
 - Spanish (es)
 - French (fr)
 - German (de)
+- Italian (it)
+- Portuguese (pt)
 - Chinese (zh)
+- Japanese (ja)
+- Korean (ko)
 - Arabic (ar)
+- Hindi (hi)
+- Bengali (bn)
+- Urdu (ur)
+- Turkish (tr)
+- Tamil (ta)
+- Telugu (te)
+- Marathi (mr)
+- Vietnamese (vi)
+- Thai (th)
+- Persian (fa)
+- Malay (ms)
 
 ### Translation Management
 ```php
@@ -352,21 +396,29 @@ load_plugin_textdomain('tpt-transport', false, dirname(plugin_basename(__FILE__)
 
 ## 📄 License
 
-This project is licensed under the GNU General Public License v3.0 - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 ```
 TPT Transport Platform
-Copyright (C) 2025 TPT Solutions
+Copyright (c) 2025 TPT Transport
 
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-GNU General Public License for more details.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ## 🙏 Acknowledgments
@@ -378,7 +430,7 @@ GNU General Public License for more details.
 ### Technologies Used
 - **Backend**: PHP 8.1+, PostgreSQL, Redis, Nginx
 - **Frontend**: JavaScript ES6+, React, Webpack
-- **Mobile**: React Native, PWA technologies
+- **Progressive Web Apps**: Service Workers, Web App Manifest, IndexedDB
 - **DevOps**: Docker, Kubernetes, CI/CD pipelines
 
 ### Special Thanks
@@ -394,7 +446,7 @@ GNU General Public License for more details.
 - [ ] Multi-city support with region-specific features
 - [ ] Advanced AI-powered matching algorithms
 - [ ] Real-time traffic integration
-- [ ] Enhanced mobile applications
+- [ ] Enhanced PWA features and offline capabilities
 - [ ] Advanced analytics dashboard
 
 ### Version 2.1 (Q2 2026)
@@ -408,4 +460,4 @@ GNU General Public License for more details.
 
 **Built with ❤️ by TPT Solutions**
 
-*Revolutionizing urban transportation, one ride at a time.* 🚗✨
+*Revolutionizing public transportation, one city at a time.* 🚌🚇�✨

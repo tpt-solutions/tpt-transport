@@ -348,4 +348,47 @@ class RedisCache implements CacheInterface
             return -1;
         }
     }
+
+    /**
+     * Warm up cache with frequently accessed data
+     */
+    public function warmUp(array $keys): bool
+    {
+        // For Redis, warming up means ensuring keys exist
+        // In a real implementation, this would fetch data from database
+        // For now, just return true
+        return true;
+    }
+
+    /**
+     * Invalidate cache by pattern
+     */
+    public function invalidatePattern(string $pattern): bool
+    {
+        if (!$this->isAvailable()) {
+            return false;
+        }
+
+        try {
+            $keys = $this->redis->keys($this->prefix . $pattern);
+            if (!empty($keys)) {
+                return $this->redis->del($keys) > 0;
+            }
+            return true;
+        } catch (RedisException $e) {
+            error_log('Redis pattern invalidation error: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Get cache hit/miss ratio
+     */
+    public function getHitRatio(): float
+    {
+        // Redis doesn't provide built-in hit/miss statistics
+        // This would require additional tracking
+        // For now, return a placeholder
+        return 0.0;
+    }
 }

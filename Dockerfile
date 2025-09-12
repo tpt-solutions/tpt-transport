@@ -1,26 +1,40 @@
-# Use official PHP image with Apache
-FROM php:8.3-apache
+# Multi-stage build for optimized production image
+FROM php:8.3-fpm-alpine AS base
 
 # Install system dependencies
-RUN apt-get update && apt-get install -y \
-    git \
-    curl \
+RUN apk add --no-cache \
+    postgresql-dev \
     libpng-dev \
-    libonig-dev \
+    libjpeg-turbo-dev \
+    freetype-dev \
     libxml2-dev \
-    libpq-dev \
+    oniguruma-dev \
+    curl \
+    git \
     zip \
     unzip \
     postgresql-client \
-    && docker-php-ext-install pdo pdo_pgsql pgsql mbstring exif pcntl bcmath gd
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install pdo pdo_pgsql pgsql mbstring exif pcntl bcmath gd opcache
+
+# Configure OPcache for production
+RUN echo 'opcache.enable=1' >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo 'opcache.memory_consumption=256' >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo 'opcache.max_accelerated_files=10000' >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo 'opcache.validate_timestamps=0' >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo 'opcache.jit=tracing' >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo 'opcache.jit_buffer_size=100M' >> /usr/local/etc/php/conf.d/opcache.ini
 
 # Get latest Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
+# Production stage
+FROM base AS production
+
 # Set working directory
 WORKDIR /var/www/html
 
-# Copy composer files
+# Copy composer files first for better caching
 COPY backend/composer.json backend/composer.lock* ./
 
 # Install PHP dependencies
@@ -33,48 +47,12 @@ COPY backend/ .
 RUN chown -R www-data:www-data /var/www/html \
     && chmod -R 755 /var/www/html
 
-# Configure Apache
-RUN a2enmod rewrite
-RUN echo "ServerName localhost" >> /etc/apache2/apache2.conf
+# Expose port 9000 for PHP-FPM
+EXPOSE 9000
 
-# Copy Apache configuration
-COPY <<EOF /etc/apache2/sites-available/000-default.conf
-<VirtualHost *:80>
-    ServerAdmin webmaster@localhost
-    DocumentRoot /var/www/html
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD php -r "echo 'OK';" || exit 1
 
-    <Directory /var/www/html>
-        AllowOverride All
-        Require all granted
-    </Directory>
-
-    ErrorLog \${APACHE_LOG_DIR}/error.log
-    CustomLog \${APACHE_LOG_DIR}/access.log combined
-</VirtualHost>
-EOF
-
-# Expose port 80
-EXPOSE 80
-
-# Create startup script
-RUN echo '#!/bin/bash\n\
-# Wait for database\n\
-echo "Waiting for database..."\n\
-while ! pg_isready -h $DB_HOST -p $DB_PORT -U $DB_USER; do\n\
-    sleep 1\n\
-done\n\
-echo "Database is ready!"\n\
-\n\
-# Run database setup if needed\n\
-if [ ! -f /var/www/html/.db_setup ]; then\n\
-    php setup.php\n\
-    touch /var/www/html/.db_setup\n\
-fi\n\
-\n\
-# Start Apache\n\
-apache2-foreground' > /usr/local/bin/start.sh
-
-RUN chmod +x /usr/local/bin/start.sh
-
-# Start command
-CMD ["/usr/local/bin/start.sh"]
+# Start PHP-FPM
+CMD ["php-fpm"]

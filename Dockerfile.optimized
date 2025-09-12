@@ -1,0 +1,109 @@
+# Multi-stage Dockerfile for TPT Transport
+# Stage 1: Composer dependencies
+FROM composer:latest as composer
+
+WORKDIR /app
+
+# Copy composer files
+COPY backend/composer.json backend/composer.lock* ./
+
+# Install PHP dependencies (only production dependencies)
+RUN composer install --no-dev --optimize-autoloader --classmap-authoritative
+
+# Stage 2: Node.js build (for frontend assets)
+FROM node:18-alpine as frontend
+
+WORKDIR /app
+
+# Copy package files
+COPY frontend/passenger/package.json frontend/passenger/package-lock.json ./
+
+# Install frontend dependencies
+RUN npm ci --only=production
+
+# Copy frontend source
+COPY frontend/passenger/ .
+
+# Build frontend assets
+RUN npm run build
+
+# Stage 3: PHP application
+FROM php:8.3-fpm-alpine
+
+# Install system dependencies
+RUN apk add --no-cache \
+    git \
+    curl \
+    libpng-dev \
+    oniguruma-dev \
+    libxml2-dev \
+    postgresql-dev \
+    postgresql-client \
+    zip \
+    unzip \
+    && docker-php-ext-install \
+    pdo \
+    pdo_pgsql \
+    pgsql \
+    mbstring \
+    exif \
+    pcntl \
+    bcmath \
+    gd \
+    opcache
+
+# Enable OPcache
+RUN echo "opcache.enable=1" >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo "opcache.memory_consumption=256" >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo "opcache.max_accelerated_files=10000" >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo "opcache.validate_timestamps=0" >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo "opcache.jit=tracing" >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo "opcache.jit_buffer_size=100M" >> /usr/local/etc/php/conf.d/opcache.ini
+
+# Copy composer dependencies from stage 1
+COPY --from=composer /app/vendor/ /var/www/html/vendor/
+
+# Set working directory
+WORKDIR /var/www/html
+
+# Copy application code
+COPY backend/ ./
+
+# Copy frontend assets from stage 2
+COPY --from=frontend /app/dist/ /var/www/html/public/dist/
+
+# Copy preload script
+COPY backend/preload.php /var/www/html/preload.php
+
+# Set permissions
+RUN chown -R www-data:www-data /var/www/html \
+    && chmod -R 755 /var/www/html
+
+# Preload PHP classes for better performance
+RUN php /var/www/html/preload.php
+
+# Create startup script
+RUN echo '#!/bin/sh\n\
+# Wait for database\n\
+echo "Waiting for database..."\n\
+while ! pg_isready -h $DB_HOST -p $DB_PORT -U $DB_USER; do\n\
+    sleep 1\n\
+done\n\
+echo "Database is ready!"\n\
+\n\
+# Run database setup if needed\n\
+if [ ! -f /var/www/html/.db_setup ]; then\n\
+    php setup.php\n\
+    touch /var/www/html/.db_setup\n\
+fi\n\
+\n\
+# Start PHP-FPM\n\
+php-fpm' > /usr/local/bin/start.sh
+
+RUN chmod +x /usr/local/bin/start.sh
+
+# Expose port 9000 for PHP-FPM
+EXPOSE 9000
+
+# Start command
+CMD ["/usr/local/bin/start.sh"]

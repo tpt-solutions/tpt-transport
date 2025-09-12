@@ -1,18 +1,51 @@
 <?php
 namespace TPT\Core;
 
+use TPT\Core\Fare\FareCalculator;
+use TPT\Core\Fare\FareRuleEngine;
+use TPT\Core\Fare\FareDiscountEngine;
+
 /**
  * Fare Calculation Engine
- * Handles complex fare calculations with rule-based system
+ *
+ * Main orchestrator for fare calculation using composition of specialized engines.
+ * This class coordinates the fare calculation process while delegating specific
+ * responsibilities to focused, single-responsibility components.
+ *
+ * @package TPT\Core
  */
 class FareEngine
 {
-    private $db;
-    private $rules = [];
+    /** @var FareCalculator Core fare calculation logic */
+    private $calculator;
 
-    public function __construct()
-    {
+    /** @var FareRuleEngine Rule-based fare application */
+    private $ruleEngine;
+
+    /** @var FareDiscountEngine Discount and subsidy logic */
+    private $discountEngine;
+
+    /** @var Database Database connection */
+    private $db;
+
+    /**
+     * Constructor with dependency injection
+     *
+     * @param FareCalculator|null $calculator
+     * @param FareRuleEngine|null $ruleEngine
+     * @param FareDiscountEngine|null $discountEngine
+     */
+    public function __construct(
+        FareCalculator $calculator = null,
+        FareRuleEngine $ruleEngine = null,
+        FareDiscountEngine $discountEngine = null
+    ) {
         $this->db = Database::getInstance();
+
+        // Initialize components with dependency injection
+        $this->calculator = $calculator ?? new FareCalculator($this->db);
+        $this->ruleEngine = $ruleEngine ?? new FareRuleEngine($this->db);
+        $this->discountEngine = $discountEngine ?? new FareDiscountEngine($this->db);
     }
 
     /**
