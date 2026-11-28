@@ -89,9 +89,14 @@ define('CACHE_DRIVER', getenv('CACHE_DRIVER') ?: 'file');
 define('CACHE_TTL', getenv('CACHE_TTL') ?: 3600); // 1 hour
 define('REDIS_HOST', getenv('REDIS_HOST') ?: 'localhost');
 define('REDIS_PORT', getenv('REDIS_PORT') ?: 6379);
+define('REDIS_PASSWORD', getenv('REDIS_PASSWORD') ?: null);
+define('REDIS_DATABASE', (int) (getenv('REDIS_DATABASE') ?: 1));
 
 // Connection pooling configuration
-define('USE_CONNECTION_POOL', env_bool('USE_CONNECTION_POOL', true));
+// Off by default: Database::getPdo() checks a connection out of the pool but nothing
+// returns it, so the pool is exhausted after 20 queries per process. Enable only after
+// connection release is wired up in Database.
+define('USE_CONNECTION_POOL', env_bool('USE_CONNECTION_POOL', false));
 
 // Slow query logging configuration
 define('SLOW_QUERY_THRESHOLD', getenv('SLOW_QUERY_THRESHOLD') ?: 1000); // milliseconds

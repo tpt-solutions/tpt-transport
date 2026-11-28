@@ -184,10 +184,10 @@ class Encryption
     {
         $masterKey = getenv('ENCRYPTION_MASTER_KEY');
 
+        // A random per-process fallback made stored keys undecryptable on the next request.
+        // Require the key instead; production should source it from a secret store.
         if (!$masterKey) {
-            // In production, this should be stored in a secure HSM or key vault
-            $masterKey = bin2hex(random_bytes(32));
-            putenv("ENCRYPTION_MASTER_KEY=$masterKey");
+            throw new \RuntimeException('ENCRYPTION_MASTER_KEY is not set');
         }
 
         return substr(hash('sha256', $masterKey, true), 0, 32);
