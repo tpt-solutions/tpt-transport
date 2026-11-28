@@ -15,7 +15,8 @@ class Migration
     {
         $this->db = Database::getInstance();
         $this->logger = new Logger();
-        $this->migrationsPath = __DIR__ . '/../../database/migrations/';
+        // backend/src/Core -> repo root in the repo layout, /var/www in the container layout
+        $this->migrationsPath = __DIR__ . '/../../../database/migrations/';
     }
 
     /**
@@ -44,7 +45,7 @@ class Migration
                 try {
                     $this->runMigration($file, $migrationName);
                     $this->logger->info("Migration completed: {$migrationName}");
-                } catch (Exception $e) {
+                } catch (\Exception $e) {
                     $this->logger->error("Migration failed: {$migrationName} - " . $e->getMessage());
                     throw $e;
                 }
@@ -74,7 +75,7 @@ class Migration
                 $this->rollbackMigration($migrationName);
                 $this->db->execute("DELETE FROM migrations WHERE migration = ?", [$migrationName]);
                 $this->logger->info("Rollback completed: {$migrationName}");
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
                 $this->logger->error("Rollback failed: {$migrationName} - " . $e->getMessage());
                 throw $e;
             }
@@ -119,8 +120,9 @@ class Migration
      */
     private function getMigrationFiles()
     {
+        // A missing directory must not look like "no pending migrations"
         if (!is_dir($this->migrationsPath)) {
-            return [];
+            throw new \Exception("Migrations directory not found: {$this->migrationsPath}");
         }
 
         $files = glob($this->migrationsPath . '*.php');
@@ -139,13 +141,13 @@ class Migration
         $className = $this->getMigrationClassName($migrationName);
 
         if (!class_exists($className)) {
-            throw new Exception("Migration class {$className} not found in {$file}");
+            throw new \Exception("Migration class {$className} not found in {$file}");
         }
 
         $migration = new $className();
 
         if (!method_exists($migration, 'up')) {
-            throw new Exception("Migration class {$className} must have an 'up' method");
+            throw new \Exception("Migration class {$className} must have an 'up' method");
         }
 
         // Run the migration
@@ -164,7 +166,7 @@ class Migration
         $file = $this->migrationsPath . $migrationName . '.php';
 
         if (!file_exists($file)) {
-            throw new Exception("Migration file not found: {$file}");
+            throw new \Exception("Migration file not found: {$file}");
         }
 
         require_once $file;
@@ -172,7 +174,7 @@ class Migration
         $className = $this->getMigrationClassName($migrationName);
 
         if (!class_exists($className)) {
-            throw new Exception("Migration class {$className} not found in {$file}");
+            throw new \Exception("Migration class {$className} not found in {$file}");
         }
 
         $migration = new $className();
@@ -189,8 +191,10 @@ class Migration
      */
     private function getMigrationClassName($migrationName)
     {
-        // Convert snake_case to PascalCase
-        $parts = explode('_', $migrationName);
+        // Drop the timestamp prefix (2025_09_09_000000_) so the class name starts with a letter,
+        // then convert snake_case to PascalCase: create_initial_schema -> CreateInitialSchema
+        $name = preg_replace('/^\d+(_\d+)*_/', '', $migrationName);
+        $parts = explode('_', $name);
         $className = '';
 
         foreach ($parts as $part) {
