@@ -12,12 +12,19 @@ use TPT\Core\Auth;
  */
 class Application
 {
+    /**
+     * Controllers that never require a token. Everything else needs a token
+     * for state-changing methods (anything other than GET/HEAD/OPTIONS).
+     */
+    private const PUBLIC_CONTROLLERS = ['index', 'health', 'auth'];
+
     private $db;
     private $auth;
 
     public function __construct()
     {
-        $this->db = new Database();
+        // Database is a singleton; its constructor is private
+        $this->db = Database::getInstance();
         $this->auth = new Auth($this->db);
     }
 
@@ -29,7 +36,7 @@ class Application
         $request = new Request($method, $uri);
 
         // Parse the URI to get controller and action
-        $route = $this->parseRoute($uri);
+        $route = $this->parseRoute($method, $uri);
 
         if (!$route) {
             return Response::error('Route not found', 404);
@@ -106,14 +113,16 @@ class Application
         try {
             return $controller->$action($request, $params);
         } catch (\Exception $e) {
-            return Response::error('Internal server error: ' . $e->getMessage(), 500);
+            // Log the detail server-side; never send exception messages to clients
+            error_log('[TPT] Unhandled exception in ' . $controllerClass . '::' . $action . ': ' . $e->getMessage());
+            return Response::error('Internal server error', 500);
         }
     }
 
     /**
      * Parse URI to extract controller, action, and parameters
      */
-    private function parseRoute($uri)
+    private function parseRoute($method, $uri)
     {
         // Remove leading/trailing slashes
         $uri = trim($uri, '/');
@@ -122,7 +131,8 @@ class Application
             return [
                 'controller' => 'index',
                 'action' => 'index',
-                'params' => []
+                'params' => [],
+                'middleware' => []
             ];
         }
 
@@ -136,8 +146,27 @@ class Application
         return [
             'controller' => $controller,
             'action' => $action,
-            'params' => $params
+            'params' => $params,
+            'middleware' => $this->resolveMiddleware($method, $controller)
         ];
+    }
+
+    /**
+     * Decide which middleware a route needs.
+     * Write methods on non-public controllers require a valid token ('auth').
+     */
+    private function resolveMiddleware($method, $controller)
+    {
+        if (in_array(strtolower($controller), self::PUBLIC_CONTROLLERS, true)) {
+            return [];
+        }
+
+        $safeMethods = ['GET', 'HEAD', 'OPTIONS'];
+        if (in_array(strtoupper($method), $safeMethods, true)) {
+            return [];
+        }
+
+        return ['auth'];
     }
 }
 ?>

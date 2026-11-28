@@ -5,6 +5,15 @@
  */
 
 spl_autoload_register(function ($class) {
+    // Global "Models\" namespace (e.g. Models\City) lives in src/Models/
+    if (strpos($class, 'Models\\') === 0) {
+        $file = __DIR__ . '/' . str_replace('\\', '/', $class) . '.php';
+        if (file_exists($file)) {
+            require_once $file;
+        }
+        return;
+    }
+
     // Only handle TPT namespace
     if (strpos($class, 'TPT\\') !== 0) {
         return;

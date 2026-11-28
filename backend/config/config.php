@@ -3,6 +3,20 @@
  * TPT Transport Configuration
  */
 
+/**
+ * Parse a boolean env flag. "false", "0", "no", "off" and "" are false;
+ * "true", "1", "yes", "on" are true. A bare getenv() ?: default would treat "false" as truthy.
+ */
+function env_bool(string $name, bool $default): bool
+{
+    $raw = getenv($name);
+    if ($raw === false || trim($raw) === '') {
+        return $default;
+    }
+    $parsed = filter_var($raw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+    return $parsed ?? $default;
+}
+
 // Database configuration
 define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
 define('DB_PORT', getenv('DB_PORT') ?: '5432');
@@ -13,6 +27,16 @@ define('DB_PASS', getenv('DB_PASS') ?: '');
 // JWT configuration
 define('JWT_SECRET', getenv('JWT_SECRET') ?: 'your-secret-key-change-in-production');
 define('JWT_EXPIRY', getenv('JWT_EXPIRY') ?: 3600); // 1 hour
+
+// Refuse to run in production with a missing or default JWT secret
+if (strtolower((string) getenv('APP_ENV')) === 'production'
+    && (JWT_SECRET === '' || JWT_SECRET === 'your-secret-key-change-in-production')) {
+    error_log('[TPT] FATAL: JWT_SECRET must be set to a non-default value in production');
+    http_response_code(500);
+    header('Content-Type: application/json');
+    echo json_encode(['status' => 'error', 'message' => 'Server misconfigured']);
+    exit(1);
+}
 
 // Application configuration
 define('APP_ENV', getenv('APP_ENV') ?: 'development');
@@ -44,7 +68,7 @@ define('LOG_LEVEL', getenv('LOG_LEVEL') ?: 'INFO');
 define('LOG_FILE', __DIR__ . '/../storage/logs/app.log');
 
 // CORS configuration
-define('ALLOWED_ORIGINS', getenv('ALLOWED_ORIGINS') ?: '*');
+define('ALLOWED_ORIGINS', getenv('ALLOWED_ORIGINS') ?: 'http://localhost:8000'); // comma-separated; '*' only if set explicitly
 
 // Security
 define('BCRYPT_COST', 12);
@@ -56,9 +80,9 @@ define('GOOGLE_MAPS_API_KEY', getenv('GOOGLE_MAPS_API_KEY') ?: '');
 define('OPENWEATHER_API_KEY', getenv('OPENWEATHER_API_KEY') ?: '');
 
 // Feature flags
-define('ENABLE_CROWDSOURCING', getenv('ENABLE_CROWDSOURCING') ?: true);
-define('ENABLE_AUTO_CHECKIN', getenv('ENABLE_AUTO_CHECKIN') ?: true);
-define('ENABLE_OFFLINE_MODE', getenv('ENABLE_OFFLINE_MODE') ?: true);
+define('ENABLE_CROWDSOURCING', env_bool('ENABLE_CROWDSOURCING', true));
+define('ENABLE_AUTO_CHECKIN', env_bool('ENABLE_AUTO_CHECKIN', true));
+define('ENABLE_OFFLINE_MODE', env_bool('ENABLE_OFFLINE_MODE', true));
 
 // Cache configuration
 define('CACHE_DRIVER', getenv('CACHE_DRIVER') ?: 'file');
@@ -67,20 +91,20 @@ define('REDIS_HOST', getenv('REDIS_HOST') ?: 'localhost');
 define('REDIS_PORT', getenv('REDIS_PORT') ?: 6379);
 
 // Connection pooling configuration
-define('USE_CONNECTION_POOL', getenv('USE_CONNECTION_POOL') ?: true);
+define('USE_CONNECTION_POOL', env_bool('USE_CONNECTION_POOL', true));
 
 // Slow query logging configuration
 define('SLOW_QUERY_THRESHOLD', getenv('SLOW_QUERY_THRESHOLD') ?: 1000); // milliseconds
 
 // HTTP compression configuration
-define('ENABLE_GZIP_COMPRESSION', getenv('ENABLE_GZIP_COMPRESSION') ?: true);
+define('ENABLE_GZIP_COMPRESSION', env_bool('ENABLE_GZIP_COMPRESSION', true));
 
 // Queue configuration
 define('QUEUE_DRIVER', getenv('QUEUE_DRIVER') ?: 'database');
 define('QUEUE_CONNECTION', getenv('QUEUE_CONNECTION') ?: 'pgsql');
 
 // CDN configuration
-define('CDN_ENABLED', getenv('CDN_ENABLED') ?: false);
+define('CDN_ENABLED', env_bool('CDN_ENABLED', false));
 define('CDN_URL', getenv('CDN_URL') ?: '');
-define('CDN_STATIC_ASSETS', getenv('CDN_STATIC_ASSETS') ?: true);
+define('CDN_STATIC_ASSETS', env_bool('CDN_STATIC_ASSETS', true));
 ?>
