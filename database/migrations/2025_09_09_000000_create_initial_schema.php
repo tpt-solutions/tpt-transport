@@ -48,7 +48,9 @@ class CreateInitialSchema
                 name VARCHAR(50) UNIQUE NOT NULL,
                 description TEXT,
                 is_system_role BOOLEAN DEFAULT false,
-                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+                hierarchy_level INTEGER DEFAULT 0,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
             )
         ");
 

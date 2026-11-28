@@ -1,9 +1,14 @@
 <?php
 
-use Core\Migration;
+use TPT\Core\Database;
 
-class CreateCityConfigurationSchema extends Migration
+class CreateCityConfigurationSchema
 {
+    private function execute($sql)
+    {
+        return Database::getInstance()->execute($sql);
+    }
+
     public function up()
     {
         // Cities table - main city information

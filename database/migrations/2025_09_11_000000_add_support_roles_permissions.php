@@ -9,9 +9,10 @@ class AddSupportRolesPermissions
 {
     private $pdo;
 
-    public function __construct($pdo)
+    public function __construct($pdo = null)
     {
-        $this->pdo = $pdo;
+        // The migrator constructs migrations without arguments
+        $this->pdo = $pdo ?? \TPT\Core\Database::getInstance()->getPdo();
     }
 
     public function up()
@@ -29,37 +30,37 @@ class AddSupportRolesPermissions
             [
                 'name' => 'support.ticket.create',
                 'description' => 'Create support tickets',
-                'resource_type' => 'support_ticket',
+                'resource' => 'support_ticket',
                 'action' => 'create'
             ],
             [
                 'name' => 'support.ticket.view_own',
                 'description' => 'View own support tickets',
-                'resource_type' => 'support_ticket',
+                'resource' => 'support_ticket',
                 'action' => 'read'
             ],
             [
                 'name' => 'support.ticket.update_own',
                 'description' => 'Update own support tickets',
-                'resource_type' => 'support_ticket',
+                'resource' => 'support_ticket',
                 'action' => 'update'
             ],
             [
                 'name' => 'support.ticket.message.add',
                 'description' => 'Add messages to own tickets',
-                'resource_type' => 'support_ticket_message',
+                'resource' => 'support_ticket_message',
                 'action' => 'create'
             ],
             [
                 'name' => 'support.feedback.submit',
                 'description' => 'Submit feedback for resolved tickets',
-                'resource_type' => 'support_feedback',
+                'resource' => 'support_feedback',
                 'action' => 'create'
             ],
             [
                 'name' => 'support.knowledge_base.view',
                 'description' => 'View knowledge base articles',
-                'resource_type' => 'support_knowledge_base',
+                'resource' => 'support_knowledge_base',
                 'action' => 'read'
             ],
 
@@ -67,49 +68,49 @@ class AddSupportRolesPermissions
             [
                 'name' => 'support.ticket.view_all',
                 'description' => 'View all support tickets',
-                'resource_type' => 'support_ticket',
+                'resource' => 'support_ticket',
                 'action' => 'read'
             ],
             [
                 'name' => 'support.ticket.assign',
                 'description' => 'Assign tickets to agents',
-                'resource_type' => 'support_ticket',
+                'resource' => 'support_ticket',
                 'action' => 'assign'
             ],
             [
                 'name' => 'support.ticket.update_assigned',
                 'description' => 'Update assigned tickets',
-                'resource_type' => 'support_ticket',
+                'resource' => 'support_ticket',
                 'action' => 'update'
             ],
             [
                 'name' => 'support.ticket.close',
                 'description' => 'Close support tickets',
-                'resource_type' => 'support_ticket',
+                'resource' => 'support_ticket',
                 'action' => 'close'
             ],
             [
                 'name' => 'support.ticket.escalate',
                 'description' => 'Escalate support tickets',
-                'resource_type' => 'support_ticket',
+                'resource' => 'support_ticket',
                 'action' => 'escalate'
             ],
             [
                 'name' => 'support.message.add_internal',
                 'description' => 'Add internal messages to tickets',
-                'resource_type' => 'support_ticket_message',
+                'resource' => 'support_ticket_message',
                 'action' => 'create_internal'
             ],
             [
                 'name' => 'support.agent.view_performance',
                 'description' => 'View agent performance metrics',
-                'resource_type' => 'support_agent',
+                'resource' => 'support_agent',
                 'action' => 'read_performance'
             ],
             [
                 'name' => 'support.agent.manage_schedule',
                 'description' => 'Manage agent schedules',
-                'resource_type' => 'support_agent',
+                'resource' => 'support_agent',
                 'action' => 'manage_schedule'
             ],
 
@@ -117,31 +118,31 @@ class AddSupportRolesPermissions
             [
                 'name' => 'support.supervisor.view_team',
                 'description' => 'View team performance and tickets',
-                'resource_type' => 'support_team',
+                'resource' => 'support_team',
                 'action' => 'read'
             ],
             [
                 'name' => 'support.supervisor.manage_agents',
                 'description' => 'Manage support agents',
-                'resource_type' => 'support_agent',
+                'resource' => 'support_agent',
                 'action' => 'manage'
             ],
             [
                 'name' => 'support.supervisor.override_assignment',
                 'description' => 'Override ticket assignments',
-                'resource_type' => 'support_ticket',
+                'resource' => 'support_ticket',
                 'action' => 'override_assign'
             ],
             [
                 'name' => 'support.supervisor.view_analytics',
                 'description' => 'View support analytics and reports',
-                'resource_type' => 'support_analytics',
+                'resource' => 'support_analytics',
                 'action' => 'read'
             ],
             [
                 'name' => 'support.supervisor.manage_sla',
                 'description' => 'Manage SLA policies',
-                'resource_type' => 'support_sla',
+                'resource' => 'support_sla',
                 'action' => 'manage'
             ],
 
@@ -149,43 +150,43 @@ class AddSupportRolesPermissions
             [
                 'name' => 'support.admin.manage_categories',
                 'description' => 'Manage support categories',
-                'resource_type' => 'support_category',
+                'resource' => 'support_category',
                 'action' => 'manage'
             ],
             [
                 'name' => 'support.admin.manage_tags',
                 'description' => 'Manage support ticket tags',
-                'resource_type' => 'support_tag',
+                'resource' => 'support_tag',
                 'action' => 'manage'
             ],
             [
                 'name' => 'support.admin.manage_knowledge_base',
                 'description' => 'Manage knowledge base articles',
-                'resource_type' => 'support_knowledge_base',
+                'resource' => 'support_knowledge_base',
                 'action' => 'manage'
             ],
             [
                 'name' => 'support.admin.manage_canned_responses',
                 'description' => 'Manage canned responses',
-                'resource_type' => 'support_canned_response',
+                'resource' => 'support_canned_response',
                 'action' => 'manage'
             ],
             [
                 'name' => 'support.admin.bulk_operations',
                 'description' => 'Perform bulk operations on tickets',
-                'resource_type' => 'support_ticket',
+                'resource' => 'support_ticket',
                 'action' => 'bulk'
             ],
             [
                 'name' => 'support.admin.export_data',
                 'description' => 'Export support data and reports',
-                'resource_type' => 'support_data',
+                'resource' => 'support_data',
                 'action' => 'export'
             ],
             [
                 'name' => 'support.admin.system_configuration',
                 'description' => 'Configure support system settings',
-                'resource_type' => 'support_system',
+                'resource' => 'support_system',
                 'action' => 'configure'
             ],
 
@@ -193,32 +194,32 @@ class AddSupportRolesPermissions
             [
                 'name' => 'support.qa.review_tickets',
                 'description' => 'Review and audit ticket resolutions',
-                'resource_type' => 'support_ticket',
+                'resource' => 'support_ticket',
                 'action' => 'review'
             ],
             [
                 'name' => 'support.qa.view_all_messages',
                 'description' => 'View all ticket messages including internal',
-                'resource_type' => 'support_ticket_message',
+                'resource' => 'support_ticket_message',
                 'action' => 'read_all'
             ],
             [
                 'name' => 'support.qa.manage_feedback',
                 'description' => 'Manage and analyze customer feedback',
-                'resource_type' => 'support_feedback',
+                'resource' => 'support_feedback',
                 'action' => 'manage'
             ],
             [
                 'name' => 'support.qa.quality_reports',
                 'description' => 'Generate quality assurance reports',
-                'resource_type' => 'support_quality',
+                'resource' => 'support_quality',
                 'action' => 'report'
             ]
         ];
 
         $stmt = $this->pdo->prepare("
-            INSERT INTO permissions (name, description, resource_type, action, created_at, updated_at)
-            VALUES (?, ?, ?, ?, NOW(), NOW())
+            INSERT INTO permissions (name, description, resource, action, created_at)
+            VALUES (?, ?, ?, ?, NOW())
             ON CONFLICT (name) DO NOTHING
         ");
 
@@ -226,7 +227,7 @@ class AddSupportRolesPermissions
             $stmt->execute([
                 $permission['name'],
                 $permission['description'],
-                $permission['resource_type'],
+                $permission['resource'],
                 $permission['action']
             ]);
         }
@@ -459,7 +460,7 @@ class AddSupportRolesPermissions
     {
         // Create default support agent role assignments for existing support agents
         $stmt = $this->pdo->prepare("
-            INSERT INTO user_roles (user_id, role_id, assigned_by, created_at)
+            INSERT INTO user_roles (user_id, role_id, assigned_by, assigned_at)
             SELECT DISTINCT
                 sa.user_id,
                 r.id,
@@ -475,7 +476,7 @@ class AddSupportRolesPermissions
 
         // Create default support user role for all regular users
         $stmt = $this->pdo->prepare("
-            INSERT INTO user_roles (user_id, role_id, assigned_by, created_at)
+            INSERT INTO user_roles (user_id, role_id, assigned_by, assigned_at)
             SELECT DISTINCT
                 u.id,
                 r.id,

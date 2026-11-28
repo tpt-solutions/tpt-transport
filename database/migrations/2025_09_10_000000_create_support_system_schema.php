@@ -9,9 +9,10 @@ class CreateSupportSystemSchema
 {
     private $pdo;
 
-    public function __construct($pdo)
+    public function __construct($pdo = null)
     {
-        $this->pdo = $pdo;
+        // The migrator constructs migrations without arguments
+        $this->pdo = $pdo ?? \TPT\Core\Database::getInstance()->getPdo();
     }
 
     public function up()
@@ -43,10 +44,10 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_categories (
-                id SERIAL PRIMARY KEY,
-                name VARCHAR(100) NOT NULL,
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                name VARCHAR(100) UNIQUE NOT NULL,
                 description TEXT,
-                parent_id INTEGER REFERENCES support_categories(id) ON DELETE CASCADE,
+                parent_id UUID REFERENCES support_categories(id) ON DELETE CASCADE,
                 display_order INTEGER DEFAULT 0,
                 is_active BOOLEAN DEFAULT true,
                 icon VARCHAR(50),
@@ -65,16 +66,16 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_tickets (
-                id SERIAL PRIMARY KEY,
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
                 ticket_number VARCHAR(20) UNIQUE NOT NULL,
-                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                category_id INTEGER REFERENCES support_categories(id) ON DELETE SET NULL,
+                user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                category_id UUID REFERENCES support_categories(id) ON DELETE SET NULL,
                 subject VARCHAR(255) NOT NULL,
                 description TEXT NOT NULL,
                 status VARCHAR(30) DEFAULT 'open' CHECK (status IN ('open', 'in_progress', 'waiting_for_user', 'waiting_for_admin', 'resolved', 'closed', 'escalated')),
                 priority VARCHAR(20) DEFAULT 'medium' CHECK (priority IN ('low', 'medium', 'high', 'urgent')),
-                assigned_agent_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-                created_by INTEGER NOT NULL REFERENCES users(id),
+                assigned_agent_id UUID REFERENCES users(id) ON DELETE SET NULL,
+                created_by UUID NOT NULL REFERENCES users(id),
                 resolved_at TIMESTAMP WITH TIME ZONE,
                 closed_at TIMESTAMP WITH TIME ZONE,
                 last_activity_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -95,9 +96,9 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_ticket_messages (
-                id SERIAL PRIMARY KEY,
-                ticket_id INTEGER NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
-                user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                ticket_id UUID NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
+                user_id UUID REFERENCES users(id) ON DELETE CASCADE,
                 message TEXT NOT NULL,
                 message_type VARCHAR(20) DEFAULT 'text' CHECK (message_type IN ('text', 'system', 'internal_note', 'email')),
                 is_internal BOOLEAN DEFAULT false,
@@ -116,15 +117,15 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_ticket_attachments (
-                id SERIAL PRIMARY KEY,
-                ticket_id INTEGER NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
-                message_id INTEGER REFERENCES support_ticket_messages(id) ON DELETE CASCADE,
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                ticket_id UUID NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
+                message_id UUID REFERENCES support_ticket_messages(id) ON DELETE CASCADE,
                 filename VARCHAR(255) NOT NULL,
                 original_filename VARCHAR(255) NOT NULL,
                 file_path VARCHAR(500) NOT NULL,
                 file_size INTEGER NOT NULL,
                 mime_type VARCHAR(100) NOT NULL,
-                uploaded_by INTEGER NOT NULL REFERENCES users(id),
+                uploaded_by UUID NOT NULL REFERENCES users(id),
                 is_deleted BOOLEAN DEFAULT false,
                 created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
             );
@@ -136,7 +137,7 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_ticket_tags (
-                id SERIAL PRIMARY KEY,
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
                 name VARCHAR(50) UNIQUE NOT NULL,
                 color VARCHAR(7) DEFAULT '#007bff',
                 description TEXT,
@@ -151,10 +152,10 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_ticket_tag_relations (
-                id SERIAL PRIMARY KEY,
-                ticket_id INTEGER NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
-                tag_id INTEGER NOT NULL REFERENCES support_ticket_tags(id) ON DELETE CASCADE,
-                added_by INTEGER NOT NULL REFERENCES users(id),
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                ticket_id UUID NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
+                tag_id UUID NOT NULL REFERENCES support_ticket_tags(id) ON DELETE CASCADE,
+                added_by UUID NOT NULL REFERENCES users(id),
                 created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                 UNIQUE(ticket_id, tag_id)
             );
@@ -166,8 +167,8 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_agents (
-                id SERIAL PRIMARY KEY,
-                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 is_active BOOLEAN DEFAULT true,
                 max_concurrent_tickets INTEGER DEFAULT 10,
                 current_ticket_count INTEGER DEFAULT 0,
@@ -192,8 +193,8 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_agent_skills (
-                id SERIAL PRIMARY KEY,
-                agent_id INTEGER NOT NULL REFERENCES support_agents(id) ON DELETE CASCADE,
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                agent_id UUID NOT NULL REFERENCES support_agents(id) ON DELETE CASCADE,
                 skill_name VARCHAR(100) NOT NULL,
                 proficiency_level INTEGER DEFAULT 1 CHECK (proficiency_level BETWEEN 1 AND 5),
                 is_certified BOOLEAN DEFAULT false,
@@ -208,13 +209,13 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_ticket_assignments (
-                id SERIAL PRIMARY KEY,
-                ticket_id INTEGER NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
-                agent_id INTEGER NOT NULL REFERENCES support_agents(id) ON DELETE CASCADE,
-                assigned_by INTEGER NOT NULL REFERENCES users(id),
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                ticket_id UUID NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
+                agent_id UUID NOT NULL REFERENCES support_agents(id) ON DELETE CASCADE,
+                assigned_by UUID NOT NULL REFERENCES users(id),
                 assigned_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                 unassigned_at TIMESTAMP WITH TIME ZONE,
-                unassigned_by INTEGER REFERENCES users(id),
+                unassigned_by UUID REFERENCES users(id),
                 assignment_reason TEXT,
                 notes TEXT,
                 created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -228,11 +229,11 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_ticket_escalations (
-                id SERIAL PRIMARY KEY,
-                ticket_id INTEGER NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
-                escalated_by INTEGER NOT NULL REFERENCES users(id),
-                previous_agent_id INTEGER REFERENCES support_agents(id),
-                escalated_to_agent_id INTEGER REFERENCES support_agents(id),
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                ticket_id UUID NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
+                escalated_by UUID NOT NULL REFERENCES users(id),
+                previous_agent_id UUID REFERENCES support_agents(id),
+                escalated_to_agent_id UUID REFERENCES support_agents(id),
                 escalation_reason TEXT NOT NULL,
                 escalation_level VARCHAR(20) DEFAULT 'level_1' CHECK (escalation_level IN ('level_1', 'level_2', 'level_3', 'management')),
                 priority_before VARCHAR(20),
@@ -249,10 +250,10 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_sla_policies (
-                id SERIAL PRIMARY KEY,
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
                 name VARCHAR(100) NOT NULL,
                 description TEXT,
-                category_id INTEGER REFERENCES support_categories(id) ON DELETE CASCADE,
+                category_id UUID REFERENCES support_categories(id) ON DELETE CASCADE,
                 priority VARCHAR(20) NOT NULL CHECK (priority IN ('low', 'medium', 'high', 'urgent')),
                 response_time_hours INTEGER NOT NULL,
                 resolution_time_hours INTEGER NOT NULL,
@@ -269,9 +270,9 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_ticket_sla_tracking (
-                id SERIAL PRIMARY KEY,
-                ticket_id INTEGER NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
-                sla_policy_id INTEGER REFERENCES support_sla_policies(id),
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                ticket_id UUID NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
+                sla_policy_id UUID REFERENCES support_sla_policies(id),
                 first_response_deadline TIMESTAMP WITH TIME ZONE,
                 resolution_deadline TIMESTAMP WITH TIME ZONE,
                 first_response_at TIMESTAMP WITH TIME ZONE,
@@ -290,17 +291,17 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_knowledge_base (
-                id SERIAL PRIMARY KEY,
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
                 title VARCHAR(255) NOT NULL,
                 content TEXT NOT NULL,
-                category_id INTEGER REFERENCES support_categories(id) ON DELETE SET NULL,
+                category_id UUID REFERENCES support_categories(id) ON DELETE SET NULL,
                 tags TEXT[] DEFAULT ARRAY[]::TEXT[],
                 is_published BOOLEAN DEFAULT true,
                 view_count INTEGER DEFAULT 0,
                 helpful_count INTEGER DEFAULT 0,
                 not_helpful_count INTEGER DEFAULT 0,
-                created_by INTEGER NOT NULL REFERENCES users(id),
-                last_updated_by INTEGER REFERENCES users(id),
+                created_by UUID NOT NULL REFERENCES users(id),
+                last_updated_by UUID REFERENCES users(id),
                 created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
             );
@@ -312,15 +313,15 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_canned_responses (
-                id SERIAL PRIMARY KEY,
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
                 title VARCHAR(255) NOT NULL,
                 content TEXT NOT NULL,
-                category_id INTEGER REFERENCES support_categories(id) ON DELETE SET NULL,
+                category_id UUID REFERENCES support_categories(id) ON DELETE SET NULL,
                 tags TEXT[] DEFAULT ARRAY[]::TEXT[],
                 shortcut VARCHAR(50) UNIQUE,
                 is_active BOOLEAN DEFAULT true,
                 usage_count INTEGER DEFAULT 0,
-                created_by INTEGER NOT NULL REFERENCES users(id),
+                created_by UUID NOT NULL REFERENCES users(id),
                 created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
             );
@@ -332,9 +333,9 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_ticket_feedback (
-                id SERIAL PRIMARY KEY,
-                ticket_id INTEGER NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
-                user_id INTEGER NOT NULL REFERENCES users(id),
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                ticket_id UUID NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
+                user_id UUID NOT NULL REFERENCES users(id),
                 rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
                 feedback TEXT,
                 would_recommend BOOLEAN,
@@ -351,12 +352,12 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_analytics (
-                id SERIAL PRIMARY KEY,
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
                 date DATE NOT NULL,
                 metric_type VARCHAR(50) NOT NULL,
                 metric_value INTEGER NOT NULL,
-                category_id INTEGER REFERENCES support_categories(id),
-                agent_id INTEGER REFERENCES support_agents(id),
+                category_id UUID REFERENCES support_categories(id),
+                agent_id UUID REFERENCES support_agents(id),
                 metadata JSONB,
                 created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                 UNIQUE(date, metric_type, category_id, agent_id)
@@ -369,8 +370,8 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_agent_schedules (
-                id SERIAL PRIMARY KEY,
-                agent_id INTEGER NOT NULL REFERENCES support_agents(id) ON DELETE CASCADE,
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                agent_id UUID NOT NULL REFERENCES support_agents(id) ON DELETE CASCADE,
                 day_of_week INTEGER NOT NULL CHECK (day_of_week BETWEEN 0 AND 6), -- 0 = Sunday, 6 = Saturday
                 start_time TIME NOT NULL,
                 end_time TIME NOT NULL,
@@ -388,11 +389,11 @@ class CreateSupportSystemSchema
     {
         $sql = "
             CREATE TABLE IF NOT EXISTS support_team_configurations (
-                id SERIAL PRIMARY KEY,
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
                 team_name VARCHAR(100) NOT NULL,
                 description TEXT,
-                leader_id INTEGER REFERENCES users(id),
-                member_ids INTEGER[] DEFAULT ARRAY[]::INTEGER[],
+                leader_id UUID REFERENCES users(id),
+                member_ids UUID[] DEFAULT ARRAY[]::UUID[],
                 auto_assignment_rules JSONB DEFAULT '{}',
                 working_hours JSONB DEFAULT '{}',
                 notification_settings JSONB DEFAULT '{}',
@@ -445,51 +446,70 @@ class CreateSupportSystemSchema
     private function insertDefaultData()
     {
         // Insert default support categories
+        // Parents are referenced by name: ids are UUIDs, so they are not known in advance.
         $categories = [
             ['General Inquiry', 'General questions and information requests', null, 1, '#007bff'],
             ['Technical Support', 'Technical issues and bugs', null, 2, '#28a745'],
             ['Billing & Payments', 'Payment and billing related issues', null, 3, '#ffc107'],
             ['Account Issues', 'Login, password, and account management', null, 4, '#dc3545'],
             ['Feature Requests', 'Suggestions for new features', null, 5, '#6f42c1'],
-            ['Mobile App', 'Mobile application specific issues', 2, 6, '#17a2b8'],
-            ['Web Platform', 'Web platform specific issues', 2, 7, '#fd7e14'],
-            ['API Integration', 'API and integration related issues', 2, 8, '#e83e8c']
+            ['Mobile App', 'Mobile application specific issues', 'Technical Support', 6, '#17a2b8'],
+            ['Web Platform', 'Web platform specific issues', 'Technical Support', 7, '#fd7e14'],
+            ['API Integration', 'API and integration related issues', 'Technical Support', 8, '#e83e8c']
         ];
 
-        $stmt = $this->pdo->prepare("
+        $findCategory = $this->pdo->prepare("SELECT id FROM support_categories WHERE name = ?");
+        $insertCategory = $this->pdo->prepare("
             INSERT INTO support_categories (name, description, parent_id, display_order, color)
             VALUES (?, ?, ?, ?, ?)
             ON CONFLICT (name) DO NOTHING
         ");
 
-        foreach ($categories as $category) {
-            $stmt->execute($category);
+        foreach ($categories as [$name, $description, $parentName, $order, $color]) {
+            $parentId = null;
+            if ($parentName !== null) {
+                $findCategory->execute([$parentName]);
+                $parentId = $findCategory->fetchColumn() ?: null;
+            }
+            $insertCategory->execute([$name, $description, $parentId, $order, $color]);
         }
 
-        // Insert default SLA policies
+        $categoryIds = [];
+        foreach ($categories as [$name]) {
+            $findCategory->execute([$name]);
+            $categoryIds[$name] = $findCategory->fetchColumn();
+        }
+
+        // Insert default SLA policies: [category name, priority, response hours, resolution hours]
         $slaPolicies = [
-            [1, 'low', 48, 168],    // General Inquiry - Low
-            [1, 'medium', 24, 72],  // General Inquiry - Medium
-            [1, 'high', 12, 48],    // General Inquiry - High
-            [1, 'urgent', 2, 8],    // General Inquiry - Urgent
-            [2, 'low', 24, 120],    // Technical Support - Low
-            [2, 'medium', 12, 72],  // Technical Support - Medium
-            [2, 'high', 4, 24],     // Technical Support - High
-            [2, 'urgent', 1, 4],    // Technical Support - Urgent
-            [3, 'low', 24, 72],     // Billing - Low
-            [3, 'medium', 12, 48],  // Billing - Medium
-            [3, 'high', 6, 24],     // Billing - High
-            [3, 'urgent', 2, 8]     // Billing - Urgent
+            ['General Inquiry', 'low', 48, 168],
+            ['General Inquiry', 'medium', 24, 72],
+            ['General Inquiry', 'high', 12, 48],
+            ['General Inquiry', 'urgent', 2, 8],
+            ['Technical Support', 'low', 24, 120],
+            ['Technical Support', 'medium', 12, 72],
+            ['Technical Support', 'high', 4, 24],
+            ['Technical Support', 'urgent', 1, 4],
+            ['Billing & Payments', 'low', 24, 72],
+            ['Billing & Payments', 'medium', 12, 48],
+            ['Billing & Payments', 'high', 6, 24],
+            ['Billing & Payments', 'urgent', 2, 8]
         ];
 
         $stmt = $this->pdo->prepare("
-            INSERT INTO support_sla_policies (category_id, priority, response_time_hours, resolution_time_hours)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO support_sla_policies (name, category_id, priority, response_time_hours, resolution_time_hours)
+            VALUES (?, ?, ?, ?, ?)
             ON CONFLICT DO NOTHING
         ");
 
-        foreach ($slaPolicies as $policy) {
-            $stmt->execute($policy);
+        foreach ($slaPolicies as [$categoryName, $priority, $responseHours, $resolutionHours]) {
+            $stmt->execute([
+                "$categoryName - $priority",
+                $categoryIds[$categoryName],
+                $priority,
+                $responseHours,
+                $resolutionHours,
+            ]);
         }
 
         // Insert default system tags

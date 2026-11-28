@@ -1,9 +1,14 @@
 <?php
 
-use Core\Migration;
+use TPT\Core\Database;
 
-class CreateTrafficIntegrationSchema extends Migration
+class CreateTrafficIntegrationSchema
 {
+    private function execute($sql)
+    {
+        return Database::getInstance()->execute($sql);
+    }
+
     public function up()
     {
         // Traffic data sources
