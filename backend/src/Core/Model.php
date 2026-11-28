@@ -14,6 +14,7 @@ abstract class Model
     protected $primaryKey = 'id';
     protected $fillable = [];
     protected $hidden = [];
+    protected $attributes = [];
     protected $casts = [];
     protected $timestamps = true;
     protected $encryptionEnabled = true;
@@ -89,6 +90,32 @@ abstract class Model
         }
 
         return null;
+    }
+
+    /**
+     * Start a query on this model's table, e.g. City::where('code', 'X')->first()
+     */
+    public static function where($column, $value)
+    {
+        $model = new static();
+        return (new \TPT\Core\QueryBuilder($model->db, $model->getTable(), static::class))->where($column, $value);
+    }
+
+    /**
+     * Rows of a related table that point at this record: $this->hasMany('city_fare_schemes', 'city_id')->get()
+     */
+    protected function hasMany($table, $foreignKey)
+    {
+        $owner = $this->{$this->getPrimaryKey()};
+        return (new \TPT\Core\QueryBuilder($this->db, $table))->where($foreignKey, $owner);
+    }
+
+    /**
+     * Build a model instance from a raw row (used by QueryBuilder)
+     */
+    public function newFromRow(array $row)
+    {
+        return $this->hydrate($row);
     }
 
     /**
@@ -214,7 +241,7 @@ abstract class Model
 
         foreach ($data as $key => $value) {
             if (!in_array($key, $this->hidden)) {
-                $instance->$key = $this->castAttribute($key, $value);
+                $instance->attributes[$key] = $this->castAttribute($key, $value);
             }
         }
 
@@ -257,12 +284,10 @@ abstract class Model
     public function toArray()
     {
         $data = [];
-        $reflection = new \ReflectionClass($this);
 
-        foreach ($reflection->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
-            $key = $property->getName();
+        foreach ($this->attributes as $key => $value) {
             if (!in_array($key, $this->hidden)) {
-                $data[$key] = $this->$key;
+                $data[$key] = $value;
             }
         }
 
@@ -282,7 +307,7 @@ abstract class Model
      */
     public function __get($key)
     {
-        return $this->$key ?? null;
+        return $this->attributes[$key] ?? null;
     }
 
     /**
@@ -290,7 +315,7 @@ abstract class Model
      */
     public function __set($key, $value)
     {
-        $this->$key = $value;
+        $this->attributes[$key] = $value;
     }
 
     /**
@@ -298,7 +323,7 @@ abstract class Model
      */
     public function __isset($key)
     {
-        return isset($this->$key);
+        return isset($this->attributes[$key]);
     }
 
     /**

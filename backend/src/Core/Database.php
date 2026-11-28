@@ -125,6 +125,20 @@ class Database
     }
 
     /**
+     * Run a statement that does not return rows (DDL, INSERT/UPDATE/DELETE).
+     * Unparameterised SQL goes through exec() so multi-statement migration files work.
+     */
+    public function execute($sql, $params = [])
+    {
+        $pdo = $this->getPdo();
+        if (empty($params)) {
+            return $pdo->exec($sql) !== false;
+        }
+        $stmt = $pdo->prepare($sql);
+        return $stmt->execute($params);
+    }
+
+    /**
      * Execute a query and return all results
      */
     public function fetchAll($sql, $params = [])

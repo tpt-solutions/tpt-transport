@@ -2,7 +2,7 @@
 
 namespace Models;
 
-use Core\Model;
+use TPT\Core\Model;
 
 class City extends Model
 {
@@ -36,7 +36,7 @@ class City extends Model
      */
     public function configurations()
     {
-        return $this->hasMany(CityConfiguration::class, 'city_id');
+        return $this->hasMany('city_configurations', 'city_id');
     }
 
     /**
@@ -44,7 +44,7 @@ class City extends Model
      */
     public function fareSchemes()
     {
-        return $this->hasMany(CityFareScheme::class, 'city_id');
+        return $this->hasMany('city_fare_schemes', 'city_id');
     }
 
     /**
@@ -52,7 +52,7 @@ class City extends Model
      */
     public function serviceAreas()
     {
-        return $this->hasMany(CityServiceArea::class, 'city_id');
+        return $this->hasMany('city_service_areas', 'city_id');
     }
 
     /**
@@ -60,7 +60,7 @@ class City extends Model
      */
     public function transportProviders()
     {
-        return $this->hasMany(CityTransportProvider::class, 'city_id');
+        return $this->hasMany('city_transport_providers', 'city_id');
     }
 
     /**
@@ -68,7 +68,7 @@ class City extends Model
      */
     public function routes()
     {
-        return $this->hasMany(CityRoute::class, 'city_id');
+        return $this->hasMany('city_routes', 'city_id');
     }
 
     /**
@@ -76,7 +76,7 @@ class City extends Model
      */
     public function userGroups()
     {
-        return $this->hasMany(CityUserGroup::class, 'city_id');
+        return $this->hasMany('city_user_groups', 'city_id');
     }
 
     /**
@@ -84,7 +84,7 @@ class City extends Model
      */
     public function onboardingTemplates()
     {
-        return $this->hasMany(CityOnboardingTemplate::class, 'city_id');
+        return $this->hasMany('city_onboarding_templates', 'city_id');
     }
 
     /**
@@ -92,12 +92,17 @@ class City extends Model
      */
     public function deploymentStatus()
     {
-        return $this->hasMany(CityDeploymentStatus::class, 'city_id');
+        return $this->hasMany('city_deployment_status', 'city_id');
     }
 
     /**
      * Find city by code
      */
+    public static function findById($id)
+    {
+        return (new static())->find($id);
+    }
+
     public static function findByCode($code)
     {
         return static::where('code', $code)->first();
@@ -218,7 +223,7 @@ class City extends Model
     /**
      * Get active providers count
      */
-    private function getActiveProvidersCount()
+    public function getActiveProvidersCount()
     {
         return $this->transportProviders()->where('is_active', true)->count();
     }
@@ -253,7 +258,7 @@ class City extends Model
         $data['timezone'] = $data['timezone'] ?? 'UTC';
         $data['currency'] = $data['currency'] ?? 'USD';
 
-        return static::create($data);
+        return (new static())->create($data);
     }
 
     /**
@@ -268,7 +273,7 @@ class City extends Model
             }
         }
 
-        return $this->update($data);
+        return $this->update($this->{$this->getPrimaryKey()}, $data);
     }
 
     /**
@@ -276,7 +281,7 @@ class City extends Model
      */
     public function deactivate()
     {
-        return $this->update(['is_active' => false]);
+        return $this->update($this->{$this->getPrimaryKey()}, ['is_active' => false]);
     }
 
     /**
@@ -284,6 +289,6 @@ class City extends Model
      */
     public function activate()
     {
-        return $this->update(['is_active' => true]);
+        return $this->update($this->{$this->getPrimaryKey()}, ['is_active' => true]);
     }
 }

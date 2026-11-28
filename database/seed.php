@@ -4,8 +4,22 @@
  * Populates database with test data
  */
 
-require_once __DIR__ . '/../backend/config/config.php';
-require_once __DIR__ . '/../backend/src/autoload.php';
+// Locate the backend: repo layout (database/ beside backend/) or the container layout (backend copied to /var/www/html)
+$backendRoot = null;
+foreach ([__DIR__ . '/../backend', '/var/www/html'] as $candidate) {
+    if (file_exists($candidate . '/config/config.php')) {
+        $backendRoot = $candidate;
+        break;
+    }
+}
+if ($backendRoot === null) {
+    fwrite(STDERR, "Cannot find backend/config/config.php
+");
+    exit(1);
+}
+
+require_once $backendRoot . '/config/config.php';
+require_once $backendRoot . '/src/autoload.php';
 
 use TPT\Core\Database;
 use TPT\Models\User;

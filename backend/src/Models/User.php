@@ -90,9 +90,9 @@ class User extends Model
     /**
      * Override findOneBy method to decrypt sensitive fields
      */
-    public function findOneBy($conditions)
+    public function findOneBy($conditions, $params = [])
     {
-        $result = parent::findOneBy($conditions);
+        $result = parent::findOneBy($conditions, $params);
 
         if ($result) {
             // Decrypt sensitive fields after retrieval

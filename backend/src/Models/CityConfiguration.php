@@ -2,7 +2,7 @@
 
 namespace Models;
 
-use Core\Model;
+use TPT\Core\Model;
 
 class CityConfiguration extends Model
 {
