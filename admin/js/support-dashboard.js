@@ -3426,9 +3426,25 @@
     }
 
     function playAlertSound() {
-        // Create and play alert sound for critical SLA breaches
+        // Short two-tone beep for critical SLA breaches (Web Audio; no embedded audio data)
         try {
-            const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAoUXrTp66hVFApGn+DyvmQdBzeP1fLMdy0FJHfH8N2QQAo
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ctx = new Ctx();
+            [0, 0.25].forEach(offset => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = 880;
+                gain.gain.value = 0.15;
+                osc.connect(gain).connect(ctx.destination);
+                osc.start(ctx.currentTime + offset);
+                osc.stop(ctx.currentTime + offset + 0.15);
+            });
+        } catch (error) {
+            console.warn('Alert sound unavailable:', error);
+        }
+    }
 
     // Automated Escalation Rules
     function setupAutomatedEscalation() {
@@ -4737,12 +4753,136 @@
         // Implementation would include drag-and-drop scheduling, shift management, etc.
     }
 
-    // Placeholder functions for features not yet implemented
-    function loadRecentActivity() { /* TODO */ }
-    function loadUnassignedQueue() { /* TODO */ }
-    function loadMyTickets() { /* TODO */ }
-    function loadKnowledgeBase() { /* TODO */ }
-    function confirmAssignment() { /* TODO */ }
+    // ---- Dashboard panels (previously stubs) ----
+    // Endpoint paths follow the paths this file already uses elsewhere.
+
+    function renderPanelMessage(el, message) {
+        el.innerHTML = `<p class="muted">${escapeHtml(message)}</p>`;
+    }
+
+    async function loadRecentActivity() {
+        const el = document.getElementById('recent-activity');
+        if (!el) return;
+        try {
+            const response = await apiCall('/support/tickets?sort_by=last_activity_at&sort_order=DESC&limit=10');
+            const tickets = response.data || [];
+            if (!tickets.length) return renderPanelMessage(el, 'No recent activity.');
+            el.innerHTML = tickets.map(t => `
+                <div class="activity-item">
+                    <strong>#${escapeHtml(String(t.id))}</strong> ${escapeHtml(t.subject || '')}
+                    <span class="muted">${escapeHtml(t.status || '')}</span>
+                </div>`).join('');
+        } catch (error) {
+            console.error('Failed to load recent activity:', error);
+            renderPanelMessage(el, 'Could not load recent activity.');
+        }
+    }
+
+    async function loadUnassignedQueue() {
+        const el = document.getElementById('unassigned-queue');
+        if (!el) return;
+        try {
+            const response = await apiCall('/support/queue/unassigned');
+            const tickets = response.data || [];
+            if (!tickets.length) return renderPanelMessage(el, 'No unassigned tickets.');
+            el.innerHTML = tickets.map(createDraggableTicketCard).join('');
+            el.querySelectorAll('.ticket-card').forEach(card => {
+                card.draggable = true;
+                card.addEventListener('dragstart', handleDragStart);
+            });
+        } catch (error) {
+            console.error('Failed to load unassigned queue:', error);
+            renderPanelMessage(el, 'Could not load the unassigned queue.');
+        }
+    }
+
+    async function loadMyTickets() {
+        const el = document.getElementById('my-tickets-list');
+        if (!el) return;
+        const myId = state.currentUser && state.currentUser.id;
+        if (!myId) return renderPanelMessage(el, 'Sign in to see your tickets.');
+        try {
+            const response = await apiCall(`/support/tickets?assigned_to=${encodeURIComponent(myId)}`);
+            const tickets = response.data || [];
+            const count = document.getElementById('my-tickets-count');
+            if (count) count.textContent = tickets.length;
+            if (!tickets.length) return renderPanelMessage(el, 'No tickets are assigned to you.');
+            el.innerHTML = tickets.map(createDraggableTicketCard).join('');
+        } catch (error) {
+            console.error('Failed to load my tickets:', error);
+            renderPanelMessage(el, 'Could not load your tickets.');
+        }
+    }
+
+    async function loadKnowledgeBase() {
+        const page = document.getElementById('knowledge-page');
+        if (!page) return;
+        let list = document.getElementById('knowledge-list');
+        if (!list) {
+            list = document.createElement('div');
+            list.id = 'knowledge-list';
+            page.appendChild(list);
+        }
+        try {
+            const response = await apiCall('/support/knowledge-base');
+            const articles = response.data || [];
+            if (!articles.length) return renderPanelMessage(list, 'No knowledge base articles yet.');
+            list.innerHTML = articles.map(a => `
+                <article class="kb-article">
+                    <h4>${escapeHtml(a.title || 'Untitled')}</h4>
+                    <p>${escapeHtml(a.summary || '')}</p>
+                </article>`).join('');
+        } catch (error) {
+            console.error('Failed to load knowledge base:', error);
+            renderPanelMessage(list, 'Could not load the knowledge base.');
+        }
+    }
+
+    // Assignment modal (support.html calls these)
+    let pendingAssignTicketId = null;
+
+    function openAssignModal(ticketId) {
+        pendingAssignTicketId = ticketId;
+        const modal = document.getElementById('assign-modal');
+        if (modal) modal.style.display = 'flex';
+    }
+
+    function closeAssignModal() {
+        pendingAssignTicketId = null;
+        const modal = document.getElementById('assign-modal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    async function confirmAssignment() {
+        const select = document.getElementById('assign-agent');
+        const noteEl = document.getElementById('assign-note');
+        const ticketId = pendingAssignTicketId;
+        const agentId = select ? select.value : '';
+
+        if (!ticketId) return showNotification('No ticket selected', 'warning');
+        if (!agentId) return showNotification('Choose an agent first', 'warning');
+
+        const agentName = select.options[select.selectedIndex].text;
+        const note = (noteEl && noteEl.value.trim()) || `Assigned to ${agentName}`;
+
+        try {
+            const response = await apiCall(`/support/tickets/${ticketId}/assign`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    agent_id: agentId,
+                    assigned_by: state.currentUser.id,
+                    note
+                })
+            });
+            if (!response.success) throw new Error(response.message || 'Assignment failed');
+            showNotification(`Ticket assigned to ${agentName}`, 'success');
+            updateTicketAssignment(ticketId, agentId, agentName);
+            closeAssignModal();
+        } catch (error) {
+            console.error('Assignment failed:', error);
+            showNotification('Assignment failed', 'error');
+        }
+    }
     function viewMemberPerformance(id) { console.log('View member performance:', id); }
     function manageMemberSchedule(id) { console.log('Manage member schedule:', id); }
     function editRole(id) { console.log('Edit role:', id); }

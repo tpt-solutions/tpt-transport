@@ -304,7 +304,7 @@ class SupportSatisfactionSurveyManager
      * @param string $dateTo End date
      * @return array Survey statistics
      */
-    public function getSurveyStatistics($surveyId = null, $dateFrom, $dateTo)
+    public function getSurveyStatistics($surveyId = null, $dateFrom = null, $dateTo = null)
     {
         try {
             $whereConditions = ["ssr.submitted_at BETWEEN ? AND ?"];
@@ -645,15 +645,19 @@ class SupportSatisfactionSurveyManager
 
     private function sendSurveyInvitation($ticket, $survey, $context)
     {
-        // This would integrate with your notification system
-        // For now, we'll just log it
-        $this->logger && $this->logger->info('Survey invitation sent', [
-            'ticket_id' => $ticket['id'],
-            'survey_id' => $survey['id'],
-            'user_email' => $ticket['user_email']
-        ]);
+        $link = rtrim(APP_URL, '/') . '/support/surveys/' . urlencode($survey['id']) . '?ticket=' . urlencode($ticket['id']);
+        $body = "Thanks for contacting TPT Transport support. We would value your feedback on how your ticket was handled.
 
-        // TODO: Implement actual email/SMS notification
+"
+              . "Take the short survey: $link
+";
+
+        $sent = (new \TPT\Core\Mailer())->send($ticket['user_email'], 'How did we do? Support satisfaction survey', $body);
+
+        $this->logger && $this->logger->info('Survey invitation ' . ($sent ? 'sent' : 'not delivered'), [
+            'ticket_id' => $ticket['id'],
+            'survey_id' => $survey['id']
+        ]);
     }
 
     private function validateSurveyResponse($surveyId, $responseData)
