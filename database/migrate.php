@@ -2,8 +2,7 @@
 /**
  * Apply all pending database migrations (database/migrations/*.php).
  *
- * Migrations are the source of truth for the schema. database/schema.sql is a
- * snapshot and is not used by CI or the test setup.
+ * Migrations are the only source of truth for the schema (database/schema.sql was removed).
  *
  * Usage: php database/migrate.php        (reads DB_* from the environment, see .env.example)
  * Exits non-zero if any migration fails.
