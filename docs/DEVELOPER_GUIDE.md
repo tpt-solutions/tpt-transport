@@ -24,7 +24,7 @@ This guide provides comprehensive documentation for developers who want to integ
 
 Before you begin development, ensure you have:
 
-- **PHP 8.3+** for backend development
+- **PHP 8.4+** for backend development
 - **Node.js 18+** for frontend development
 - **PostgreSQL 13+** for database
 - **Composer** for PHP dependency management
@@ -1214,7 +1214,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.4'
           extensions: pdo, pdo_pgsql
 
       - name: Install dependencies

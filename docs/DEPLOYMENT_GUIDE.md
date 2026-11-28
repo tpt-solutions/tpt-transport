@@ -33,7 +33,7 @@ This guide provides comprehensive instructions for deploying the TPT Transport p
 ### Software Dependencies
 
 #### Backend Requirements
-- **PHP**: 8.3+
+- **PHP**: 8.4+
 - **PostgreSQL**: 13+
 - **Redis**: 6+
 - **Composer**: 2+
@@ -48,8 +48,8 @@ This guide provides comprehensive instructions for deploying the TPT Transport p
 ```bash
 sudo apt update
 sudo apt install -y \
-    php8.3 php8.3-cli php8.3-fpm php8.3-pgsql php8.3-redis php8.3-curl \
-    php8.3-mbstring php8.3-xml php8.3-zip php8.3-gd php8.3-bcmath \
+    php8.4 php8.4-cli php8.4-fpm php8.4-pgsql php8.4-redis php8.4-curl \
+    php8.4-mbstring php8.4-xml php8.4-zip php8.4-gd php8.4-bcmath \
     postgresql postgresql-contrib redis-server \
     nginx certbot python3-certbot-nginx \
     git curl wget unzip supervisor
@@ -94,13 +94,13 @@ sudo apt install -y \
 2. **Configure PHP:**
    ```bash
    # Install PHP extensions
-   sudo apt install php8.3-pgsql php8.3-redis php8.3-curl
+   sudo apt install php8.4-pgsql php8.4-redis php8.4-curl
 
    # Configure PHP-FPM
-   sudo cp /etc/php/8.3/fpm/pool.d/www.conf /etc/php/8.3/fpm/pool.d/tpt.conf
-   sudo sed -i 's/\[www\]/[tpt]/g' /etc/php/8.3/fpm/pool.d/tpt.conf
-   sudo sed -i 's/user = www-data/user = tpt/g' /etc/php/8.3/fpm/pool.d/tpt.conf
-   sudo sed -i 's/group = www-data/group = tpt/g' /etc/php/8.3/fpm/pool.d/tpt.conf
+   sudo cp /etc/php/8.4/fpm/pool.d/www.conf /etc/php/8.4/fpm/pool.d/tpt.conf
+   sudo sed -i 's/\[www\]/[tpt]/g' /etc/php/8.4/fpm/pool.d/tpt.conf
+   sudo sed -i 's/user = www-data/user = tpt/g' /etc/php/8.4/fpm/pool.d/tpt.conf
+   sudo sed -i 's/group = www-data/group = tpt/g' /etc/php/8.4/fpm/pool.d/tpt.conf
    ```
 
 3. **Set up Redis:**
@@ -577,7 +577,7 @@ resource "aws_lb_listener" "tpt_transport" {
 ### Docker Swarm Deployment
 
 ```yaml
-# docker-compose.prod.yml
+# Example Swarm stack file (not included in this repository; adapt before use)
 version: '3.8'
 
 services:
@@ -780,9 +780,9 @@ $tripCounter->inc();
 ```php
 // Install New Relic PHP agent
 sudo apt install php-newrelic
-echo "newrelic.license=your_license_key" | sudo tee -a /etc/php/8.3/fpm/conf.d/newrelic.ini
-echo "newrelic.appname=TPT Transport API" | sudo tee -a /etc/php/8.3/fpm/conf.d/newrelic.ini
-sudo systemctl restart php8.3-fpm
+echo "newrelic.license=your_license_key" | sudo tee -a /etc/php/8.4/fpm/conf.d/newrelic.ini
+echo "newrelic.appname=TPT Transport API" | sudo tee -a /etc/php/8.4/fpm/conf.d/newrelic.ini
+sudo systemctl restart php8.4-fpm
 ```
 
 #### Blackfire.io Setup

@@ -1,6 +1,6 @@
 {
   "name": "TPT Transport",
-  "image": "mcr.microsoft.com/devcontainers/php:1-8.3-bookworm",
+  "image": "mcr.microsoft.com/devcontainers/php:1-8.4-bookworm",
   "features": {
     "ghcr.io/devcontainers/features/node:1": { "version": "18" },
     "ghcr.io/devcontainers/features/docker-in-docker:2": {},

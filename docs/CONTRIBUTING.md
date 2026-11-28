@@ -49,7 +49,7 @@ Instances of abusive, harassing, or otherwise unacceptable behavior may be repor
 Before you begin, ensure you have:
 
 - **Git** (2.25+)
-- **PHP** (8.3+)
+- **PHP** (8.4+)
 - **Composer** (2.0+)
 - **Node.js** (18+)
 - **PostgreSQL** (13+)

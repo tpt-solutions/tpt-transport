@@ -86,7 +86,7 @@ TPT Transport Platform
 
 ### Prerequisites
 - **Docker & Docker Compose** (recommended)
-- **PHP 8.1+** with extensions: pdo, pdo_pgsql, mbstring, gd, redis
+- **PHP 8.4+** with extensions: pdo, pdo_pgsql, mbstring, gd, redis
 - **PostgreSQL 13+** with PostGIS extension
 - **Redis 6+** for caching
 - **Node.js 18+** for frontend builds
@@ -209,18 +209,14 @@ npm run test:e2e
 ## 🚀 Deployment
 
 ### Production Deployment
+The repository has one compose file, `docker-compose.yml`, and it is configured for local development: the database password is `postgres`, `APP_ENV=development`, and the JWT secret is a placeholder. There is no production compose file in this repo. For production, supply your own stack file or override these values before deploying.
+
 ```bash
-# Build production images
-docker-compose -f docker-compose.prod.yml build
+# Build and start the stack (nginx on port 8000 -> php-fpm), then apply migrations
+make up
 
-# Deploy to production
-docker-compose -f docker-compose.prod.yml up -d
-
-# Run database migrations
-docker-compose -f docker-compose.prod.yml exec backend php setup.php
-
-# Setup monitoring
-docker-compose -f docker-compose.prod.yml exec backend php scripts/setup-monitoring.sh
+# Load demo data (development only)
+make seed
 ```
 
 ### Environment Setup Scripts
@@ -441,7 +437,7 @@ SOFTWARE.
 - **Open Source Community**: Libraries, frameworks, and tools
 
 ### Technologies Used
-- **Backend**: PHP 8.1+, PostgreSQL, Redis, Nginx
+- **Backend**: PHP 8.4+, PostgreSQL, Redis, Nginx
 - **Frontend**: JavaScript ES6+, React, Webpack
 - **Progressive Web Apps**: Service Workers, Web App Manifest, IndexedDB
 - **DevOps**: Docker, Kubernetes, CI/CD pipelines

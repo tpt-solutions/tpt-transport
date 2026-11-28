@@ -31,7 +31,7 @@ echo "================================="
 
 # Check services
 echo "📊 Service Status:"
-services=("nginx" "php8.3-fpm" "postgresql" "redis-server")
+services=("nginx" "php8.4-fpm" "postgresql" "redis-server")
 for service in "${services[@]}"; do
     if systemctl is-active --quiet "$service"; then
         echo "✅ $service: Running"
@@ -81,7 +81,7 @@ tail -10 /var/log/tpt-transport/backend.log
 Common log locations:
 - **Application logs**: `/var/log/tpt-transport/backend.log`
 - **Nginx logs**: `/var/log/nginx/error.log`
-- **PHP logs**: `/var/log/php8.3-fpm.log`
+- **PHP logs**: `/var/log/php8.4-fpm.log`
 - **PostgreSQL logs**: `/var/log/postgresql/postgresql-15-main.log`
 - **Redis logs**: `/var/log/redis/redis-server.log`
 
@@ -219,7 +219,7 @@ Common log locations:
 1. **Check PHP Version:**
    ```bash
    php --version
-   # Should be PHP 8.3+
+   # Should be PHP 8.4+
    ```
 
 2. **Increase Memory Limit:**
@@ -388,7 +388,7 @@ Common log locations:
    COPY package*.json ./
    RUN npm ci --only=production
 
-   FROM php:8.3-fpm-alpine
+   FROM php:8.4-fpm-alpine
    COPY --from=builder /app/node_modules ./node_modules
    ```
 
