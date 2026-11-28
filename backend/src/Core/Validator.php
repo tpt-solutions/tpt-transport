@@ -209,28 +209,44 @@ class Validator
         return in_array($value, $params, true);
     }
 
+    /**
+     * unique:table,column - passes when no row has this value in the column
+     */
     private function validateUnique($value, $params, $field)
     {
         if (count($params) < 2) return false;
 
-        $table = $params[0];
-        $column = $params[1];
-
-        // This would need database access - simplified for now
-        // In real implementation, inject database and check uniqueness
-        return true;
+        return !$this->recordExists($params[0], $params[1], $value);
     }
 
+    /**
+     * exists:table,column - passes when a row has this value in the column
+     */
     private function validateExists($value, $params, $field)
     {
         if (count($params) < 2) return false;
 
-        $table = $params[0];
-        $column = $params[1];
+        return $this->recordExists($params[0], $params[1], $value);
+    }
 
-        // This would need database access - simplified for now
-        // In real implementation, inject database and check existence
-        return true;
+    /**
+     * Check whether any row in $table has $value in $column.
+     * Table and column come from code-defined rules, but are still restricted
+     * to plain identifiers before being interpolated into SQL.
+     */
+    private function recordExists($table, $column, $value)
+    {
+        $identifier = '/^[a-z_][a-z0-9_]*$/i';
+        if (!preg_match($identifier, $table) || !preg_match($identifier, $column)) {
+            throw new \InvalidArgumentException('Invalid table or column in validation rule');
+        }
+
+        $count = Database::getInstance()->fetchValue(
+            "SELECT COUNT(*) FROM \"$table\" WHERE \"$column\" = ?",
+            [$value]
+        );
+
+        return (int) $count > 0;
     }
 }
 ?>

@@ -13,6 +13,7 @@ class Request
     private $body;
     private $query;
     private $files;
+    private $validationErrors = [];
 
     public function __construct($method, $uri)
     {
@@ -224,7 +225,33 @@ class Request
     public function validate($rules)
     {
         $validator = new Validator();
-        return $validator->validate($this->all(), $rules);
+        $valid = $validator->validate($this->all(), $rules);
+        $this->validationErrors = $valid ? [] : $validator->getErrors();
+        return $valid;
+    }
+
+    /**
+     * Validation errors from the last validate() call
+     */
+    public function errors()
+    {
+        return $this->validationErrors;
+    }
+
+    /**
+     * All cookies sent with the request
+     */
+    public function getCookieParams()
+    {
+        return $_COOKIE ?? [];
+    }
+
+    /**
+     * One cookie value, or $default when it is not set
+     */
+    public function getCookie($name, $default = null)
+    {
+        return $this->getCookieParams()[$name] ?? $default;
     }
 }
 ?>
