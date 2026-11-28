@@ -479,8 +479,12 @@ class MFAManager
      */
     private function sendEmailCode($email, $code)
     {
-        // Implementation would send actual email
-        $this->logger->info('Email code sent', ['email' => $email]);
+        $body = "Your TPT Transport verification code is: $code
+
+"
+              . "It expires shortly. If you did not request it, ignore this email.";
+        $sent = (new \TPT\Core\Mailer())->send($email, 'Your verification code', $body);
+        $this->logger->info($sent ? 'Email code sent' : 'Email code not delivered', ['email' => $email]);
     }
 
     /**

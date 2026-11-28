@@ -20,7 +20,7 @@ class JWTHandler
         $this->logger = new Logger();
 
         $this->config = [
-            'secret_key' => getenv('JWT_SECRET_KEY') ?: 'your-secret-key-change-in-production',
+            'secret_key' => JWT_SECRET, // single source of truth (config.php enforces a real value in production)
             'algorithm' => 'HS256',
             'access_token_ttl' => 3600, // 1 hour
             'refresh_token_ttl' => 604800, // 7 days

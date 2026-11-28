@@ -192,7 +192,7 @@ class InputValidationMiddleware
             if (!$queryValidation) {
                 return [
                     'valid' => false,
-                    'errors' => ['query' => $this->validator->errors()]
+                    'errors' => ['query' => $this->validator->getErrors()]
                 ];
             }
         }
@@ -204,7 +204,7 @@ class InputValidationMiddleware
             if (!$bodyValidation) {
                 return [
                     'valid' => false,
-                    'errors' => ['body' => $this->validator->errors()]
+                    'errors' => ['body' => $this->validator->getErrors()]
                 ];
             }
         }

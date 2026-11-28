@@ -552,19 +552,6 @@ class SecureQRCode
     }
 
     /**
-     * Mark QR code as used
-     */
-    private function markQRCodeUsed($token)
-    {
-        $hash = hash('sha256', $token);
-        $this->db->update(
-            'qr_codes',
-            ['is_used' => true, 'used_at' => date('c')],
-            ['token_hash' => $hash]
-        );
-    }
-
-    /**
      * Process trip check-in
      */
     private function processCheckin($trip, $qrData)
@@ -861,7 +848,7 @@ class SecureQRCode
     private function getEncryptionKey()
     {
         // In production, implement key rotation and secure key management
-        return defined('JWT_SECRET') ? JWT_SECRET : 'fallback-secret-key-change-in-production';
+        return JWT_SECRET;
     }
 
     /**

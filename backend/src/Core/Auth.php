@@ -76,6 +76,22 @@ class Auth
     }
 
     /**
+     * User id from the Bearer token on the current request, or null.
+     * The auth middleware already rejects missing tokens on protected routes; this is for
+     * controllers that need to know who is calling.
+     */
+    public function getCurrentUserId()
+    {
+        $header = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+        if (strpos($header, 'Bearer ') !== 0) {
+            return null;
+        }
+
+        $payload = $this->validateToken(substr($header, 7));
+        return ($payload && isset($payload['user_id'])) ? $payload['user_id'] : null;
+    }
+
+    /**
      * Get current authenticated user
      */
     public function getCurrentUser($token = null)

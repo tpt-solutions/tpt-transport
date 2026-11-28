@@ -344,8 +344,8 @@ class GroupSecurityManager
 
             $this->db->commit();
 
-            // TODO: Send invitation email
-            // $this->sendInvitationEmail($inviteeEmail, $invitationToken, $groupId);
+            // Email failure must not undo a committed invitation; it is logged and the token is still returned
+            $this->sendInvitationEmail($inviteeEmail, $invitationToken, $groupId);
 
             // Audit the invitation
             $this->auditLogger->log('group_invitation_sent', 'user_action', [
@@ -719,13 +719,50 @@ class GroupSecurityManager
 
         // Check for large transfer requirements
         if ($amount >= $this->config['balance_transfer_requirements']['large_transfer_threshold']) {
-            if ($this->config['balance_transfer_requirements']['require_2fa_for_large_transfers']) {
-                // TODO: Check if user has completed 2FA recently
-                $validation['warnings'][] = 'Large transfer requires additional verification';
+            if ($this->config['balance_transfer_requirements']['require_2fa_for_large_transfers']
+                && !$this->hasRecentTwoFactor($userId)) {
+                $validation['valid'] = false;
+                $validation['errors'][] = 'Large transfers require two-factor verification within the last 15 minutes';
             }
         }
 
         return $validation;
+    }
+
+    /**
+     * Email the invitee a link containing the invitation token.
+     */
+    private function sendInvitationEmail($email, $token, $groupId)
+    {
+        $link = rtrim(APP_URL, '/') . '/groups/invitations/accept?token=' . urlencode($token);
+        $body = "You have been invited to join a group on TPT Transport.
+
+"
+              . "Accept the invitation: $link
+
+"
+              . "If you were not expecting this invitation you can ignore this email.";
+
+        $sent = (new \TPT\Core\Mailer())->send($email, 'You are invited to a TPT Transport group', $body);
+        if (!$sent) {
+            error_log("[TPT] Group invitation email not delivered (group_id=$groupId)");
+        }
+        return $sent;
+    }
+
+    /**
+     * True when the user passed a 2FA check within the window.
+     * mfa_tokens.last_used_at is stamped on each successful MFA verification.
+     */
+    private function hasRecentTwoFactor($userId, $windowSeconds = 900)
+    {
+        $row = $this->db->fetchOne("
+            SELECT EXTRACT(EPOCH FROM (NOW() - MAX(last_used_at))) AS age_seconds
+            FROM mfa_tokens
+            WHERE user_id = ? AND is_active = true
+        ", [$userId]);
+
+        return $row !== null && $row['age_seconds'] !== null && (float) $row['age_seconds'] <= $windowSeconds;
     }
 
     /**

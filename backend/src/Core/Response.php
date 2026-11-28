@@ -11,6 +11,14 @@ class Response
 {
     private static $cacheInstance = null;
 
+    /** HTTP status of the most recent success()/error() call. Read by index.php. */
+    private static $httpStatus = 200;
+
+    public static function getHttpStatus()
+    {
+        return self::$httpStatus;
+    }
+
     /**
      * Get cache instance with error handling
      */
@@ -42,6 +50,8 @@ class Response
      */
     public static function success($data = null, $message = 'Success', $status = 200, $cacheOptions = null)
     {
+        self::$httpStatus = (int) $status;
+
         $response = [
             'status' => 'success',
             'message' => $message,
@@ -67,6 +77,8 @@ class Response
      */
     public static function error($message = 'An error occurred', $status = 400, $errors = null)
     {
+        self::$httpStatus = (int) $status;
+
         $response = [
             'status' => 'error',
             'message' => $message,
@@ -83,6 +95,16 @@ class Response
         }
 
         return $response;
+    }
+
+    /**
+     * Raw JSON body with an explicit HTTP status: Response::json($body, $status).
+     * Controllers use this form; $body is returned unchanged.
+     */
+    public static function json($data, $status = 200)
+    {
+        self::$httpStatus = (int) $status;
+        return $data;
     }
 
     /**
@@ -159,6 +181,9 @@ class Response
      */
     private static function shouldCompress()
     {
+        // Disabled: index.php enables zlib.output_compression, the single compression path.
+        // Manual gzip returned binary here, which index.php then json_encode'd (corrupt body).
+        return false;
         // Check if gzip compression is enabled
         if (!defined('ENABLE_GZIP_COMPRESSION') || !ENABLE_GZIP_COMPRESSION) {
             return false;

@@ -1352,16 +1352,4 @@ class Encryption
         ];
     }
 
-    /**
-     * Get encryption info for debugging
-     */
-    public function getInfo()
-    {
-        return [
-            'cipher' => $this->cipher,
-            'key_hash' => hash('sha256', $this->key),
-            'iv_length' => $this->ivLength,
-            'tag_length' => $this->tagLength
-        ];
-    }
 }

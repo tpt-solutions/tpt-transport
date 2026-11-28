@@ -52,8 +52,8 @@ class DeviceFingerprintingController
                 'platform' => 'required|string'
             ];
 
-            $errors = $this->validator->validate($deviceData, $validationRules);
-            if (!empty($errors)) {
+            if (!$this->validator->validate($deviceData, $validationRules)) {
+                $errors = $this->validator->getErrors();
                 return Response::json(['error' => 'Invalid device data', 'details' => $errors], 400);
             }
 
@@ -115,8 +115,8 @@ class DeviceFingerprintingController
                 'session_id' => 'optional|string'
             ];
 
-            $errors = $this->validator->validate($data, $validationRules);
-            if (!empty($errors)) {
+            if (!$this->validator->validate($data, $validationRules)) {
+                $errors = $this->validator->getErrors();
                 return Response::json(['error' => 'Invalid input data', 'details' => $errors], 400);
             }
 
@@ -225,8 +225,8 @@ class DeviceFingerprintingController
                 'device_fingerprint' => 'required|string|min:32|max:128'
             ];
 
-            $errors = $this->validator->validate($data, $validationRules);
-            if (!empty($errors)) {
+            if (!$this->validator->validate($data, $validationRules)) {
+                $errors = $this->validator->getErrors();
                 return Response::json(['error' => 'Invalid input data', 'details' => $errors], 400);
             }
 
@@ -270,8 +270,8 @@ class DeviceFingerprintingController
                 'reason' => 'required|string|min:10|max:500'
             ];
 
-            $errors = $this->validator->validate($data, $validationRules);
-            if (!empty($errors)) {
+            if (!$this->validator->validate($data, $validationRules)) {
+                $errors = $this->validator->getErrors();
                 return Response::json(['error' => 'Invalid input data', 'details' => $errors], 400);
             }
 
@@ -344,8 +344,8 @@ class DeviceFingerprintingController
                 'require_manual_review_threshold' => 'optional|numeric|min:0|max:1'
             ];
 
-            $errors = $this->validator->validate($settings, $validationRules);
-            if (!empty($errors)) {
+            if (!$this->validator->validate($settings, $validationRules)) {
+                $errors = $this->validator->getErrors();
                 return Response::json(['error' => 'Invalid settings', 'details' => $errors], 400);
             }
 
@@ -387,8 +387,8 @@ class DeviceFingerprintingController
                 'severity' => 'optional|string|in:low,medium,high,critical'
             ];
 
-            $errors = $this->validator->validate($data, $validationRules);
-            if (!empty($errors)) {
+            if (!$this->validator->validate($data, $validationRules)) {
+                $errors = $this->validator->getErrors();
                 return Response::json(['error' => 'Invalid input data', 'details' => $errors], 400);
             }
 

@@ -8,15 +8,17 @@ namespace TPT\Core;
 class Validator
 {
     private $errors = [];
+    private $customMessages = [];
     private $data = [];
 
     /**
      * Validate data against rules
      */
-    public function validate($data, $rules)
+    public function validate($data, $rules, $customMessages = [])
     {
         $this->errors = [];
         $this->data = $data;
+        $this->customMessages = $customMessages;
 
         foreach ($rules as $field => $ruleString) {
             $rules = explode('|', $ruleString);
@@ -35,6 +37,14 @@ class Validator
     public function getErrors()
     {
         return $this->errors;
+    }
+
+    /**
+     * Alias of getErrors(); used by callers and tests that expect errors()
+     */
+    public function errors()
+    {
+        return $this->getErrors();
     }
 
     /**
@@ -94,7 +104,9 @@ class Validator
             $this->errors[$field] = [];
         }
 
-        $message = $this->getErrorMessage($field, $rule, $parameters);
+        // 'field.rule' entries in $customMessages override the default text
+        $custom = $this->customMessages["{$field}.{$rule}"] ?? null;
+        $message = $custom ?? $this->getErrorMessage($field, $rule, $parameters);
         $this->errors[$field][] = $message;
     }
 
@@ -104,25 +116,25 @@ class Validator
     private function getErrorMessage($field, $rule, $parameters)
     {
         $messages = [
-            'required' => 'The :field field is required.',
-            'email' => 'The :field must be a valid email address.',
-            'min' => 'The :field must be at least :param characters.',
-            'max' => 'The :field may not be greater than :param characters.',
-            'numeric' => 'The :field must be a number.',
-            'integer' => 'The :field must be an integer.',
-            'boolean' => 'The :field must be true or false.',
-            'uuid' => 'The :field must be a valid UUID.',
-            'in' => 'The selected :field is invalid.',
-            'unique' => 'The :field has already been taken.',
-            'exists' => 'The selected :field is invalid.',
+            'required' => 'The :field field is required',
+            'email' => 'The :field field must be a valid email address',
+            'min' => 'The :field field must be at least :param characters',
+            'max' => 'The :field field must not exceed :param characters',
+            'numeric' => 'The :field field must be a number',
+            'integer' => 'The :field field must be an integer',
+            'boolean' => 'The :field field must be true or false',
+            'uuid' => 'The :field field must be a valid UUID',
+            'in' => 'The :field field must be one of: :param',
+            'unique' => 'The :field field has already been taken',
+            'exists' => 'The :field field does not exist',
         ];
 
-        $message = $messages[$rule] ?? 'The :field field is invalid.';
+        $message = $messages[$rule] ?? 'The :field field is invalid';
 
         // Replace placeholders
         $message = str_replace(':field', $field, $message);
         if (!empty($parameters)) {
-            $message = str_replace(':param', $parameters[0], $message);
+            $message = str_replace(':param', implode(', ', $parameters), $message);
         }
 
         return $message;
