@@ -11,7 +11,7 @@ COPY backend/composer.json backend/composer.lock* ./
 RUN composer install --no-dev --optimize-autoloader --classmap-authoritative
 
 # Stage 2: Node.js build (for frontend assets)
-FROM node:18-alpine as frontend
+FROM node:26-alpine as frontend
 
 WORKDIR /app
 
