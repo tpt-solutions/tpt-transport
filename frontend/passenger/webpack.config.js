@@ -11,30 +11,20 @@ module.exports = (env, argv) => {
     mode: isProduction ? 'production' : 'development',
     entry: {
       // Main app bundle
-      app: './frontend/passenger/js/app.js',
+      app: './js/app.js',
 
       // Feature-based code splitting
-      authentication: './frontend/passenger/js/auth.js',
-      tripManagement: './frontend/passenger/js/trip-management.js',
-      payment: './frontend/passenger/js/payment.js',
-      notifications: './frontend/passenger/js/notifications.js',
-      geolocation: './frontend/passenger/js/geolocation.js',
-      qrScanner: './frontend/passenger/js/qr-scanner.js',
-      performance: './frontend/passenger/js/performance.js',
-      deviceFingerprint: './frontend/passenger/js/device-fingerprint.js',
-
-      // Vendor libraries (for better caching)
-      vendor: [
-        // Add any large vendor libraries here
-      ],
+      notifications: './js/notifications.js',
+      performance: './js/performance.js',
+      deviceFingerprint: './js/device-fingerprint.js',
 
       // Watch app specific
-      watchApp: './frontend/passenger/js/watch-app.js',
-      wearOSApp: './frontend/passenger/js/wear-os-app.js'
+      watchApp: './watch-app.js',
+      wearOSApp: './wear-os-app.js'
     },
 
     output: {
-      path: path.resolve(__dirname, 'frontend/passenger/dist'),
+      path: path.resolve(__dirname, 'dist'),
       filename: isProduction ? '[name].[contenthash].js' : '[name].js',
       chunkFilename: isProduction ? '[name].[contenthash].chunk.js' : '[name].chunk.js',
       publicPath: '/js/',
@@ -174,10 +164,10 @@ module.exports = (env, argv) => {
 
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, 'frontend/passenger/js'),
-        '@components': path.resolve(__dirname, 'frontend/passenger/js/components'),
-        '@utils': path.resolve(__dirname, 'frontend/passenger/js/utils'),
-        '@services': path.resolve(__dirname, 'frontend/passenger/js/services')
+        '@': path.resolve(__dirname, 'js'),
+        '@components': path.resolve(__dirname, 'js/components'),
+        '@utils': path.resolve(__dirname, 'js/utils'),
+        '@services': path.resolve(__dirname, 'js/services')
       },
       extensions: ['.js', '.json']
     },
@@ -206,7 +196,7 @@ module.exports = (env, argv) => {
     devtool: isProduction ? 'source-map' : 'eval-cheap-module-source-map',
 
     devServer: {
-      contentBase: path.join(__dirname, 'frontend/passenger'),
+      contentBase: path.join(__dirname),
       compress: true,
       port: 3000,
       hot: true,

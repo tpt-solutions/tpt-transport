@@ -1,0 +1,16 @@
+{
+  "name": "TPT Transport",
+  "image": "mcr.microsoft.com/devcontainers/php:1-8.3-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "18" },
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/postgres-client:1": {}
+  },
+  "forwardPorts": [8000, 5432],
+  "postCreateCommand": "composer install --working-dir=backend && cd frontend/passenger && npm ci && cd ../.. && (test -f .env || cp .env.example .env)",
+  "customizations": {
+    "vscode": {
+      "extensions": ["bmewburn.vscode-intelephense-client", "dbaeumer.vscode-eslint", "editorconfig.editorconfig"]
+    }
+  }
+}

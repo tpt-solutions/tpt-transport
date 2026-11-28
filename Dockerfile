@@ -10,6 +10,7 @@ RUN apk add --no-cache \
     libxml2-dev \
     oniguruma-dev \
     curl \
+    fcgi \
     git \
     zip \
     unzip \
@@ -51,8 +52,9 @@ RUN chown -R www-data:www-data /var/www/html \
 EXPOSE 9000
 
 # Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD php -r "echo 'OK';" || exit 1
+# Real readiness probe: GET /api/health through php-fpm (FastCGI); require a success body
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD SCRIPT_FILENAME=/var/www/html/index.php SCRIPT_NAME=/index.php REQUEST_URI=/api/health REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q '"status":"success"' || exit 1
 
 # Start PHP-FPM
 CMD ["php-fpm"]
