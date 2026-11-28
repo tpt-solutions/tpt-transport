@@ -1,5 +1,5 @@
 # TPT Transport - common developer tasks.
-# Requires Docker (for up/seed) and PHP 8.3+ with Composer (for test).
+# Requires Docker (for up/seed) and PHP 8.4+ with Composer (for test).
 
 COMPOSE ?= docker compose
 PHPUNIT := backend/vendor/bin/phpunit --configuration phpunit.xml
@@ -21,10 +21,10 @@ down: ## Stop all services
 	$(COMPOSE) down
 
 migrate: ## Apply pending database migrations to the running database
-	$(COMPOSE) exec app php database/migrate.php
+	$(COMPOSE) exec app php /var/www/database/migrate.php
 
 seed: ## Load the demo seed data into the running database
-	$(COMPOSE) exec app php database/seed.php
+	$(COMPOSE) exec app php /var/www/database/seed.php
 
 test: ## Run the PHPUnit suites
 	$(PHPUNIT)

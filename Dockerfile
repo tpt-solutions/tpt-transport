@@ -1,5 +1,5 @@
 # Multi-stage build for optimized production image
-FROM php:8.3-fpm-alpine AS base
+FROM php:8.4-fpm-alpine AS base
 
 # Install system dependencies
 RUN apk add --no-cache \
@@ -25,6 +25,10 @@ RUN echo 'opcache.enable=1' >> /usr/local/etc/php/conf.d/opcache.ini \
     && echo 'opcache.validate_timestamps=0' >> /usr/local/etc/php/conf.d/opcache.ini \
     && echo 'opcache.jit=tracing' >> /usr/local/etc/php/conf.d/opcache.ini \
     && echo 'opcache.jit_buffer_size=100M' >> /usr/local/etc/php/conf.d/opcache.ini
+
+# Let php-fpm workers see container environment variables (ENCRYPTION_MASTER_KEY, DB_*).
+# php-fpm clears the environment by default, so getenv() would return false in requests.
+RUN printf '[www]\nclear_env = no\n' > /usr/local/etc/php-fpm.d/zz-env.conf
 
 # Get latest Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
@@ -54,7 +58,7 @@ EXPOSE 9000
 # Health check
 # Real readiness probe: GET /api/health through php-fpm (FastCGI); require a success body
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD SCRIPT_FILENAME=/var/www/html/index.php SCRIPT_NAME=/index.php REQUEST_URI=/api/health REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q '"status":"success"' || exit 1
+    CMD SCRIPT_FILENAME=/var/www/html/index.php SCRIPT_NAME=/index.php REQUEST_URI=/api/health REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q '"status":"ok"' || exit 1
 
 # Start PHP-FPM
 CMD ["php-fpm"]

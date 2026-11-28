@@ -1,12 +1,21 @@
-version: '3.8'
-
 services:
+  # Nginx serves HTTP on port 80 and forwards PHP requests to php-fpm in the app service
+  web:
+    image: nginx:alpine
+    ports:
+      - "8000:80"
+    volumes:
+      - ./backend:/var/www/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    networks:
+      - tpt-network
+
   app:
     build:
       context: .
       dockerfile: Dockerfile
-    ports:
-      - "8000:80"
     environment:
       - DB_HOST=db
       - DB_PORT=5432
@@ -15,6 +24,8 @@ services:
       - DB_PASS=postgres
       - APP_ENV=development
       - JWT_SECRET=your-docker-jwt-secret
+      # Development placeholder only; set a real value outside local development
+      - ENCRYPTION_MASTER_KEY=dev-only-encryption-key-change-me
     depends_on:
       - db
     volumes:
