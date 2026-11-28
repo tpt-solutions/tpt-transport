@@ -94,7 +94,7 @@ jobs:
         run: backend/vendor/bin/phpunit --configuration phpunit.xml --coverage-clover=coverage.xml --log-junit=test-results.xml
 
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v3
+        uses: codecov/codecov-action@v7
         with:
           file: ./coverage.xml
           flags: php-unit
@@ -201,7 +201,7 @@ jobs:
           npx eslint js/ --ext .js --format=github
 
       - name: Upload frontend coverage
-        uses: codecov/codecov-action@v3
+        uses: codecov/codecov-action@v7
         with:
           file: ./frontend/passenger/coverage/lcov.info
           flags: frontend
