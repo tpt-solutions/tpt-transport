@@ -231,6 +231,19 @@ docker-compose -f docker-compose.prod.yml exec backend php scripts/setup-monitor
 
 ## 🔧 API Usage
 
+### Routing convention
+
+Every request path is `/api/{controller}/{action}/{params...}`:
+
+- `{controller}` maps to `TPT\Api\Controllers\{Controller}Controller` (for example `city` → `CityController`).
+- `{action}` is the controller method to call. If omitted it defaults to `index`.
+- Any remaining segments are passed to the action as `$params`.
+- The HTTP method does not select the action; the action name does.
+
+Auth: `GET`/`HEAD`/`OPTIONS` are public. Any other method (`POST`, `PUT`, `PATCH`, `DELETE`) needs `Authorization: Bearer <token>`, unless the controller is public (`auth`, `health`, or the root index). Requests without a valid token get `401`. The rule lives in `resolveMiddleware()` in `backend/src/Api/Application.php`.
+
+Health check: `GET /api/health` returns `200` when the app and database respond, `503` otherwise.
+
 ### Authentication
 ```bash
 # Login
