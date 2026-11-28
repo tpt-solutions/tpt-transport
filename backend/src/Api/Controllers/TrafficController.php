@@ -1,9 +1,9 @@
 <?php
 
-namespace Api\Controllers;
+namespace TPT\Api\Controllers;
 
-use Core\Request;
-use Core\Response;
+use TPT\Core\Request;
+use TPT\Core\Response;
 use Models\TrafficDataSource;
 use Models\TrafficIncident;
 use Models\TrafficFlowData;
@@ -11,7 +11,7 @@ use Models\TrafficAwareRoute;
 use Models\CityTrafficConfig;
 use Models\TrafficPrediction;
 use Models\TrafficAnalytics;
-use Core\Validator;
+use TPT\Core\Validator;
 
 class TrafficController
 {
@@ -201,8 +201,8 @@ class TrafficController
                 'severity' => 'in:minor,moderate,major,critical'
             ];
 
-            $errors = $this->validator->validate($data, $validationRules);
-            if (!empty($errors)) {
+            if (!$this->validator->validate($data, $validationRules)) {
+                $errors = $this->validator->getErrors();
                 return Response::json([
                     'success' => false,
                     'error' => 'Validation failed',

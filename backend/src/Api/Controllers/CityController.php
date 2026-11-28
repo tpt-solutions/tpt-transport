@@ -1,9 +1,9 @@
 <?php
 
-namespace Api\Controllers;
+namespace TPT\Api\Controllers;
 
-use Core\Request;
-use Core\Response;
+use TPT\Core\Request;
+use TPT\Core\Response;
 use Models\City;
 use Models\CityConfiguration;
 use Models\CityFareScheme;
@@ -13,7 +13,7 @@ use Models\CityRoute;
 use Models\CityUserGroup;
 use Models\CityOnboardingTemplate;
 use Models\CityDeploymentStatus;
-use Core\Validator;
+use TPT\Core\Validator;
 
 class CityController
 {
@@ -57,7 +57,7 @@ class CityController
     public function show(Request $request, $id)
     {
         try {
-            $city = City::find($id);
+            $city = City::findById($id);
 
             if (!$city) {
                 return Response::json([
@@ -98,8 +98,8 @@ class CityController
                 'is_active' => 'boolean'
             ];
 
-            $errors = $this->validator->validate($data, $validationRules);
-            if (!empty($errors)) {
+            if (!$this->validator->validate($data, $validationRules)) {
+                $errors = $this->validator->getErrors();
                 return Response::json([
                     'success' => false,
                     'error' => 'Validation failed',
@@ -129,7 +129,7 @@ class CityController
     public function update(Request $request, $id)
     {
         try {
-            $city = City::find($id);
+            $city = City::findById($id);
 
             if (!$city) {
                 return Response::json([
@@ -151,8 +151,8 @@ class CityController
                 'is_active' => 'boolean'
             ];
 
-            $errors = $this->validator->validate($data, $validationRules);
-            if (!empty($errors)) {
+            if (!$this->validator->validate($data, $validationRules)) {
+                $errors = $this->validator->getErrors();
                 return Response::json([
                     'success' => false,
                     'error' => 'Validation failed',
@@ -182,7 +182,7 @@ class CityController
     public function destroy(Request $request, $id)
     {
         try {
-            $city = City::find($id);
+            $city = City::findById($id);
 
             if (!$city) {
                 return Response::json([
@@ -212,7 +212,7 @@ class CityController
     public function getConfigurations(Request $request, $id)
     {
         try {
-            $city = City::find($id);
+            $city = City::findById($id);
 
             if (!$city) {
                 return Response::json([
@@ -243,7 +243,7 @@ class CityController
     public function updateConfigurations(Request $request, $id)
     {
         try {
-            $city = City::find($id);
+            $city = City::findById($id);
 
             if (!$city) {
                 return Response::json([
@@ -280,7 +280,7 @@ class CityController
     public function getFareSchemes(Request $request, $id)
     {
         try {
-            $city = City::find($id);
+            $city = City::findById($id);
 
             if (!$city) {
                 return Response::json([
@@ -311,7 +311,7 @@ class CityController
     public function getStatistics(Request $request, $id)
     {
         try {
-            $city = City::find($id);
+            $city = City::findById($id);
 
             if (!$city) {
                 return Response::json([
@@ -341,7 +341,7 @@ class CityController
     public function checkPoint(Request $request, $id)
     {
         try {
-            $city = City::find($id);
+            $city = City::findById($id);
 
             if (!$city) {
                 return Response::json([

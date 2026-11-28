@@ -1,0 +1,11 @@
+{
+  "name": "Example City",
+  "code": "EXC",
+  "country": "United Kingdom",
+  "state_province": "England",
+  "timezone": "Europe/London",
+  "currency": "GBP",
+  "population": 250000,
+  "area_sq_km": 120.5,
+  "is_active": true
+}
