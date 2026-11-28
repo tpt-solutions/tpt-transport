@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/10.1/phpunit.xsd"
-         bootstrap="backend/vendor/autoload.php"
+         bootstrap="tests/bootstrap.php"
          cacheDirectory=".phpunit.cache"
          executionOrder="depends,defects"
          requireCoverageMetadata="true"
          beStrictAboutCoverageMetadata="true"
          beStrictAboutOutputDuringTests="true"
-         beStrictAboutTodoAnnotatedTests="true"
          failOnRisky="true"
          failOnWarning="true">
     <php>
@@ -49,7 +48,9 @@
         </testsuite>
     </testsuites>
 
-    <coverage>
+
+
+    <source>
         <include>
             <directory suffix=".php">backend/src</directory>
         </include>
@@ -57,22 +58,5 @@
             <directory>backend/src/config</directory>
             <file>backend/src/autoload.php</file>
         </exclude>
-        <report>
-            <html outputDirectory="tests/reports/coverage" />
-            <text outputDirectory="tests/reports/coverage" />
-            <clover outputFile="tests/reports/coverage/clover.xml" />
-        </report>
-    </coverage>
-
-    <logging>
-        <junit outputFile="tests/reports/junit.xml" />
-        <testdoxHtml outputFile="tests/reports/testdox.html" />
-        <testdoxText outputFile="tests/reports/testdox.txt" />
-    </logging>
-
-    <source>
-        <include>
-            <directory suffix=".php">backend/src</directory>
-        </include>
     </source>
 </phpunit>
