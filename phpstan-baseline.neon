@@ -1,0 +1,201 @@
+parameters:
+	ignoreErrors:
+		-
+			message: "#^Class TPT\\\\Core\\\\Auth constructor invoked with 0 parameters, 1 required\\.$#"
+			count: 1
+			path: backend/src/Api/Controllers/DeviceFingerprintingController.php
+
+		-
+			message: "#^Class TPT\\\\Core\\\\Validator does not have a constructor and must be instantiated without any parameters\\.$#"
+			count: 1
+			path: backend/src/Api/Controllers/ErrorController.php
+
+		-
+			message: "#^Call to an undefined static method Models\\\\TrafficAnalytics\\:\\:getByCity\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Api/Controllers/TrafficController.php
+
+		-
+			message: "#^Call to an undefined static method Models\\\\TrafficAwareRoute\\:\\:findOptimalRoutes\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Api/Controllers/TrafficController.php
+
+		-
+			message: "#^Call to an undefined static method Models\\\\TrafficAwareRoute\\:\\:getRouteStatus\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Api/Controllers/TrafficController.php
+
+		-
+			message: "#^Call to an undefined static method Models\\\\TrafficFlowData\\:\\:createOrUpdateFromApi\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Api/Controllers/TrafficController.php
+
+		-
+			message: "#^Call to an undefined static method Models\\\\TrafficFlowData\\:\\:getByCity\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Api/Controllers/TrafficController.php
+
+		-
+			message: "#^Call to an undefined static method Models\\\\TrafficFlowData\\:\\:getCongestionHotspots\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Api/Controllers/TrafficController.php
+
+		-
+			message: "#^Call to an undefined static method Models\\\\TrafficIncident\\:\\:createFromReport\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Api/Controllers/TrafficController.php
+
+		-
+			message: "#^Call to an undefined static method Models\\\\TrafficIncident\\:\\:createOrUpdateFromApi\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Api/Controllers/TrafficController.php
+
+		-
+			message: "#^Call to an undefined static method Models\\\\TrafficIncident\\:\\:getByCity\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Api/Controllers/TrafficController.php
+
+		-
+			message: "#^Call to an undefined static method Models\\\\TrafficPrediction\\:\\:getByCity\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Api/Controllers/TrafficController.php
+
+		-
+			message: "#^Static call to instance method TPT\\\\Core\\\\Model\\:\\:find\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Api/Controllers/TrafficController.php
+
+		-
+			message: "#^Cannot instantiate class TPT\\\\Core\\\\Database via private constructor TPT\\\\Core\\\\Database\\:\\:__construct\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Core/Cache/CacheWarmer.php
+
+		-
+			message: "#^Instantiated class TPT\\\\Core\\\\CryptoService not found\\.$#"
+			count: 1
+			path: backend/src/Core/DataAnonymization.php
+
+		-
+			message: "#^Access to an undefined property TPT\\\\Core\\\\Encryption\\:\\:\\$key\\.$#"
+			count: 2
+			path: backend/src/Core/Encryption.php
+
+		-
+			message: "#^Call to static method createDefault\\(\\) on an unknown class HTMLPurifier_Config\\.$#"
+			count: 1
+			path: backend/src/Core/InputSanitizer.php
+
+		-
+			message: "#^Class TPT\\\\Core\\\\Response does not have a constructor and must be instantiated without any parameters\\.$#"
+			count: 1
+			path: backend/src/Core/Middleware/CorsMiddleware.php
+
+		-
+			message: "#^Call to an undefined static method TPT\\\\Core\\\\Response\\:\\:badRequest\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Core/Middleware/PermissionMiddleware.php
+
+		-
+			message: "#^Unsafe usage of new static\\(\\)\\.$#"
+			count: 2
+			path: backend/src/Core/Model.php
+
+		-
+			message: "#^Cannot instantiate class TPT\\\\Core\\\\Database via private constructor TPT\\\\Core\\\\Database\\:\\:__construct\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Core/SDK.php
+
+		-
+			message: "#^Class TPT\\\\Core\\\\Auth constructor invoked with 0 parameters, 1 required\\.$#"
+			count: 1
+			path: backend/src/Core/SDK.php
+
+		-
+			message: "#^Call to an undefined static method Endroid\\\\QrCode\\\\QrCode\\:\\:create\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Core/SecureQRCode.php
+
+		-
+			message: "#^Instantiated class Endroid\\\\QrCode\\\\ErrorCorrectionLevel\\\\ErrorCorrectionLevelHigh not found\\.$#"
+			count: 1
+			path: backend/src/Core/SecureQRCode.php
+
+		-
+			message: "#^Instantiated class Endroid\\\\QrCode\\\\ErrorCorrectionLevel\\\\ErrorCorrectionLevelLow not found\\.$#"
+			count: 2
+			path: backend/src/Core/SecureQRCode.php
+
+		-
+			message: "#^Instantiated class Endroid\\\\QrCode\\\\ErrorCorrectionLevel\\\\ErrorCorrectionLevelMedium not found\\.$#"
+			count: 1
+			path: backend/src/Core/SecureQRCode.php
+
+		-
+			message: "#^Instantiated class Endroid\\\\QrCode\\\\ErrorCorrectionLevel\\\\ErrorCorrectionLevelQuartile not found\\.$#"
+			count: 1
+			path: backend/src/Core/SecureQRCode.php
+
+		-
+			message: "#^Instantiated class Endroid\\\\QrCode\\\\RoundBlockSizeMode\\\\RoundBlockSizeModeMargin not found\\.$#"
+			count: 1
+			path: backend/src/Core/SecureQRCode.php
+
+		-
+			message: "#^Instantiated class TPT\\\\Core\\\\PaymentManager not found\\.$#"
+			count: 1
+			path: backend/src/Core/SecureQRCode.php
+
+		-
+			message: "#^Instantiated class TPT\\\\Core\\\\SupportAdminController not found\\.$#"
+			count: 1
+			path: backend/src/Core/SupportAssignmentRules.php
+
+		-
+			message: "#^Access to undefined constant TPT\\\\Core\\\\SupportTicketCategorizationManager\\:\\:CATEGORY_TYPE_USER\\.$#"
+			count: 1
+			path: backend/src/Core/SupportTicketCategorizationManager.php
+
+		-
+			message: "#^Class TPT\\\\Core\\\\Auth constructor invoked with 0 parameters, 1 required\\.$#"
+			count: 1
+			path: backend/src/Core/WebSocketServer.php
+
+		-
+			message: "#^Unsafe usage of new static\\(\\)\\.$#"
+			count: 2
+			path: backend/src/Models/City.php
+
+		-
+			message: "#^Call to an undefined method Models\\\\CityConfiguration\\:\\:belongsTo\\(\\)\\.$#"
+			count: 2
+			path: backend/src/Models/CityConfiguration.php
+
+		-
+			message: "#^Static call to instance method TPT\\\\Core\\\\Model\\:\\:create\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Models/CityConfiguration.php
+
+		-
+			message: "#^Static call to instance method TPT\\\\Core\\\\Model\\:\\:create\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Models/SupportTicket.php
+
+		-
+			message: "#^Unsafe usage of new static\\(\\)\\.$#"
+			count: 7
+			path: backend/src/Models/SupportTicket.php
+
+		-
+			message: "#^Static call to instance method TPT\\\\Core\\\\Model\\:\\:create\\(\\)\\.$#"
+			count: 1
+			path: backend/src/Models/Trip.php
+
+		-
+			message: "#^Unsafe usage of new static\\(\\)\\.$#"
+			count: 3
+			path: backend/src/Models/Trip.php
+
+		-
+			message: "#^Unsafe usage of new static\\(\\)\\.$#"
+			count: 3
+			path: backend/src/Models/User.php

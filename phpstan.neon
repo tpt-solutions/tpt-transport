@@ -1,0 +1,9 @@
+# PHPStan configuration for CI (.github/workflows/ci.yml).
+#
+# phpstan-baseline.neon records existing errors so CI can gate on new problems.
+# Remove entries from the baseline as the underlying issues are fixed.
+parameters:
+    level: 0
+
+includes:
+    - phpstan-baseline.neon
