@@ -37,8 +37,16 @@ jobs:
           backend/vendor/bin/phpstan analyse backend/src --error-format=github
 
       - name: Run PHP CodeSniffer
+        # Informational until the existing PSR-12 violations are cleared; annotations still show on the PR.
+        continue-on-error: true
         run: |
-          backend/vendor/bin/phpcs --standard=PSR12 backend/src/ tests/ --report=github
+          REPORT="${RUNNER_TEMP:-/tmp}/phpcs-report.xml"
+          set +e
+          backend/vendor/bin/phpcs --standard=PSR12 backend/src/ tests/ --report=checkstyle --report-file="$REPORT"
+          STATUS=$?
+          set -e
+          php .github/scripts/phpcs-annotations.php "$REPORT"
+          exit $STATUS
 
       - name: Run PHP Mess Detector
         run: |

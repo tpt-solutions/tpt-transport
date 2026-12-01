@@ -119,8 +119,11 @@ class APISecurityTest extends TestCase
                 }
 
                 // Check that method is handled appropriately
-                $this->assertContains($response['status'], [200, 201, 204, 400, 401, 403, 404, 405, 422, 429, 500],
-                    "HTTP method $method on $endpoint should return appropriate status code");
+                $this->assertContains(
+                    $response['status'],
+                    [200, 201, 204, 400, 401, 403, 404, 405, 422, 429, 500],
+                    "HTTP method $method on $endpoint should return appropriate status code"
+                );
             }
         }
 
@@ -168,8 +171,11 @@ class APISecurityTest extends TestCase
             if ($response['status'] === 200) {
                 // If accepted, check that input was sanitized
                 $profileResponse = $this->testHelper->makeRequest('GET', '/auth/profile', [], $this->testToken);
-                $this->assertStringNotContainsString($input, json_encode($profileResponse['data']),
-                    "Malicious input should be sanitized: $input");
+                $this->assertStringNotContainsString(
+                    $input,
+                    json_encode($profileResponse['data']),
+                    "Malicious input should be sanitized: $input"
+                );
             }
         }
 
@@ -191,8 +197,11 @@ class APISecurityTest extends TestCase
 
             // Unknown versions should return appropriate error
             if (!in_array($version, ['v1', 'latest'])) {
-                $this->assertContains($response['status'], [400, 404, 501],
-                    "Unknown API version $version should return appropriate error");
+                $this->assertContains(
+                    $response['status'],
+                    [400, 404, 501],
+                    "Unknown API version $version should return appropriate error"
+                );
             }
         }
 
@@ -237,39 +246,32 @@ class APISecurityTest extends TestCase
      */
     public function testAPIRateLimitingByEndpoint()
     {
-        // Rate limits apply to credential routes and to writes (rate_limit_policies). No policy
-        // covers GET reads yet, so these expected limits cannot be met. Decide read limits in todo.md.
-        $this->markTestSkipped('No rate-limit policy covers GET reads yet (see todo.md)');
+        // The "api-reads" policy (migration 2025_09_23) allows 600 GETs per minute per IP.
+        // Reads are a single ceiling, not per-endpoint limits, so this checks that the ceiling
+        // trips. TestHelper resets rate-limit counters when it creates a test user.
+        $limit = 600;
+        $endpoint = '/city/index';
+        $rateLimited = false;
+        $requests = 0;
 
-        $endpoints = [
-            '/auth/profile' => 10,       // Lower limit for sensitive endpoints
-            '/trip/history' => 20,              // Medium limit for trip operations
-            '/support/tickets' => 5,     // Lower limit for support
-        ];
+        for ($i = 0; $i < $limit + 20; $i++) {
+            $response = $this->testHelper->makeRequest('GET', $endpoint, [], $this->testToken);
+            $requests++;
 
-        foreach ($endpoints as $endpoint => $expectedLimit) {
-            $requests = 0;
-            $rateLimited = false;
-
-            // Make requests until rate limited
-            for ($i = 0; $i < $expectedLimit * 2; $i++) {
-                $response = $this->testHelper->makeRequest('GET', $endpoint, [], $this->testToken);
-                $requests++;
-
-                if ($response['status'] === 429) {
-                    $rateLimited = true;
-                    break;
-                }
-
-                usleep(10000); // 10ms delay
+            if ($response['status'] === 429) {
+                $rateLimited = true;
+                break;
             }
-
-            $this->assertTrue($rateLimited, "Rate limiting should activate for $endpoint");
-            $this->assertGreaterThanOrEqual($expectedLimit, $requests,
-                "Should allow at least expected limit ($expectedLimit) requests to $endpoint");
         }
 
-        echo "\nAPI Rate Limiting Test: Endpoints properly rate limited\n";
+        $this->assertTrue($rateLimited, "Read rate limiting should activate for $endpoint");
+        $this->assertGreaterThanOrEqual(
+            $limit,
+            $requests,
+            "Should allow at least $limit GET requests before limiting"
+        );
+
+        echo "\nAPI Rate Limiting Test: GET reads are rate limited\n";
     }
 
     /**
@@ -292,15 +294,21 @@ class APISecurityTest extends TestCase
             $this->assertArrayHasKey($header, $response['headers'] ?? [], "Security header $header should be present");
 
             if ($expectedValue !== null) {
-                $this->assertEquals($expectedValue, $response['headers'][$header],
-                    "Security header $header should have correct value");
+                $this->assertEquals(
+                    $expectedValue,
+                    $response['headers'][$header],
+                    "Security header $header should have correct value"
+                );
             }
         }
 
         // Check response content type
         $this->assertArrayHasKey('Content-Type', $response['headers'] ?? [], "Content-Type header should be present");
-        $this->assertStringContainsString('application/json', $response['headers']['Content-Type'],
-            "API should return JSON content type");
+        $this->assertStringContainsString(
+            'application/json',
+            $response['headers']['Content-Type'],
+            "API should return JSON content type"
+        );
 
         echo "\nAPI Response Security Test: Responses properly secured\n";
     }
@@ -336,14 +344,20 @@ class APISecurityTest extends TestCase
             ];
 
             foreach ($sensitivePatterns as $pattern) {
-                $this->assertStringNotContainsString($pattern, $responseBody,
-                    "Error response should not contain sensitive pattern '$pattern' for $endpoint");
+                $this->assertStringNotContainsString(
+                    $pattern,
+                    $responseBody,
+                    "Error response should not contain sensitive pattern '$pattern' for $endpoint"
+                );
             }
 
             // Should have consistent error format
             if (isset($response['data'])) {
-                $this->assertArrayHasKey('message', $response['data'] ?? [],
-                    "Error response should have consistent format for $endpoint");
+                $this->assertArrayHasKey(
+                    'message',
+                    $response['data'] ?? [],
+                    "Error response should have consistent format for $endpoint"
+                );
             }
         }
 
@@ -394,13 +408,19 @@ class APISecurityTest extends TestCase
             $response = $this->testHelper->makeRequest('GET', '/auth/profile?' . $pollution, [], $this->testToken);
 
             // Should handle parameter pollution gracefully
-            $this->assertNotEquals(500, $response['status'],
-                "Parameter pollution should not cause server errors: $pollution");
+            $this->assertNotEquals(
+                500,
+                $response['status'],
+                "Parameter pollution should not cause server errors: $pollution"
+            );
 
             // Should not allow privilege escalation
             if ($response['status'] === 200) {
-                $this->assertArrayHasKey('user', $response['data'] ?? [],
-                    "Response should contain expected user data despite pollution: $pollution");
+                $this->assertArrayHasKey(
+                    'user',
+                    $response['data'] ?? [],
+                    "Response should contain expected user data despite pollution: $pollution"
+                );
             }
         }
 
@@ -439,14 +459,20 @@ class APISecurityTest extends TestCase
         }
 
         // All payments should succeed (no race condition)
-        $this->assertEquals($concurrentRequests, $successfulPayments,
-            'All concurrent payments should succeed without race conditions');
+        $this->assertEquals(
+            $concurrentRequests,
+            $successfulPayments,
+            'All concurrent payments should succeed without race conditions'
+        );
 
         // Check final balance
         $balanceResponse = $this->testHelper->makeRequest('GET', '/payment/getBalance', [], $user['token']);
         $this->assertEquals(200, $balanceResponse['status']);
-        $this->assertEquals($concurrentRequests * 1.00, (float) $balanceResponse['data']['balance']['available_amount'],
-            'Final balance should reflect all concurrent payments');
+        $this->assertEquals(
+            $concurrentRequests * 1.00,
+            (float) $balanceResponse['data']['balance']['available_amount'],
+            'Final balance should reflect all concurrent payments'
+        );
 
         echo "\nAPI Concurrency Test: Race conditions properly handled\n";
     }
@@ -480,8 +506,11 @@ class APISecurityTest extends TestCase
         ];
 
         foreach ($logPatterns as $pattern) {
-            $this->assertStringNotContainsString($pattern, $responseBody,
-                "Log information should not be exposed in API responses: $pattern");
+            $this->assertStringNotContainsString(
+                $pattern,
+                $responseBody,
+                "Log information should not be exposed in API responses: $pattern"
+            );
         }
 
         echo "\nAPI Monitoring and Logging Security Test: Logs properly secured\n";

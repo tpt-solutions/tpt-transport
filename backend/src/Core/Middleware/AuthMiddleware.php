@@ -1,4 +1,5 @@
 <?php
+
 namespace TPT\Core\Middleware;
 
 use TPT\Core\Request;
@@ -17,13 +18,11 @@ class AuthMiddleware
     private $db;
     private $logger;
     private $config;
-
     public function __construct()
     {
         $this->authManager = new AuthManager();
         $this->db = Database::getInstance();
         $this->logger = new Logger();
-
         $this->config = [
             'token_header' => 'Authorization',
             'token_prefix' => 'Bearer ',
@@ -40,18 +39,16 @@ class AuthMiddleware
     public function handle(Request $request, callable $next)
     {
         try {
-            // Get authentication token
+// Get authentication token
             $token = $this->extractToken($request);
-
             if (!$token) {
                 return Response::unauthorized('Authentication token required');
             }
 
             // Validate token
             $validation = $this->authManager->validateToken($token);
-
             if (!$validation['valid']) {
-                // Check if it's an expired access token that can be refreshed
+            // Check if it's an expired access token that can be refreshed
                 if ($validation['error'] === 'Token expired' && $this->canRefreshToken($request)) {
                     return $this->attemptTokenRefresh($request, $next);
                 }
@@ -61,8 +58,7 @@ class AuthMiddleware
 
             $user = $validation['user'];
             $payload = $validation['payload'];
-
-            // Check if user account is still active
+// Check if user account is still active
             if (!$user['is_active']) {
                 return Response::unauthorized('Account is deactivated');
             }
@@ -74,19 +70,15 @@ class AuthMiddleware
 
             // Update session activity
             $this->updateSessionActivity($user['id'], $request);
-
-            // Add user and token info to request
+// Add user and token info to request
             // Never attach the password hash to the request; controllers echo $request->user
             unset($user['password_hash']);
             $request->user = $user;
             $request->token_payload = $payload;
             $request->scopes = $payload['scopes'] ?? [];
-
-            // Log successful authentication
+// Log successful authentication
             $this->logAuthEvent('token_validated', $user['id'], $request);
-
             return $next($request);
-
         } catch (\Exception $e) {
             $this->logger->error('Authentication middleware error: ' . $e->getMessage());
             return Response::error('Authentication error', 500);
@@ -99,10 +91,8 @@ class AuthMiddleware
     public function authorize(Request $request, callable $next, $requiredRole = null)
     {
         // First check authentication
-        $result = $this->handle($request, function($req) { return null; });
-
-        if ($result instanceof Response && $result->getStatusCode() !== 200) {
-            return $result; // Authentication failed
+        if ($denied = $this->requireAuthenticated($request)) {
+            return $denied;
         }
 
         // Check role if required
@@ -124,10 +114,8 @@ class AuthMiddleware
     public function can(Request $request, callable $next, $requiredPermission)
     {
         // First check authentication
-        $result = $this->handle($request, function($req) { return null; });
-
-        if ($result instanceof Response && $result->getStatusCode() !== 200) {
-            return $result; // Authentication failed
+        if ($denied = $this->requireAuthenticated($request)) {
+            return $denied;
         }
 
         // Check permission
@@ -147,10 +135,8 @@ class AuthMiddleware
     public function scope(Request $request, callable $next, $requiredScope)
     {
         // First check authentication
-        $result = $this->handle($request, function($req) { return null; });
-
-        if ($result instanceof Response && $result->getStatusCode() !== 200) {
-            return $result; // Authentication failed
+        if ($denied = $this->requireAuthenticated($request)) {
+            return $denied;
         }
 
         // Check scope
@@ -164,6 +150,29 @@ class AuthMiddleware
         }
 
         return $next($request);
+    }
+
+    /**
+     * Authenticate for authorize()/can()/scope(). Returns an error response to send back,
+     * or null when the request has an authenticated user attached.
+     * Response helpers return arrays, so failures are detected by value, not by type.
+     */
+    private function requireAuthenticated(Request $request)
+    {
+        $result = $this->handle($request, function ($req) {
+            return null;
+        });
+        if ($result !== null) {
+            return $result;
+        // 401/500 from handle()
+        }
+
+        // A successful token refresh does not attach the user; treat that as unauthenticated here.
+        if (empty($request->user['id'])) {
+            return Response::unauthorized('Authentication token required');
+        }
+
+        return null;
     }
 
     /**
@@ -199,7 +208,6 @@ class AuthMiddleware
     {
         // Check for refresh token in cookie or header
         $refreshToken = $request->getCookie($this->config['refresh_token_cookie']);
-
         if (!$refreshToken) {
             $refreshHeader = $request->getHeader('X-Refresh-Token');
             if ($refreshHeader) {
@@ -217,7 +225,6 @@ class AuthMiddleware
     {
         $refreshToken = $request->getCookie($this->config['refresh_token_cookie']) ??
                        $request->getHeader('X-Refresh-Token');
-
         if (!$refreshToken) {
             return Response::unauthorized('Refresh token required');
         }
@@ -226,21 +233,19 @@ class AuthMiddleware
             'ip_address' => $this->getClientIP($request),
             'user_agent' => $request->getHeader('User-Agent')
         ];
-
         $refreshResult = $this->authManager->refreshToken($refreshToken, $context);
-
         if (!$refreshResult['success']) {
             return Response::unauthorized('Token refresh failed');
         }
 
         // Set new tokens in response
         $response = $next($request);
-
-        if ($response instanceof Response) {
-            // Add new tokens to response headers
-            $response->setHeader('X-New-Access-Token', $refreshResult['access_token']['token']);
+// Response helpers return arrays (index.php emits them), so the new tokens go out as headers here.
+        // Headers are still unsent at this point: $next only builds the body.
+        if (!headers_sent()) {
+            header('X-New-Access-Token: ' . $refreshResult['access_token']['token']);
             if (isset($refreshResult['refresh_token'])) {
-                $response->setHeader('X-New-Refresh-Token', $refreshResult['refresh_token']['token']);
+                header('X-New-Refresh-Token: ' . $refreshResult['refresh_token']['token']);
             }
         }
 
@@ -260,17 +265,19 @@ class AuthMiddleware
             ORDER BY created_at DESC
             LIMIT 1
         ", [$userId]);
-
         if (!$session) {
-            return true; // No session tracking, allow
+            return true;
+        // No session tracking, allow
         }
 
         if ($session['terminated_at']) {
-            return false; // Session was terminated
+            return false;
+// Session was terminated
         }
 
         if (strtotime($session['expires_at']) < time()) {
-            return false; // Session expired
+            return false;
+// Session expired
         }
 
         return true;
@@ -281,11 +288,7 @@ class AuthMiddleware
      */
     private function updateSessionActivity($userId, Request $request)
     {
-        $this->db->update(
-            'user_sessions',
-            ['last_activity' => 'NOW()'],
-            ['user_id' => $userId, 'is_active' => true]
-        );
+        $this->db->update('user_sessions', ['last_activity' => 'NOW()'], ['user_id' => $userId, 'is_active' => true]);
     }
 
     /**
@@ -299,7 +302,6 @@ class AuthMiddleware
             JOIN roles r ON ur.role_id = r.id
             WHERE ur.user_id = ? AND r.name = ?
         ", [$userId, $role]);
-
         return ($result['count'] ?? 0) > 0;
     }
 
@@ -323,7 +325,6 @@ class AuthMiddleware
             JOIN groups g ON gm.group_id = g.id
             WHERE gm.user_id = ? AND g.is_active = true AND p.name = ?
         ", [$userId, $permission, $userId, $permission]);
-
         return ($result['count'] ?? 0) > 0;
     }
 
@@ -364,23 +365,20 @@ class AuthMiddleware
     public function optional(Request $request, callable $next)
     {
         $token = $this->extractToken($request);
-
         if ($token) {
-            // Try to authenticate, but don't fail if it doesn't work
+        // Try to authenticate, but don't fail if it doesn't work
             try {
                 $validation = $this->authManager->validateToken($token);
-
                 if ($validation['valid']) {
                     $request->user = $validation['user'];
                     $request->token_payload = $validation['payload'];
                     $request->scopes = $validation['payload']['scopes'] ?? [];
                 }
             } catch (\Exception $e) {
-                // Ignore authentication errors for optional auth
+        // Ignore authentication errors for optional auth
             }
         }
 
         return $next($request);
     }
 }
-?>

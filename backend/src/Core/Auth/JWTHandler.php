@@ -1,4 +1,5 @@
 <?php
+
 namespace TPT\Core\Auth;
 
 use TPT\Core\Database;
@@ -13,12 +14,10 @@ class JWTHandler
     private $db;
     private $logger;
     private $config;
-
     public function __construct()
     {
         $this->db = Database::getInstance();
         $this->logger = new Logger();
-
         $this->config = [
             'secret_key' => JWT_SECRET, // single source of truth (config.php enforces a real value in production)
             'algorithm' => 'HS256',
@@ -36,7 +35,6 @@ class JWTHandler
     {
         $issuedAt = time();
         $expiresAt = $issuedAt + $this->config['access_token_ttl'];
-
         $payload = [
             'iss' => $this->config['issuer'],
             'aud' => $this->config['audience'],
@@ -48,20 +46,15 @@ class JWTHandler
             'type' => 'access',
             'scopes' => $scopes
         ];
-
-        // Add custom claims
+// Add custom claims
         $payload = array_merge($payload, $customClaims);
-
         $header = [
             'alg' => $this->config['algorithm'],
             'typ' => 'JWT'
         ];
-
         $token = $this->encodeToken($header, $payload);
-
-        // Log token generation
+// Log token generation
         $this->logTokenEvent('generated', 'access', $userId, $token);
-
         return [
             'token' => $token,
             'expires_at' => date('c', $expiresAt),
@@ -76,7 +69,6 @@ class JWTHandler
     {
         $issuedAt = time();
         $expiresAt = $issuedAt + $this->config['refresh_token_ttl'];
-
         $payload = [
             'iss' => $this->config['issuer'],
             'aud' => $this->config['audience'],
@@ -88,20 +80,15 @@ class JWTHandler
             'type' => 'refresh',
             'device_fingerprint' => $deviceFingerprint
         ];
-
         $header = [
             'alg' => $this->config['algorithm'],
             'typ' => 'JWT'
         ];
-
         $token = $this->encodeToken($header, $payload);
-
-        // Store refresh token in database
+// Store refresh token in database
         $this->storeRefreshToken($userId, $token, $deviceFingerprint, $context, $expiresAt);
-
-        // Log token generation
+// Log token generation
         $this->logTokenEvent('generated', 'refresh', $userId, $token);
-
         return [
             'token' => $token,
             'expires_at' => date('c', $expiresAt),
@@ -123,24 +110,19 @@ class JWTHandler
             $header = json_decode($this->base64UrlDecode($parts[0]), true);
             $payload = json_decode($this->base64UrlDecode($parts[1]), true);
             $signature = $parts[2];
-
-            // Verify algorithm
+// Verify algorithm
             if (!isset($header['alg']) || $header['alg'] !== $this->config['algorithm']) {
                 return ['valid' => false, 'error' => 'Invalid algorithm'];
             }
 
             // Verify signature
-            $expectedSignature = $this->base64UrlEncode(
-                hash_hmac('sha256', $parts[0] . '.' . $parts[1], $this->config['secret_key'], true)
-            );
-
+            $expectedSignature = $this->base64UrlEncode(hash_hmac('sha256', $parts[0] . '.' . $parts[1], $this->config['secret_key'], true));
             if (!hash_equals($signature, $expectedSignature)) {
                 return ['valid' => false, 'error' => 'Invalid signature'];
             }
 
             // Verify claims
             $now = time();
-
             if (isset($payload['exp']) && $payload['exp'] < $now) {
                 return ['valid' => false, 'error' => 'Token expired'];
             }
@@ -174,7 +156,6 @@ class JWTHandler
                 'payload' => $payload,
                 'header' => $header
             ];
-
         } catch (\Exception $e) {
             $this->logger->error('Token validation error: ' . $e->getMessage());
             return ['valid' => false, 'error' => 'Token validation failed'];
@@ -187,30 +168,21 @@ class JWTHandler
     public function refreshAccessToken($refreshToken, $context = [])
     {
         $validation = $this->validateToken($refreshToken, 'refresh');
-
         if (!$validation['valid']) {
             return ['success' => false, 'error' => $validation['error']];
         }
 
         $payload = $validation['payload'];
         $userId = $payload['sub'];
-
-        // Update refresh token usage
+// Update refresh token usage
         $this->updateRefreshTokenUsage($refreshToken, $context);
-
-        // Generate new access token
+// Generate new access token
         $accessToken = $this->generateAccessToken($userId, $payload['scopes'] ?? []);
-
-        // Optionally generate new refresh token
+// Optionally generate new refresh token
         $newRefreshToken = null;
         if ($this->shouldRotateRefreshToken($refreshToken)) {
-            $newRefreshToken = $this->generateRefreshToken(
-                $userId,
-                $payload['device_fingerprint'] ?? null,
-                $context
-            );
-
-            // Revoke old refresh token
+            $newRefreshToken = $this->generateRefreshToken($userId, $payload['device_fingerprint'] ?? null, $context);
+        // Revoke old refresh token
             $this->revokeRefreshToken($refreshToken, 'rotated');
         }
 
@@ -233,7 +205,6 @@ class JWTHandler
         // For access tokens, we can't revoke them directly since they're stateless
         // But we can log the revocation for monitoring
         $this->logTokenEvent('revoked', $type, null, $token, $reason);
-
         return true;
     }
 
@@ -243,16 +214,10 @@ class JWTHandler
     public function revokeAllUserTokens($userId, $reason = 'security')
     {
         try {
-            // Revoke all refresh tokens
-            $this->db->update(
-                'refresh_tokens',
-                ['is_valid' => false, 'revoked_at' => 'NOW()', 'revoked_reason' => $reason],
-                ['user_id' => $userId, 'is_valid' => true]
-            );
-
-            // Log the event
+// Revoke all refresh tokens
+            $this->db->update('refresh_tokens', ['is_valid' => false, 'revoked_at' => 'NOW()', 'revoked_reason' => $reason], ['user_id' => $userId, 'is_valid' => true]);
+// Log the event
             $this->logTokenEvent('revoked_all', 'all', $userId, null, $reason);
-
             return true;
         } catch (\Exception $e) {
             $this->logger->error('Failed to revoke user tokens: ' . $e->getMessage());
@@ -283,7 +248,6 @@ class JWTHandler
     public function isTokenExpired($token)
     {
         $payload = $this->getTokenPayload($token);
-
         if (!$payload || !isset($payload['exp'])) {
             return true;
         }
@@ -306,10 +270,8 @@ class JWTHandler
     {
         $headerEncoded = $this->base64UrlEncode(json_encode($header));
         $payloadEncoded = $this->base64UrlEncode(json_encode($payload));
-
         $signature = hash_hmac('sha256', $headerEncoded . '.' . $payloadEncoded, $this->config['secret_key'], true);
         $signatureEncoded = $this->base64UrlEncode($signature);
-
         return $headerEncoded . '.' . $payloadEncoded . '.' . $signatureEncoded;
     }
 
@@ -340,7 +302,6 @@ class JWTHandler
     private function storeRefreshToken($userId, $token, $deviceFingerprint, $context, $expiresAt)
     {
         $tokenHash = hash('sha256', $token);
-
         $data = [
             'user_id' => $userId,
             'token_hash' => $tokenHash,
@@ -349,7 +310,6 @@ class JWTHandler
             'user_agent' => $context['user_agent'] ?? null,
             'expires_at' => date('c', $expiresAt)
         ];
-
         try {
             $this->db->insert('refresh_tokens', $data);
         } catch (\Exception $e) {
@@ -363,13 +323,8 @@ class JWTHandler
     private function isRefreshTokenValid($token)
     {
         $tokenHash = hash('sha256', $token);
-
         try {
-            $result = $this->db->fetchOne(
-                "SELECT is_valid, expires_at FROM refresh_tokens WHERE token_hash = ?",
-                [$tokenHash]
-            );
-
+            $result = $this->db->fetchOne("SELECT is_valid, expires_at FROM refresh_tokens WHERE token_hash = ?", [$tokenHash]);
             if (!$result) {
                 return false;
             }
@@ -386,17 +341,12 @@ class JWTHandler
     private function updateRefreshTokenUsage($token, $context)
     {
         $tokenHash = hash('sha256', $token);
-
         try {
-            $this->db->update(
-                'refresh_tokens',
-                [
+            $this->db->update('refresh_tokens', [
                     'last_used_at' => 'NOW()',
                     'ip_address' => $context['ip_address'] ?? null,
                     'user_agent' => $context['user_agent'] ?? null
-                ],
-                ['token_hash' => $tokenHash]
-            );
+                ], ['token_hash' => $tokenHash]);
         } catch (\Exception $e) {
             $this->logger->error('Failed to update refresh token usage: ' . $e->getMessage());
         }
@@ -408,18 +358,12 @@ class JWTHandler
     private function revokeRefreshToken($token, $reason)
     {
         $tokenHash = hash('sha256', $token);
-
         try {
-            $this->db->update(
-                'refresh_tokens',
-                [
+            $this->db->update('refresh_tokens', [
                     'is_valid' => false,
                     'revoked_at' => 'NOW()',
                     'revoked_reason' => $reason
-                ],
-                ['token_hash' => $tokenHash]
-            );
-
+                ], ['token_hash' => $tokenHash]);
             return true;
         } catch (\Exception $e) {
             $this->logger->error('Failed to revoke refresh token: ' . $e->getMessage());
@@ -428,23 +372,16 @@ class JWTHandler
     }
 
     /**
-     * Check if refresh token should be rotated
+     * Whether a refresh token is rotated on use.
+     *
+     * Every use rotates: the presented token is revoked (reason 'rotated') and a new one is issued.
+     * The previous policy rotated only after half the lifetime, so a stolen token stayed reusable
+     * for hours. Replaying a revoked token fails with 'Token revoked'. Clients must store the
+     * refresh_token returned by each refresh.
      */
     private function shouldRotateRefreshToken($token)
     {
-        // Rotate refresh tokens that are more than halfway through their lifetime
-        $payload = $this->getTokenPayload($token);
-
-        if (!$payload || !isset($payload['iat']) || !isset($payload['exp'])) {
-            return false;
-        }
-
-        $issuedAt = $payload['iat'];
-        $expiresAt = $payload['exp'];
-        $totalLifetime = $expiresAt - $issuedAt;
-        $elapsed = time() - $issuedAt;
-
-        return $elapsed > ($totalLifetime / 2);
+        return true;
     }
 
     /**
