@@ -4,12 +4,14 @@
  * Main entry point for the REST API
  */
 
-// Only show errors to the client in development. Everything else is logged.
-$appEnv = getenv('APP_ENV') ?: 'development';
-$showErrors = ($appEnv === 'development' || $appEnv === 'testing') ? '1' : '0';
-ini_set('display_errors', $showErrors);
-ini_set('display_startup_errors', $showErrors);
+// Errors are never shown to the client (in any environment); they are logged.
+// Errors never go into the response body: printed HTML ahead of a JSON body makes the API
+// response unparseable, and a warning printed before headers turns error statuses into 200.
+// They go to the error log instead (stderr, so `docker logs` shows them in development).
+ini_set('display_errors', '0');
+ini_set('display_startup_errors', '0');
 ini_set('log_errors', '1');
+ini_set('error_log', 'php://stderr');
 error_reporting(E_ALL);
 
 // Enable output compression
@@ -25,6 +27,10 @@ require_once __DIR__ . '/src/autoload.php';
 
 // Set headers for CORS and JSON
 header('Content-Type: application/json');
+// Browsers apply HSTS only over HTTPS, so this is harmless on plain HTTP in development
+header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+// JSON API: nothing should be rendered or loaded from a response
+header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 // CORS: only origins listed in ALLOWED_ORIGINS (comma-separated) get an Allow-Origin header.
 // A literal "*" in ALLOWED_ORIGINS is honoured only when set explicitly.
 $allowedOrigins = array_filter(array_map('trim', explode(',', ALLOWED_ORIGINS)));

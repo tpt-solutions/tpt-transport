@@ -18,6 +18,17 @@ class Application
      */
     private const PUBLIC_CONTROLLERS = ['index', 'health', 'auth'];
 
+    // GET is public for most controllers (README), but these expose account, staff or
+    // per-user data on read, so every method needs a valid token. Revisit with todo.md's GET decision.
+    private const PROTECTED_READ_CONTROLLERS = [
+        'admin', 'supportadmin', 'rbac',   // staff
+        'trip', 'payment', 'group',        // a user's own trips, balances and groups
+        'gdpr', 'privacy', 'devicefingerprinting',
+    ];
+
+    // Actions on the auth controller that need the signed-in user (AuthMiddleware sets $request->user)
+    private const AUTH_ACTIONS_REQUIRING_USER = ['profile', 'updateprofile', 'changepassword', 'logout'];
+
     private $db;
     private $auth;
 
@@ -109,9 +120,23 @@ class Application
             return Response::error('Action not found', 404);
         }
 
+        // Two signature styles exist: action($request, $params) receives the whole array,
+        // while action($request, $id, ...) takes each URL segment as its own argument.
+        $reflection = new \ReflectionMethod($controller, $action);
+        $second = $reflection->getParameters()[1] ?? null;
+        $takesArray = $second === null
+            || $second->getName() === 'params'
+            || ($second->getType() instanceof \ReflectionNamedType && $second->getType()->getName() === 'array');
+
+        if (!$takesArray && count($params) < $reflection->getNumberOfRequiredParameters() - 1) {
+            return Response::error('Missing route parameter', 400);
+        }
+
         // Call the action
         try {
-            return $controller->$action($request, $params);
+            return $takesArray
+                ? $controller->$action($request, $params)
+                : $controller->$action($request, ...array_values($params));
         } catch (\Exception $e) {
             // Log the detail server-side; never send exception messages to clients
             error_log('[TPT] Unhandled exception in ' . $controllerClass . '::' . $action . ': ' . $e->getMessage());
@@ -147,7 +172,7 @@ class Application
             'controller' => $controller,
             'action' => $action,
             'params' => $params,
-            'middleware' => $this->resolveMiddleware($method, $controller)
+            'middleware' => $this->resolveMiddleware($method, $controller, $action)
         ];
     }
 
@@ -155,14 +180,20 @@ class Application
      * Decide which middleware a route needs.
      * Write methods on non-public controllers require a valid token ('auth').
      */
-    private function resolveMiddleware($method, $controller)
+    private function resolveMiddleware($method, $controller, $action = 'index')
     {
+        // Public controllers are open, except actions that act on the signed-in user
         if (in_array(strtolower($controller), self::PUBLIC_CONTROLLERS, true)) {
+            if (strtolower($controller) === 'auth'
+                && in_array(strtolower($action), self::AUTH_ACTIONS_REQUIRING_USER, true)) {
+                return ['auth'];
+            }
             return [];
         }
 
         $safeMethods = ['GET', 'HEAD', 'OPTIONS'];
-        if (in_array(strtoupper($method), $safeMethods, true)) {
+        if (in_array(strtoupper($method), $safeMethods, true)
+            && !in_array(strtolower($controller), self::PROTECTED_READ_CONTROLLERS, true)) {
             return [];
         }
 

@@ -27,7 +27,7 @@ class User extends Model
         'is_active' => 'boolean',
         'email_verified' => 'boolean',
         'phone_verified' => 'boolean',
-        'date_of_birth' => 'datetime',
+        // date_of_birth is encrypted (TEXT column), so it is not cast here; see castAttribute()
         'last_login_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime'
@@ -48,6 +48,46 @@ class User extends Model
     {
         parent::__construct($db);
         $this->encryption = new Encryption();
+    }
+
+    /**
+     * Encrypted fields arrive from the database as ciphertext. Casting them
+     * (e.g. 'datetime') would try to parse the ciphertext, so they are left
+     * untouched during hydration and decrypted afterwards.
+     */
+    protected function castAttribute($key, $value)
+    {
+        if (in_array($key, $this->encryptedFields, true)) {
+            return $value;
+        }
+
+        return parent::castAttribute($key, $value);
+    }
+
+    /**
+     * Decrypt the encrypted attributes of a hydrated User (or a plain row array).
+     * Model::find/findOneBy/findBy return User instances, not arrays, so the
+     * decryption has to operate on the instance's attributes.
+     */
+    private function decryptRecord($record)
+    {
+        if ($record instanceof Model) {
+            foreach ($this->encryptedFields as $field) {
+                if (isset($record->$field) && $record->$field !== null && $record->$field !== '') {
+                    $record->$field = $this->encryption->decryptFields(
+                        [$field => $record->$field],
+                        [$field]
+                    )[$field];
+                }
+            }
+            return $record;
+        }
+
+        if (is_array($record)) {
+            return $this->encryption->decryptFields($record, $this->encryptedFields);
+        }
+
+        return $record;
     }
 
     /**
@@ -79,12 +119,7 @@ class User extends Model
     {
         $result = parent::find($id);
 
-        if ($result) {
-            // Decrypt sensitive fields after retrieval
-            $result = $this->encryption->decryptFields($result, $this->encryptedFields);
-        }
-
-        return $result;
+        return $result ? $this->decryptRecord($result) : $result;
     }
 
     /**
@@ -94,24 +129,18 @@ class User extends Model
     {
         $result = parent::findOneBy($conditions, $params);
 
-        if ($result) {
-            // Decrypt sensitive fields after retrieval
-            $result = $this->encryption->decryptFields($result, $this->encryptedFields);
-        }
-
-        return $result;
+        return $result ? $this->decryptRecord($result) : $result;
     }
 
     /**
      * Override findBy method to decrypt sensitive fields
      */
-    public function findBy($conditions, $limit = null, $offset = null)
+    public function findBy($conditions, $params = [])
     {
-        $results = parent::findBy($conditions, $limit, $offset);
+        $results = parent::findBy($conditions, $params);
 
-        // Decrypt sensitive fields for each result
-        foreach ($results as &$result) {
-            $result = $this->encryption->decryptFields($result, $this->encryptedFields);
+        foreach ($results as $i => $result) {
+            $results[$i] = $this->decryptRecord($result);
         }
 
         return $results;
@@ -122,10 +151,8 @@ class User extends Model
      */
     public function toArray()
     {
-        $data = parent::toArray();
-
-        // Decrypt sensitive fields before returning
-        return $this->encryption->decryptFields($data, $this->encryptedFields);
+        // Attributes are already decrypted by find/findOneBy/findBy
+        return parent::toArray();
     }
 
     /**
@@ -145,8 +172,11 @@ class User extends Model
             return null;
         }
 
+        $dob = $this->date_of_birth instanceof \DateTimeInterface
+            ? $this->date_of_birth
+            : new \DateTime((string) $this->date_of_birth);
         $now = new \DateTime();
-        $diff = $now->diff($this->date_of_birth);
+        $diff = $now->diff($dob);
         return $diff->y;
     }
 
@@ -190,12 +220,14 @@ class User extends Model
     /**
      * Get user's balance
      */
-    public function getBalance($currency = 'USD')
+    public function getBalance($userId = null, $currency = 'USD')
     {
+        // Callers pass the user id; a fresh model has no $this->id
+        $userId = $userId ?: $this->id;
         $balance = $this->db->fetchOne("
             SELECT * FROM balances
             WHERE user_id = ? AND currency = ?
-        ", [$this->id, $currency]);
+        ", [$userId, $currency]);
 
         return $balance ?: ['amount' => 0, 'available_amount' => 0];
     }
@@ -216,26 +248,26 @@ class User extends Model
     /**
      * Get user's roles
      */
-    public function getRoles()
+    public function getRoles($userId = null)
     {
         return $this->db->fetchAll("
             SELECT r.* FROM roles r
             JOIN user_roles ur ON r.id = ur.role_id
             WHERE ur.user_id = ?
-        ", [$this->id]);
+        ", [$userId ?: $this->id]);
     }
 
     /**
      * Get user's permissions
      */
-    public function getPermissions()
+    public function getPermissions($userId = null)
     {
         return $this->db->fetchAll("
             SELECT DISTINCT p.* FROM permissions p
             JOIN role_permissions rp ON p.id = rp.permission_id
             JOIN user_roles ur ON rp.role_id = ur.role_id
             WHERE ur.user_id = ?
-        ", [$this->id]);
+        ", [$userId ?: $this->id]);
     }
 
     /**

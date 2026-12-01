@@ -174,7 +174,7 @@ class ErrorController
                     error_type,
                     COUNT(*) as count
                 FROM frontend_errors
-                WHERE created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)
+                WHERE created_at >= (NOW() - (? * INTERVAL '1 day'))
                 GROUP BY DATE(created_at), error_type
                 ORDER BY date DESC
             ";

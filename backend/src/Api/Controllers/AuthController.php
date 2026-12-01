@@ -7,6 +7,7 @@ use TPT\Core\Auth;
 use TPT\Core\Database;
 use TPT\Models\User;
 use TPT\Core\DeviceFingerprinting;
+use TPT\Core\Auth\AuthManager;
 
 /**
  * Authentication Controller
@@ -41,15 +42,35 @@ class AuthController
         $email = $request->input('email');
         $password = $request->input('password');
 
-        // Attempt authentication
-        $token = $this->auth->authenticate($email, $password);
+        // Full login flow: account lockout, failed-attempt logging, MFA and refresh tokens
+        $manager = new AuthManager();
+        $result = $manager->login(['email' => $email, 'password' => $password], [
+            'ip_address' => $request->getClientIp(),
+            'user_agent' => $request->getHeader('User-Agent'),
+        ]);
 
-        if (!$token) {
-            return Response::unauthorized('Invalid email or password');
+        if (!$result['success']) {
+            if (str_contains($result['error'] ?? '', 'locked')) {
+                return Response::error('Account is temporarily locked. Try again later.', 423);
+            }
+            if (($result['error'] ?? '') === 'Invalid credentials') {
+                return Response::unauthorized('Invalid email or password');
+            }
+            return Response::error($result['error'] ?? 'Login failed', 403);
         }
 
-        // Get user details
-        $user = $this->auth->getCurrentUser($token);
+        if (!empty($result['requires_mfa'])) {
+            return Response::success([
+                'requires_mfa' => true,
+                'user_id' => $result['user_id'],
+                'mfa_methods' => $result['mfa_methods'],
+            ], 'MFA verification required');
+        }
+
+        $user = $result['user'];
+        $tokens = $result['tokens'];
+        // AuthManager returns ['token' => string, 'expires_at' => ..., 'token_type' => ...] per token
+        $token = $tokens['access_token']['token'];
         $userId = $user['id'];
 
         // Device fingerprinting check
@@ -89,6 +110,7 @@ class AuthController
 
         return Response::success([
             'token' => $token,
+            'refresh_token' => $tokens['refresh_token']['token'],
             'user' => $user,
             'expires_in' => JWT_EXPIRY,
             'device_validation' => $deviceValidation
@@ -145,10 +167,15 @@ class AuthController
             ]);
 
             // Generate token
-            $token = $this->auth->generateToken($user->id);
+            // Same token type as login, so the auth middleware accepts it
+            $tokens = (new AuthManager())->issueTokens($user->id, [
+                'ip_address' => $request->getClientIp(),
+                'user_agent' => $request->getHeader('User-Agent'),
+            ]);
 
             return Response::created([
-                'token' => $token,
+                'token' => $tokens['access_token']['token'],
+                'refresh_token' => $tokens['refresh_token']['token'],
                 'user' => $user->toArray(),
                 'expires_in' => JWT_EXPIRY
             ], 'User registered successfully');
@@ -279,16 +306,27 @@ class AuthController
      */
     public function refresh(Request $request)
     {
-        if (!isset($request->user)) {
-            return Response::unauthorized('Authentication required');
+        // The refresh token is the credential here. An expired access token is not accepted.
+        $refreshToken = $request->input('refresh_token');
+        if (empty($refreshToken) || !is_string($refreshToken)) {
+            return Response::validationError(['refresh_token' => ['The refresh_token field is required']]);
         }
 
-        $userId = $request->user['id'];
-        $newToken = $this->auth->generateToken($userId);
+        $manager = new AuthManager();
+        $result = $manager->refreshToken($refreshToken, [
+            'ip_address' => $request->getClientIp(),
+            'user_agent' => $request->getHeader('User-Agent'),
+        ]);
+
+        if (empty($result['success'])) {
+            return Response::unauthorized('Invalid or expired refresh token');
+        }
 
         return Response::success([
-            'token' => $newToken,
-            'expires_in' => JWT_EXPIRY
+            'token' => $result['access_token']['token'],
+            // Only present when the refresh token was rotated (see JWTHandler::shouldRotateRefreshToken)
+            'refresh_token' => $result['refresh_token']['token'] ?? null,
+            'expires_in' => JWT_EXPIRY,
         ], 'Token refreshed successfully');
     }
 
@@ -354,30 +392,14 @@ class AuthController
 
         $email = $request->input('email');
 
-        // Check if user exists
-        $user = $this->db->fetchOne("SELECT id FROM users WHERE email = ?", [$email]);
-
-        if (!$user) {
-            // Don't reveal if email exists for security
-            return Response::success([], 'If the email exists, a reset link has been sent');
-        }
-
-        // Generate reset token
-        $resetToken = bin2hex(random_bytes(32));
-        $expiresAt = date('c', strtotime('+1 hour'));
-
-        // Store reset token
-        $this->db->insert('password_resets', [
-            'email' => $email,
-            'token' => password_hash($resetToken, PASSWORD_DEFAULT),
-            'expires_at' => $expiresAt
+        // The token is only ever sent by email. The response is identical whether or not
+        // the account exists, so it cannot be used to enumerate accounts.
+        (new AuthManager())->requestPasswordReset($email, [
+            'ip_address' => $request->getClientIp(),
+            'user_agent' => $request->getHeader('User-Agent'),
         ]);
 
-        // In a real implementation, send email with reset link
-        // For now, just return success
-        return Response::success([
-            'reset_token' => $resetToken // Remove in production
-        ], 'Password reset link sent to your email');
+        return Response::success([], 'If the email exists, a reset link has been sent');
     }
 
     /**
@@ -388,7 +410,6 @@ class AuthController
         // Validate input
         $validation = $request->validate([
             'token' => 'required',
-            'email' => 'required|email',
             'password' => 'required|min:8',
             'confirm_password' => 'required'
         ]);
@@ -398,7 +419,6 @@ class AuthController
         }
 
         $token = $request->input('token');
-        $email = $request->input('email');
         $password = $request->input('password');
         $confirmPassword = $request->input('confirm_password');
 
@@ -406,26 +426,19 @@ class AuthController
             return Response::error('Passwords do not match', 400);
         }
 
-        // Find reset token
-        $resetRecord = $this->db->fetchOne(
-            "SELECT * FROM password_resets WHERE email = ? AND expires_at > NOW() ORDER BY created_at DESC LIMIT 1",
-            [$email]
-        );
+        // Single-use, hashed, time-limited token. AuthManager checks all three and revokes sessions.
+        $result = (new AuthManager())->resetPassword($token, $password, [
+            'ip_address' => $request->getClientIp(),
+            'user_agent' => $request->getHeader('User-Agent'),
+        ]);
 
-        if (!$resetRecord || !password_verify($token, $resetRecord['token'])) {
-            return Response::error('Invalid or expired reset token', 400);
+        if (!empty($result['errors'])) {
+            return Response::validationError(['password' => $result['errors']]);
         }
 
-        // Update password
-        $newHash = password_hash($password, PASSWORD_BCRYPT, ['cost' => BCRYPT_COST]);
-        $updated = $this->db->update('users', ['password_hash' => $newHash], 'email = ?', [$email]);
-
-        if (!$updated) {
-            return Response::error('Failed to reset password', 500);
+        if (empty($result['success'])) {
+            return Response::error($result['error'] ?? 'Invalid or expired reset token', 400);
         }
-
-        // Delete used reset token
-        $this->db->delete('password_resets', 'email = ?', [$email]);
 
         return Response::success([], 'Password reset successfully');
     }

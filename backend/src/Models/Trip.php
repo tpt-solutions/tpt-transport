@@ -146,10 +146,11 @@ class Trip extends Model
     public static function getUserTrips($userId, $limit = 50, $offset = 0)
     {
         $instance = new static();
-        return $instance->findBy(
-            ['user_id' => $userId],
-            [$limit, $offset]
+        $rows = $instance->db->fetchAll(
+            "SELECT * FROM {$instance->getTable()} WHERE user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?",
+            [$userId, (int) $limit, (int) $offset]
         );
+        return array_map([$instance, 'hydrate'], $rows);
     }
 
     /**
