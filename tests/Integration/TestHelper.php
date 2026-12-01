@@ -18,7 +18,8 @@ class TestHelper
 
     public function __construct()
     {
-        $this->baseUrl = getenv('API_BASE_URL') ?: 'http://localhost:8000/api/v1';
+        // Routes are /api/{controller}/{action} (README); there is no version prefix
+        $this->baseUrl = getenv('API_BASE_URL') ?: 'http://localhost:8000/api';
         $this->connectToDatabase();
     }
 
@@ -32,7 +33,8 @@ class TestHelper
             $port = getenv('DB_PORT') ?: '5432';
             $dbname = getenv('DB_NAME') ?: 'tpt_test';
             $user = getenv('DB_USER') ?: 'postgres';
-            $password = getenv('DB_PASSWORD') ?: '';
+            // DB_PASS is the name used by config.php, .env.example and CI; DB_PASSWORD kept as a fallback
+            $password = getenv('DB_PASS') ?: (getenv('DB_PASSWORD') ?: '');
 
             $dsn = "pgsql:host=$host;port=$port;dbname=$dbname";
             $this->pdo = new PDO($dsn, $user, $password, [
@@ -66,6 +68,7 @@ class TestHelper
         $options = [
             CURLOPT_URL => $url,
             CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HEADER => true, // needed to return response headers to the security tests
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_MAXREDIRS => 5,
             CURLOPT_TIMEOUT => 30,
@@ -89,14 +92,26 @@ class TestHelper
 
         curl_setopt_array($ch, $options);
 
-        $response = curl_exec($ch);
+        $raw = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $headerSize = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
         $error = curl_error($ch);
 
         curl_close($ch);
 
         if ($error) {
             throw new \RuntimeException('HTTP request failed: ' . $error);
+        }
+
+        // Split headers from body. With redirects, several header blocks precede the body; keep the last.
+        $headerBlock = substr((string) $raw, 0, $headerSize);
+        $response = (string) substr((string) $raw, $headerSize);
+        $headers = [];
+        foreach (preg_split('/\r?\n/', trim($headerBlock)) as $line) {
+            if (strpos($line, ':') !== false && !str_starts_with($line, 'HTTP/')) {
+                [$name, $value] = explode(':', $line, 2);
+                $headers[trim($name)] = trim($value);
+            }
         }
 
         $responseData = json_decode($response, true);
@@ -106,6 +121,7 @@ class TestHelper
 
         return [
             'status' => $httpCode,
+            'headers' => $headers,
             'data' => $responseData,
             'raw_response' => $response
         ];
@@ -376,7 +392,7 @@ class TestHelper
         // Set test environment variables
         putenv('APP_ENV=testing');
         putenv('DB_NAME=tpt_test');
-        putenv('API_BASE_URL=http://localhost:8000/api/v1');
+        putenv('API_BASE_URL=http://localhost:8000/api');
 
         // Disable error reporting for tests
         error_reporting(E_ALL & ~E_DEPRECATED & ~E_STRICT);

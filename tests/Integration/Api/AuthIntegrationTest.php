@@ -16,7 +16,7 @@ class AuthIntegrationTest extends TestCase
     protected function setUp(): void
     {
         $this->testHelper = new TestHelper();
-        $this->baseUrl = getenv('API_BASE_URL') ?: 'http://localhost:8000/api/v1';
+        $this->baseUrl = getenv('API_BASE_URL') ?: 'http://localhost:8000/api';
     }
 
     /**
@@ -103,7 +103,7 @@ class AuthIntegrationTest extends TestCase
 
         $this->assertEquals(200, $response['status']);
         $this->assertArrayHasKey('message', $response['data']);
-        $this->assertStringContains('Password reset email sent', $response['data']['message']);
+        $this->assertStringContainsString('Password reset email sent', $response['data']['message']);
     }
 
     /**
@@ -203,7 +203,7 @@ class AuthIntegrationTest extends TestCase
 
         $this->assertEquals(409, $response['status']);
         $this->assertArrayHasKey('error', $response['data']);
-        $this->assertStringContains('Email already exists', $response['data']['error']);
+        $this->assertStringContainsString('Email already exists', $response['data']['error']);
     }
 
     /**
@@ -252,6 +252,6 @@ class AuthIntegrationTest extends TestCase
 
         $this->assertEquals(429, $response['status']);
         $this->assertArrayHasKey('error', $response['data']);
-        $this->assertStringContains('Too many requests', $response['data']['error']);
+        $this->assertStringContainsString('Too many requests', $response['data']['error']);
     }
 }

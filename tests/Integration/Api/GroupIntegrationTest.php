@@ -177,7 +177,7 @@ class GroupIntegrationTest extends TestCase
 
         $this->assertEquals(404, $response['status']);
         $this->assertArrayHasKey('error', $response['data']);
-        $this->assertStringContains('Invalid invite code', $response['data']['error']);
+        $this->assertStringContainsString('Invalid invite code', $response['data']['error']);
     }
 
     /**

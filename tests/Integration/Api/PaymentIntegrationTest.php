@@ -355,7 +355,7 @@ class PaymentIntegrationTest extends TestCase
 
         $this->assertEquals(402, $response['status']);
         $this->assertArrayHasKey('error', $response['data']);
-        $this->assertStringContains('insufficient', strtolower($response['data']['error']));
+        $this->assertStringContainsString('insufficient', strtolower($response['data']['error']));
     }
 
     /**

@@ -298,7 +298,7 @@ class TripIntegrationTest extends TestCase
 
         $this->assertEquals(409, $response['status']);
         $this->assertArrayHasKey('error', $response['data']);
-        $this->assertStringContains('active trip', $response['data']['error']);
+        $this->assertStringContainsString('active trip', $response['data']['error']);
     }
 
     /**

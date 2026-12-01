@@ -19,7 +19,7 @@ class APISecurityTest extends TestCase
     {
         $this->testHelper = new TestHelper();
         $this->testUser = $this->testHelper->createTestUser();
-        $this->testToken = $this->testToken;
+        $this->testToken = $this->testUser["token"] ?? null;
     }
 
     protected function tearDown(): void
@@ -33,7 +33,7 @@ class APISecurityTest extends TestCase
     public function testAPIKeySecurity()
     {
         // Test missing API key
-        $response = $this->testHelper->makeRequest('GET', '/user/profile');
+        $response = $this->testHelper->makeRequest('GET', '/auth/profile');
         $this->assertNotEquals(200, $response['status'], "API should require authentication");
 
         // Test invalid API key format
@@ -46,7 +46,7 @@ class APISecurityTest extends TestCase
         ];
 
         foreach ($invalidKeys as $key) {
-            $response = $this->testHelper->makeRequest('GET', '/user/profile', [], $key);
+            $response = $this->testHelper->makeRequest('GET', '/auth/profile', [], $key);
             $this->assertNotEquals(200, $response['status'], "Invalid API key should be rejected: $key");
         }
 
@@ -59,7 +59,7 @@ class APISecurityTest extends TestCase
 
         foreach ($locations as $location) {
             if (isset($location['Authorization'])) {
-                $response = $this->testHelper->makeRequest('GET', '/user/profile', [], $this->testToken);
+                $response = $this->testHelper->makeRequest('GET', '/auth/profile', [], $this->testToken);
                 $this->assertEquals(200, $response['status'], "Authorization header should work");
             }
         }
@@ -88,7 +88,7 @@ class APISecurityTest extends TestCase
             'User-Agent' => str_repeat('x', 10000),
         ];
 
-        $response = $this->testHelper->makeRequest('GET', '/user/profile', [], $this->testToken, $largeHeaders);
+        $response = $this->testHelper->makeRequest('GET', '/auth/profile', [], $this->testToken, $largeHeaders);
         // Should handle large headers gracefully
         $this->assertNotEquals(500, $response['status'], "Large headers should not cause server errors");
 
@@ -101,9 +101,9 @@ class APISecurityTest extends TestCase
     public function testHTTPMethodSecurity()
     {
         $endpoints = [
-            '/user/profile',
-            '/trips',
-            '/payments/balance',
+            '/auth/profile',
+            '/trip/history',
+            '/payment/getBalance',
         ];
 
         $methods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'];
@@ -113,7 +113,7 @@ class APISecurityTest extends TestCase
                 $response = $this->testHelper->makeRequest($method, $endpoint, [], $this->testToken);
 
                 // Should not allow dangerous methods on sensitive endpoints
-                if (in_array($method, ['DELETE', 'PUT']) && $endpoint === '/user/profile') {
+                if (in_array($method, ['DELETE', 'PUT']) && $endpoint === '/auth/profile') {
                     // These might be allowed for profile updates
                     continue;
                 }
@@ -162,12 +162,12 @@ class APISecurityTest extends TestCase
                 'phone' => '+1234567890'
             ];
 
-            $response = $this->testHelper->makeRequest('PUT', '/user/profile', $testData, $this->testToken);
+            $response = $this->testHelper->makeRequest('PUT', '/auth/updateProfile', $testData, $this->testToken);
 
             // Should sanitize or reject malicious input
             if ($response['status'] === 200) {
                 // If accepted, check that input was sanitized
-                $profileResponse = $this->testHelper->makeRequest('GET', '/user/profile', [], $this->testToken);
+                $profileResponse = $this->testHelper->makeRequest('GET', '/auth/profile', [], $this->testToken);
                 $this->assertStringNotContainsString($input, json_encode($profileResponse['data']),
                     "Malicious input should be sanitized: $input");
             }
@@ -216,7 +216,7 @@ class APISecurityTest extends TestCase
 
         foreach ($origins as $origin) {
             $headers = ['Origin' => $origin];
-            $response = $this->testHelper->makeRequest('OPTIONS', '/user/profile', [], $this->testToken, $headers);
+            $response = $this->testHelper->makeRequest('OPTIONS', '/auth/profile', [], $this->testToken, $headers);
 
             // Check CORS headers in response
             if ($response['status'] === 200) {
@@ -238,8 +238,8 @@ class APISecurityTest extends TestCase
     public function testAPIRateLimitingByEndpoint()
     {
         $endpoints = [
-            '/user/profile' => 10,       // Lower limit for sensitive endpoints
-            '/trips' => 20,              // Medium limit for trip operations
+            '/auth/profile' => 10,       // Lower limit for sensitive endpoints
+            '/trip/history' => 20,              // Medium limit for trip operations
             '/support/tickets' => 5,     // Lower limit for support
         ];
 
@@ -273,7 +273,7 @@ class APISecurityTest extends TestCase
      */
     public function testAPIResponseSecurity()
     {
-        $response = $this->testHelper->makeRequest('GET', '/user/profile', [], $this->testToken);
+        $response = $this->testHelper->makeRequest('GET', '/auth/profile', [], $this->testToken);
 
         // Check for security headers
         $requiredHeaders = [
@@ -295,7 +295,7 @@ class APISecurityTest extends TestCase
 
         // Check response content type
         $this->assertArrayHasKey('Content-Type', $response['headers'] ?? [], "Content-Type header should be present");
-        $this->assertStringContains('application/json', $response['headers']['Content-Type'],
+        $this->assertStringContainsString('application/json', $response['headers']['Content-Type'],
             "API should return JSON content type");
 
         echo "\nAPI Response Security Test: Responses properly secured\n";
@@ -308,7 +308,7 @@ class APISecurityTest extends TestCase
     {
         $errorEndpoints = [
             '/invalid/endpoint',
-            '/user/profile/999999', // Non-existent user
+            '/auth/profile/999999', // Non-existent user
             '/trips/invalid-id',
             '/api/v999/user/profile', // Invalid API version
         ];
@@ -362,7 +362,7 @@ class APISecurityTest extends TestCase
             // This would typically be tested at the HTTP server level
             // For API testing, we test that malformed requests are handled
 
-            $response = $this->testHelper->makeRequest('GET', '/user/profile', [], $this->testToken);
+            $response = $this->testHelper->makeRequest('GET', '/auth/profile', [], $this->testToken);
             // Normal requests should still work
             $this->assertEquals(200, $response['status'], "Normal requests should work despite smuggling attempts");
         }
@@ -387,7 +387,7 @@ class APISecurityTest extends TestCase
         ];
 
         foreach ($pollutionTests as $pollution) {
-            $response = $this->testHelper->makeRequest('GET', '/user/profile?' . $pollution, [], $this->testToken);
+            $response = $this->testHelper->makeRequest('GET', '/auth/profile?' . $pollution, [], $this->testToken);
 
             // Should handle parameter pollution gracefully
             $this->assertNotEquals(500, $response['status'],
@@ -439,7 +439,7 @@ class APISecurityTest extends TestCase
             'All concurrent payments should succeed without race conditions');
 
         // Check final balance
-        $balanceResponse = $this->testHelper->makeRequest('GET', '/payments/balance', [], $user['token']);
+        $balanceResponse = $this->testHelper->makeRequest('GET', '/payment/getBalance', [], $user['token']);
         $this->assertEquals(200, $balanceResponse['status']);
         $this->assertEquals($concurrentRequests * 1.00, $balanceResponse['data']['balance']['available'],
             'Final balance should reflect all concurrent payments');
@@ -454,7 +454,7 @@ class APISecurityTest extends TestCase
     {
         // Make some requests to generate logs
         for ($i = 0; $i < 5; $i++) {
-            $this->testHelper->makeRequest('GET', '/user/profile', [], $this->testToken);
+            $this->testHelper->makeRequest('GET', '/auth/profile', [], $this->testToken);
             usleep(100000); // 100ms delay
         }
 
@@ -462,7 +462,7 @@ class APISecurityTest extends TestCase
         // This would typically require access to log files
         // For this test, we verify that responses don't leak log information
 
-        $response = $this->testHelper->makeRequest('GET', '/user/profile', [], $this->testToken);
+        $response = $this->testHelper->makeRequest('GET', '/auth/profile', [], $this->testToken);
         $responseBody = json_encode($response);
 
         // Logs should not be exposed in API responses

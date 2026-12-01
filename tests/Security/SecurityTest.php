@@ -2,6 +2,7 @@
 
 namespace Tests\Security;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use TPT\Core\InputSanitizer;
 use TPT\Core\InputValidator;
@@ -10,6 +11,7 @@ use TPT\Core\InputValidator;
  * Security Tests
  * Tests for SQL injection, XSS, input validation, and other security vulnerabilities
  */
+#[CoversNothing]
 class SecurityTest extends TestCase
 {
     private InputSanitizer $sanitizer;
@@ -33,16 +35,23 @@ class SecurityTest extends TestCase
             "1; SELECT * FROM information_schema.tables--"
         ];
 
-        foreach ($maliciousInputs as $input) {
-            $sanitized = $this->sanitizer->sanitizeString($input);
-
-            // Ensure SQL injection patterns are neutralized
-            $this->assertStringNotContainsString("'", $sanitized, "SQL injection quote not properly handled");
-            $this->assertStringNotContainsString(";", $sanitized, "SQL injection semicolon not properly handled");
-            $this->assertStringNotContainsString("--", $sanitized, "SQL injection comment not properly handled");
-            $this->assertStringNotContainsString("DROP", $sanitized, "SQL injection DROP not properly handled");
-            $this->assertStringNotContainsString("UNION", $sanitized, "SQL injection UNION not properly handled");
+        // InputSanitizer is an HTML/control-character filter, not an SQL defence, so it is
+        // not asserted on here. SQL safety comes from bound parameters: each input must
+        // be treated as a literal value, match nothing, and never raise an error.
+        try {
+            $db = \TPT\Core\Database::getInstance();
+            $db->fetchOne("SELECT 1");
+        } catch (\Throwable $e) {
+            $this->markTestSkipped('Database not available: ' . $e->getMessage());
         }
+
+        foreach ($maliciousInputs as $input) {
+            $row = $db->fetchOne("SELECT id FROM users WHERE email = ?", [$input]);
+            $this->assertEmpty($row, "Bound input must not match rows: $input");
+        }
+
+        // The users table must still exist after the DROP payload
+        $this->assertNotNull($db->fetchOne("SELECT to_regclass('public.users') AS t")['t']);
     }
 
     public function testXSSPrevention()
@@ -115,32 +124,54 @@ class SecurityTest extends TestCase
         }
     }
 
+    /**
+     * Exercises the application's RateLimit class against the database: a policy
+     * allowing 3 requests per window must allow the first 3 and block the 4th.
+     * Skipped when the rate-limit tables are missing (migration 2025_09_17).
+     */
     public function testRateLimiting()
     {
-        $requests = [];
-        $timeWindow = 60; // 1 minute
-        $maxRequests = 10;
-
-        // Simulate requests within time window
-        for ($i = 0; $i < 15; $i++) {
-            $requests[] = time() + rand(0, $timeWindow);
+        $db = \TPT\Core\Database::getInstance();
+        foreach (['rate_limits', 'rate_limit_policies', 'security_events'] as $table) {
+            $row = $db->fetchOne("SELECT to_regclass(?) AS reg", ['public.' . $table]);
+            if (empty($row['reg'])) {
+                $this->markTestSkipped("Table {$table} does not exist; run database/migrate.php");
+            }
         }
 
-        $recentRequests = array_filter($requests, function($timestamp) {
-            return $timestamp >= (time() - $timeWindow);
-        });
+        $suffix = bin2hex(random_bytes(4));
+        $route = 'ratelimit-test-' . $suffix;
+        $policyName = 'phpunit-' . $suffix;
+        // TEST-NET-3 address: never a real client
+        $identifier = '203.0.113.' . random_int(1, 254);
 
-        $this->assertGreaterThan($maxRequests, count($recentRequests), "Rate limiting should prevent too many requests");
+        $db->insert('rate_limit_policies', [
+            'name' => $policyName,
+            'routes' => '{' . $route . '}',
+            'methods' => '{POST}',
+            'user_roles' => '{}',
+            'requests_per_window' => 3,
+            'window_seconds' => 3600,
+            'priority' => 1000,
+            'is_active' => 't',
+        ]);
 
-        // Test with requests outside time window
-        $oldRequests = array_fill(0, 5, time() - 120); // 2 minutes ago
-        $recentRequests = array_merge($oldRequests, array_slice($requests, 0, 8));
+        try {
+            $limiter = new \TPT\Core\RateLimit(); // loads active policies
+            for ($i = 1; $i <= 3; $i++) {
+                $result = $limiter->checkLimit($identifier, $route, 'POST');
+                $this->assertTrue($result['allowed'], "Request {$i} of 3 should be allowed");
+                $limiter->recordRequest($identifier, $route, 'POST');
+            }
 
-        $filteredRequests = array_filter($recentRequests, function($timestamp) {
-            return $timestamp >= (time() - $timeWindow);
-        });
-
-        $this->assertLessThanOrEqual($maxRequests, count($filteredRequests), "Rate limiting should allow requests outside time window");
+            $result = $limiter->checkLimit($identifier, $route, 'POST');
+            $this->assertFalse($result['allowed'], 'The 4th request in the window should be blocked');
+            $this->assertSame('rate_limit_exceeded', $result['reason']);
+        } finally {
+            $db->execute("DELETE FROM rate_limits WHERE identifier = ?", [$identifier]);
+            $db->execute("DELETE FROM security_events WHERE source_ip = ?", [$identifier]);
+            $db->execute("DELETE FROM rate_limit_policies WHERE name = ?", [$policyName]);
+        }
     }
 
     public function testDataEncryption()
@@ -168,7 +199,8 @@ class SecurityTest extends TestCase
         $sessionId2 = $this->generateSecureSessionId();
 
         $this->assertNotEquals($sessionId1, $sessionId2, "Session IDs should be unique");
-        $this->assertGreaterThan(32, strlen($sessionId1), "Session ID should be sufficiently long");
+        // 32 hex characters is 128 bits of randomness, which is an acceptable session ID length
+        $this->assertGreaterThanOrEqual(32, strlen($sessionId1), "Session ID should be sufficiently long");
         $this->assertMatchesRegularExpression('/^[a-f0-9]+$/', $sessionId1, "Session ID should be hexadecimal");
 
         // Test session timeout

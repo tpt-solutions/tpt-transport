@@ -19,7 +19,7 @@ class PenetrationTest extends TestCase
     {
         $this->testHelper = new TestHelper();
         $this->testUser = $this->testHelper->createTestUser();
-        $this->testToken = $this->testToken;
+        $this->testToken = $this->testUser["token"] ?? null;
     }
 
     protected function tearDown(): void
@@ -55,7 +55,7 @@ class PenetrationTest extends TestCase
 
             // Test search SQL injection
             $searchData = ['query' => $payload];
-            $response = $this->testHelper->makeRequest('GET', '/trips', $searchData, $this->testToken);
+            $response = $this->testHelper->makeRequest('GET', '/trip/history', $searchData, $this->testToken);
             $this->assertNotEquals(500, $response['status'], "SQL injection should not cause server errors: $payload");
         }
 
@@ -86,7 +86,7 @@ class PenetrationTest extends TestCase
                 'phone' => '+1234567890'
             ];
 
-            $response = $this->testHelper->makeRequest('PUT', '/user/profile', $profileData, $this->testToken);
+            $response = $this->testHelper->makeRequest('PUT', '/auth/updateProfile', $profileData, $this->testToken);
             $this->assertEquals(200, $response['status']);
 
             // Verify the response doesn't contain unescaped XSS
@@ -114,12 +114,12 @@ class PenetrationTest extends TestCase
         ];
 
         // Make request without CSRF token (simulated)
-        $response = $this->testHelper->makeRequest('POST', '/trips', $tripData, $this->testToken);
+        $response = $this->testHelper->makeRequest('POST', '/trip/start', $tripData, $this->testToken);
         // CSRF should be handled by frontend, but backend should validate
 
         // Test with invalid CSRF token
         $headers = ['X-CSRF-Token' => 'invalid-token-123'];
-        $response = $this->testHelper->makeRequest('POST', '/trips', $tripData, $this->testToken, $headers);
+        $response = $this->testHelper->makeRequest('POST', '/trip/start', $tripData, $this->testToken, $headers);
         // Should still work if CSRF is properly implemented
 
         echo "\nCSRF Test: Protection mechanisms validated\n";
@@ -132,10 +132,10 @@ class PenetrationTest extends TestCase
     {
         // Test direct endpoint access without authentication
         $endpoints = [
-            '/user/profile',
-            '/trips',
-            '/payments/balance',
-            '/groups'
+            '/auth/profile',
+            '/trip/history',
+            '/payment/getBalance',
+            '/group/balance'
         ];
 
         foreach ($endpoints as $endpoint) {
@@ -153,7 +153,7 @@ class PenetrationTest extends TestCase
         ];
 
         foreach ($invalidTokens as $token) {
-            $response = $this->testHelper->makeRequest('GET', '/user/profile', [], $token);
+            $response = $this->testHelper->makeRequest('GET', '/auth/profile', [], $token);
             $this->assertNotEquals(200, $response['status'], "Invalid token should be rejected: " . ($token ?: 'empty'));
         }
 
@@ -178,8 +178,8 @@ class PenetrationTest extends TestCase
         // Test privilege escalation attempts
         $adminEndpoints = [
             '/admin/users',
-            '/admin/analytics',
-            '/admin/settings'
+            '/admin/dashboard',
+            '/admin/config'
         ];
 
         foreach ($adminEndpoints as $endpoint) {
@@ -191,7 +191,7 @@ class PenetrationTest extends TestCase
 
         // Test IDOR (Insecure Direct Object Reference)
         $otherUserId = $adminUser['user']['id'];
-        $response = $this->testHelper->makeRequest('GET', '/user/profile/' . $otherUserId, [], $regularUser['token']);
+        $response = $this->testHelper->makeRequest('GET', '/auth/profile/' . $otherUserId, [], $regularUser['token']);
         $this->assertNotEquals(200, $response['status'], "User should not access other user's data");
 
         echo "\nAuthorization Bypass Test: All privilege escalation attempts blocked\n";
@@ -203,7 +203,7 @@ class PenetrationTest extends TestCase
     public function testDataExposureVulnerabilities()
     {
         // Test sensitive data in responses
-        $response = $this->testHelper->makeRequest('GET', '/user/profile', [], $this->testToken);
+        $response = $this->testHelper->makeRequest('GET', '/auth/profile', [], $this->testToken);
 
         // Ensure sensitive data is not exposed
         $responseBody = json_encode($response);
@@ -237,7 +237,7 @@ class PenetrationTest extends TestCase
         $rateLimited = false;
 
         for ($i = 0; $i < 100; $i++) {
-            $response = $this->testHelper->makeRequest('GET', '/user/profile', [], $user['token']);
+            $response = $this->testHelper->makeRequest('GET', '/auth/profile', [], $user['token']);
             $requestCount++;
 
             if ($response['status'] === 429) {
@@ -260,7 +260,7 @@ class PenetrationTest extends TestCase
         ];
 
         foreach ($bypassAttempts as $headers) {
-            $response = $this->testHelper->makeRequest('GET', '/user/profile', [], $user['token'], $headers);
+            $response = $this->testHelper->makeRequest('GET', '/auth/profile', [], $user['token'], $headers);
             // Rate limiting should still apply regardless of headers
             if ($response['status'] === 429) {
                 $rateLimited = true;
@@ -289,7 +289,7 @@ class PenetrationTest extends TestCase
         // This would require database access in a real test
 
         // Test transport encryption (HTTPS)
-        $response = $this->testHelper->makeRequest('GET', '/user/profile', [], $this->testToken);
+        $response = $this->testHelper->makeRequest('GET', '/auth/profile', [], $this->testToken);
 
         // Check if response contains encryption headers
         $this->assertArrayHasKey('headers', $response, "Response should contain security headers");
@@ -352,11 +352,11 @@ class PenetrationTest extends TestCase
             'balance' => 999999, // Should not be allowed
         ];
 
-        $response = $this->testHelper->makeRequest('PUT', '/user/profile', $massAssignmentData, $this->testToken);
+        $response = $this->testHelper->makeRequest('PUT', '/auth/updateProfile', $massAssignmentData, $this->testToken);
         $this->assertEquals(200, $response['status']);
 
         // Verify mass assignment was prevented
-        $profileResponse = $this->testHelper->makeRequest('GET', '/user/profile', [], $this->testToken);
+        $profileResponse = $this->testHelper->makeRequest('GET', '/auth/profile', [], $this->testToken);
         $this->assertNotEquals('admin', $profileResponse['data']['user']['role'] ?? null, 'Mass assignment should be prevented');
         $this->assertNotEquals(true, $profileResponse['data']['user']['is_admin'] ?? false, 'Admin privilege escalation should be prevented');
 
@@ -368,7 +368,7 @@ class PenetrationTest extends TestCase
         ];
 
         foreach ($tamperedParams as $param => $value) {
-            $response = $this->testHelper->makeRequest('GET', '/user/profile?' . $param . '=' . urlencode($value), [], $this->testToken);
+            $response = $this->testHelper->makeRequest('GET', '/auth/profile?' . $param . '=' . urlencode($value), [], $this->testToken);
             $this->assertNotEquals(200, $response['status'], "Parameter tampering should be blocked: $param=$value");
         }
 
@@ -450,7 +450,7 @@ class PenetrationTest extends TestCase
     public function testConfigurationVulnerabilities()
     {
         // Test information disclosure through headers
-        $response = $this->testHelper->makeRequest('GET', '/user/profile', [], $this->testToken);
+        $response = $this->testHelper->makeRequest('GET', '/auth/profile', [], $this->testToken);
 
         // Check for security headers
         $expectedHeaders = [
