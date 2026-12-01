@@ -11,3 +11,7 @@ Please open an issue on the [Issues](https://github.com/tpt-transport/tpt-transp
 - **Security vulnerabilities**: use the [Security Vulnerability Report template](.github/ISSUE_TEMPLATE/security_vulnerability.md), or contact security@tpt-transport.com directly.
 
 Questions and general discussion can also be raised as issues.
+
+## License
+
+TPT Transport is dual-licensed under the [MIT License](LICENSE-MIT) or the [Apache License, Version 2.0](LICENSE-APACHE), at your option. Unless you explicitly state otherwise, any contribution you intentionally submit for inclusion in the project is dual-licensed under the same terms, without any additional terms or conditions.

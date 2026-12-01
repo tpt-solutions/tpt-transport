@@ -683,7 +683,7 @@ We host regular events for contributors:
 
 ## License
 
-By contributing to TPT Transport, you agree that your contributions will be licensed under the same license as the project (MIT License).
+TPT Transport is dual-licensed under the MIT License or the Apache License, Version 2.0, at your option (see [LICENSE](../LICENSE), [LICENSE-MIT](../LICENSE-MIT) and [LICENSE-APACHE](../LICENSE-APACHE)). By contributing to TPT Transport, you agree that your contributions will be dual-licensed under the same terms, without any additional terms or conditions.
 
 ## Acknowledgments
 

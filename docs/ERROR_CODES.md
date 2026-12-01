@@ -8,17 +8,18 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "ERROR_CODE",
-    "message": "Human-readable error message",
-    "details": {
-      "field_name": ["Specific field error"],
-      "another_field": ["Another specific error"]
-    }
+  "status": "error",
+  "message": "Human-readable error message",
+  "timestamp": "2026-12-01T10:00:00+00:00",
+  "code": "ERROR_CODE",
+  "errors": {
+    "field_name": ["Specific field error"],
+    "another_field": ["Another specific error"]
   }
 }
 ```
+
+`status` is always `"error"`. `message` is safe to show to users. `errors` appears on validation failures (HTTP 422). `code` appears where a specific code applies. The HTTP status code carries the category.
 
 ## Authentication Errors (4000-4099)
 
@@ -28,10 +29,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "INVALID_CREDENTIALS",
-    "message": "Invalid email or password"
+  "status": "error",
+  "message": "Invalid email or password",
+  "code": "INVALID_CREDENTIALS"
   }
 }
 ```
@@ -42,10 +42,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "TOKEN_EXPIRED",
-    "message": "Token has expired",
+  "status": "error",
+  "message": "Token has expired",
+  "code": "TOKEN_EXPIRED",
     "details": {
       "expires_at": "2025-09-09T10:00:00Z"
     }
@@ -59,10 +58,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "INVALID_TOKEN",
-    "message": "Invalid or malformed token"
+  "status": "error",
+  "message": "Invalid or malformed token",
+  "code": "INVALID_TOKEN"
   }
 }
 ```
@@ -73,10 +71,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "TOKEN_MISSING",
-    "message": "Authentication token required"
+  "status": "error",
+  "message": "Authentication token required",
+  "code": "TOKEN_MISSING"
   }
 }
 ```
@@ -89,10 +86,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "INSUFFICIENT_PERMISSIONS",
-    "message": "You don't have permission to perform this action",
+  "status": "error",
+  "message": "You don't have permission to perform this action",
+  "code": "INSUFFICIENT_PERMISSIONS",
     "details": {
       "required_permission": "users.manage",
       "user_permissions": ["users.view", "trips.create"]
@@ -107,10 +103,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "RESOURCE_ACCESS_DENIED",
-    "message": "Access denied to this resource"
+  "status": "error",
+  "message": "Access denied to this resource",
+  "code": "RESOURCE_ACCESS_DENIED"
   }
 }
 ```
@@ -121,10 +116,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "ACCOUNT_SUSPENDED",
-    "message": "Your account has been suspended",
+  "status": "error",
+  "message": "Your account has been suspended",
+  "code": "ACCOUNT_SUSPENDED",
     "details": {
       "suspended_at": "2025-09-09T10:00:00Z",
       "reason": "Violation of terms of service"
@@ -141,10 +135,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Invalid input data",
+  "status": "error",
+  "message": "Invalid input data",
+  "code": "VALIDATION_ERROR",
     "details": {
       "email": ["Email is required", "Invalid email format"],
       "password": ["Password must be at least 8 characters"],
@@ -160,10 +153,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "MISSING_REQUIRED_FIELD",
-    "message": "Required field is missing",
+  "status": "error",
+  "message": "Required field is missing",
+  "code": "MISSING_REQUIRED_FIELD",
     "details": {
       "missing_fields": ["email", "password"]
     }
@@ -177,10 +169,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "INVALID_FORMAT",
-    "message": "Invalid data format",
+  "status": "error",
+  "message": "Invalid data format",
+  "code": "INVALID_FORMAT",
     "details": {
       "field": "date_of_birth",
       "expected_format": "YYYY-MM-DD",
@@ -198,10 +189,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "RESOURCE_NOT_FOUND",
-    "message": "Resource not found",
+  "status": "error",
+  "message": "Resource not found",
+  "code": "RESOURCE_NOT_FOUND",
     "details": {
       "resource_type": "user",
       "resource_id": "uuid-here"
@@ -216,10 +206,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "RESOURCE_ALREADY_EXISTS",
-    "message": "Resource already exists",
+  "status": "error",
+  "message": "Resource already exists",
+  "code": "RESOURCE_ALREADY_EXISTS",
     "details": {
       "resource_type": "user",
       "field": "email",
@@ -235,10 +224,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "RESOURCE_CONFLICT",
-    "message": "Operation conflicts with current state",
+  "status": "error",
+  "message": "Operation conflicts with current state",
+  "code": "RESOURCE_CONFLICT",
     "details": {
       "reason": "Trip is already completed",
       "current_status": "completed"
@@ -255,10 +243,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "INSUFFICIENT_BALANCE",
-    "message": "Insufficient balance",
+  "status": "error",
+  "message": "Insufficient balance",
+  "code": "INSUFFICIENT_BALANCE",
     "details": {
       "current_balance": 25.50,
       "required_amount": 50.00,
@@ -274,10 +261,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "PAYMENT_FAILED",
-    "message": "Payment processing failed",
+  "status": "error",
+  "message": "Payment processing failed",
+  "code": "PAYMENT_FAILED",
     "details": {
       "payment_method": "credit_card",
       "reason": "Card declined",
@@ -293,10 +279,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "INVALID_PAYMENT_METHOD",
-    "message": "Invalid payment method",
+  "status": "error",
+  "message": "Invalid payment method",
+  "code": "INVALID_PAYMENT_METHOD",
     "details": {
       "provided_method": "bitcoin",
       "supported_methods": ["credit_card", "paypal", "bank_transfer"]
@@ -311,10 +296,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "GIFT_EXPIRED",
-    "message": "Gift code has expired",
+  "status": "error",
+  "message": "Gift code has expired",
+  "code": "GIFT_EXPIRED",
     "details": {
       "expired_at": "2025-09-08T10:00:00Z",
       "code": "ABC123XYZ"
@@ -329,10 +313,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "GIFT_ALREADY_REDEEMED",
-    "message": "Gift code has already been redeemed",
+  "status": "error",
+  "message": "Gift code has already been redeemed",
+  "code": "GIFT_ALREADY_REDEEMED",
     "details": {
       "redeemed_at": "2025-09-09T09:30:00Z",
       "redeemed_by": "user@example.com"
@@ -349,10 +332,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "GROUP_NOT_FOUND",
-    "message": "Group not found"
+  "status": "error",
+  "message": "Group not found",
+  "code": "GROUP_NOT_FOUND"
   }
 }
 ```
@@ -363,10 +345,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "GROUP_FULL",
-    "message": "Group has reached maximum member limit",
+  "status": "error",
+  "message": "Group has reached maximum member limit",
+  "code": "GROUP_FULL",
     "details": {
       "current_members": 5,
       "max_members": 5
@@ -381,10 +362,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "ALREADY_GROUP_MEMBER",
-    "message": "User is already a member of this group"
+  "status": "error",
+  "message": "User is already a member of this group",
+  "code": "ALREADY_GROUP_MEMBER"
   }
 }
 ```
@@ -395,10 +375,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "SPENDING_LIMIT_EXCEEDED",
-    "message": "Spending limit exceeded",
+  "status": "error",
+  "message": "Spending limit exceeded",
+  "code": "SPENDING_LIMIT_EXCEEDED",
     "details": {
       "spending_limit": 50.00,
       "current_spending": 45.00,
@@ -417,10 +396,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "TRIP_ALREADY_COMPLETED",
-    "message": "Trip has already been completed"
+  "status": "error",
+  "message": "Trip has already been completed",
+  "code": "TRIP_ALREADY_COMPLETED"
   }
 }
 ```
@@ -431,10 +409,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "INVALID_TRIP_STATUS",
-    "message": "Invalid trip status transition",
+  "status": "error",
+  "message": "Invalid trip status transition",
+  "code": "INVALID_TRIP_STATUS",
     "details": {
       "current_status": "cancelled",
       "attempted_status": "completed",
@@ -450,10 +427,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "ROUTE_NOT_ACTIVE",
-    "message": "Selected route is not currently active"
+  "status": "error",
+  "message": "Selected route is not currently active",
+  "code": "ROUTE_NOT_ACTIVE"
   }
 }
 ```
@@ -466,10 +442,9 @@ All API errors follow this consistent format:
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "RATE_LIMIT_EXCEEDED",
-    "message": "Too many requests. Please try again later."
+  "status": "error",
+  "message": "Too many requests. Please try again later.",
+  "code": "RATE_LIMIT_EXCEEDED"
   }
 }
 ```
@@ -490,10 +465,9 @@ Retry-After: 60
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "INTERNAL_SERVER_ERROR",
-    "message": "An unexpected error occurred",
+  "status": "error",
+  "message": "An unexpected error occurred",
+  "code": "INTERNAL_SERVER_ERROR",
     "details": {
       "request_id": "req_abc123xyz",
       "timestamp": "2025-09-09T10:00:00Z"
@@ -508,10 +482,9 @@ Retry-After: 60
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "DATABASE_ERROR",
-    "message": "Database operation failed"
+  "status": "error",
+  "message": "Database operation failed",
+  "code": "DATABASE_ERROR"
   }
 }
 ```
@@ -522,10 +495,9 @@ Retry-After: 60
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "EXTERNAL_SERVICE_ERROR",
-    "message": "External service temporarily unavailable",
+  "status": "error",
+  "message": "External service temporarily unavailable",
+  "code": "EXTERNAL_SERVICE_ERROR",
     "details": {
       "service": "payment_gateway",
       "retry_after": 300
@@ -540,10 +512,9 @@ Retry-After: 60
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "MAINTENANCE_MODE",
-    "message": "System is currently under maintenance",
+  "status": "error",
+  "message": "System is currently under maintenance",
+  "code": "MAINTENANCE_MODE",
     "details": {
       "estimated_completion": "2025-09-09T12:00:00Z",
       "contact_email": "support@tpt-transport.com"

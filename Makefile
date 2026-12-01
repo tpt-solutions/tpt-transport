@@ -4,7 +4,7 @@
 COMPOSE ?= docker compose
 PHPUNIT := backend/vendor/bin/phpunit --configuration phpunit.xml
 
-.PHONY: help install up down migrate seed test
+.PHONY: help install up down migrate seed test openapi
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -28,3 +28,7 @@ seed: ## Load the demo seed data into the running database
 
 test: ## Run the PHPUnit suites
 	$(PHPUNIT)
+
+openapi: ## Regenerate the OpenAPI spec (Swagger UI at /api-docs/) and the Postman collection
+	php backend/scripts/generate-openapi.php
+	php backend/scripts/generate-postman.php

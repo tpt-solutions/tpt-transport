@@ -2,7 +2,7 @@
     "name": "tpt/transport-backend",
     "description": "TPT Transport Backend API",
     "type": "project",
-    "license": "MIT",
+    "license": ["MIT", "Apache-2.0"],
     "authors": [
         {
             "name": "TPT Transport Team",
