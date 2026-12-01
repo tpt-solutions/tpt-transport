@@ -23,6 +23,8 @@ services:
       - DB_USER=postgres
       - DB_PASS=postgres
       - APP_ENV=development
+      # Origins allowed to call the API in development (3000 is the passenger app dev server)
+      - ALLOWED_ORIGINS=http://localhost:8000,http://localhost:3000
       - JWT_SECRET=your-docker-jwt-secret
       # Development placeholder only; set a real value outside local development
       - ENCRYPTION_MASTER_KEY=dev-only-encryption-key-change-me

@@ -10,7 +10,9 @@ use TPT\Core\Encryption;
 class PaymentManager
 {
     private $gateways = [];
-    private $creditBalance;
+    // Public because PaymentController reads the credit ledger and its db handle directly
+    // (about 20 queries). Prefer moving those queries into CreditBalance.
+    public $creditBalance;
     private $logger;
     private $db;
     private $encryption;
@@ -35,7 +37,7 @@ class PaymentManager
             try {
                 $this->gateways['stripe'] = new StripeGateway([
                     'secret_key' => STRIPE_SECRET_KEY,
-                    'webhook_secret' => STRIPE_WEBHOOK_SECRET ?? null
+                    'webhook_secret' => defined('STRIPE_WEBHOOK_SECRET') ? STRIPE_WEBHOOK_SECRET : null
                 ]);
             } catch (\Exception $e) {
                 $this->logger->warning('Failed to initialize Stripe gateway', [
@@ -50,7 +52,7 @@ class PaymentManager
                 $this->gateways['paypal'] = new PayPalGateway([
                     'client_id' => PAYPAL_CLIENT_ID,
                     'client_secret' => PAYPAL_CLIENT_SECRET,
-                    'webhook_id' => PAYPAL_WEBHOOK_ID ?? null
+                    'webhook_id' => defined('PAYPAL_WEBHOOK_ID') ? PAYPAL_WEBHOOK_ID : null
                 ]);
             } catch (\Exception $e) {
                 $this->logger->warning('Failed to initialize PayPal gateway', [

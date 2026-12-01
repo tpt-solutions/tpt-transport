@@ -58,6 +58,12 @@ class Application
         $params = $route['params'];
         $middleware = $route['middleware'] ?? [];
 
+        // Rate limits run before authentication so brute-force attempts are stopped early
+        $limited = $this->enforceRateLimit($request, $method, $controllerName, $action);
+        if ($limited !== null) {
+            return $limited;
+        }
+
         // Apply middleware
         $response = $this->applyMiddleware($request, $middleware, function($req) use ($controllerName, $action, $params) {
             return $this->executeController($req, $controllerName, $action, $params);
@@ -98,6 +104,38 @@ class Application
 
         $middleware = new $middlewareClass();
         return $middleware->handle($request, $next);
+    }
+
+    /**
+     * Apply rate-limit policies (rate_limit_policies) to this client IP and route.
+     * Returns a 429 response when the request is over a limit, otherwise null.
+     * If the limiter cannot run (for example its tables are missing), the request is
+     * allowed and the failure is logged: availability is preferred to a hard stop.
+     */
+    private function enforceRateLimit($request, $method, $controllerName, $action)
+    {
+        try {
+            $limiter = new \TPT\Core\RateLimit();
+            $ip = $request->getClientIp() ?: 'unknown';
+            $verb = strtoupper($method);
+            $route = $controllerName . '/' . $action;
+
+            $blocked = $limiter->isBlocked($ip);
+            if (!empty($blocked['blocked'])) {
+                return Response::error('Too many requests', 429);
+            }
+
+            $decision = $limiter->checkLimit($ip, $route, $verb);
+            if (empty($decision['allowed'])) {
+                return Response::error('Too many requests', 429);
+            }
+
+            $limiter->recordRequest($ip, $route, $verb, $request->getHeader('User-Agent'));
+        } catch (\Throwable $e) {
+            error_log('[TPT] Rate limiting unavailable: ' . $e->getMessage());
+        }
+
+        return null;
     }
 
     /**

@@ -50,7 +50,7 @@ class TestHelper
     /**
      * Make HTTP request to API
      */
-    public function makeRequest(string $method, string $endpoint, array $data = [], string $token = null): array
+    public function makeRequest(string $method, string $endpoint, array $data = [], string $token = null, array $extraHeaders = []): array
     {
         $url = $this->baseUrl . $endpoint;
         $ch = curl_init();
@@ -63,6 +63,11 @@ class TestHelper
 
         if ($token) {
             $headers[] = 'Authorization: Bearer ' . $token;
+        }
+
+        // Name => value pairs, e.g. ['Origin' => 'http://localhost:3000']
+        foreach ($extraHeaders as $name => $value) {
+            $headers[] = $name . ': ' . $value;
         }
 
         $options = [
@@ -128,10 +133,26 @@ class TestHelper
     }
 
     /**
+     * Clear per-IP rate-limit counters. Every test runs from the same client IP, and the
+     * credential policy (10 per 15 minutes) would otherwise block later tests' registrations.
+     * Tests that check the limiter itself do so within a single test, after this reset.
+     */
+    public function resetRateLimits(): void
+    {
+        try {
+            \TPT\Core\Database::getInstance()->execute('DELETE FROM rate_limits');
+        } catch (\Throwable $e) {
+            // No database in this run (for example unit-only runs): nothing to reset
+        }
+    }
+
+    /**
      * Create a test user and return user data with token
      */
     public function createTestUser(array $overrides = []): array
     {
+        $this->resetRateLimits();
+
         $userData = array_merge([
             'first_name' => 'Test',
             'last_name' => 'User',

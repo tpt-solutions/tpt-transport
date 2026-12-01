@@ -58,7 +58,7 @@ class RateLimit
             $this->getApplicablePolicies($route, $method)
         ));
         if (empty($windows)) {
-            $windows = [60];
+            return; // no policy applies to this request: nothing to count
         }
 
         foreach ($windows as $windowSeconds) {
