@@ -5,20 +5,20 @@
  * This SDK provides a comprehensive set of tools and APIs for third-party
  * developers to integrate with the TPT Transport platform.
  *
- * @package TPTTransport
+ * @package TPT
  * @version 1.0.0
  * @author TPT Transport Team
  * @license MIT
  */
 
-namespace TPTTransport\Core;
+namespace TPT\Core;
 
-use TPTTransport\Core\Database;
-use TPTTransport\Core\Response;
-use TPTTransport\Core\Request;
-use TPTTransport\Core\Validator;
-use TPTTransport\Core\Logger;
-use TPTTransport\Core\Auth;
+use TPT\Core\Database;
+use TPT\Core\Response;
+use TPT\Core\Request;
+use TPT\Core\Validator;
+use TPT\Core\Logger;
+use TPT\Core\Auth;
 
 /**
  * Main SDK class for third-party integrations
@@ -362,7 +362,7 @@ class SDK
     public function processPayment(array $paymentData): ?array
     {
         try {
-            $paymentManager = new \TPTTransport\Core\Payment\PaymentManager();
+            $paymentManager = new \TPT\Core\Payment\PaymentManager();
 
             $result = $paymentManager->processPayment($paymentData);
 
@@ -673,7 +673,7 @@ class SDK
  */
 class SDKException extends \Exception
 {
-    public function __construct(string $message, int $code = 0, \Throwable $previous = null)
+    public function __construct(string $message, int $code = 0, ?\Throwable $previous = null)
     {
         parent::__construct($message, $code, $previous);
     }

@@ -70,7 +70,7 @@ class RedisCache implements CacheInterface
     /**
      * Set value in cache
      */
-    public function set(string $key, $value, int $ttl = null): bool
+    public function set(string $key, $value, ?int $ttl = null): bool
     {
         if (!$this->isAvailable()) {
             return false;
@@ -153,7 +153,7 @@ class RedisCache implements CacheInterface
     /**
      * Set multiple values in cache
      */
-    public function setMultiple(array $values, int $ttl = null): bool
+    public function setMultiple(array $values, ?int $ttl = null): bool
     {
         if (!$this->isAvailable()) {
             return false;

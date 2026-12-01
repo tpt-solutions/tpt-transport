@@ -15,7 +15,7 @@ interface CacheInterface
     /**
      * Set value in cache
      */
-    public function set(string $key, $value, int $ttl = null): bool;
+    public function set(string $key, $value, ?int $ttl = null): bool;
 
     /**
      * Delete value from cache
@@ -35,7 +35,7 @@ interface CacheInterface
     /**
      * Set multiple values in cache
      */
-    public function setMultiple(array $values, int $ttl = null): bool;
+    public function setMultiple(array $values, ?int $ttl = null): bool;
 
     /**
      * Delete multiple values from cache

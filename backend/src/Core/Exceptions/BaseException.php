@@ -37,7 +37,7 @@ abstract class BaseException extends Exception
         string $message,
         array $context = [],
         int $code = 0,
-        \Throwable $previous = null
+        ?\Throwable $previous = null
     ) {
         $this->context = $context;
         $this->errorCode = $this->getDefaultErrorCode();

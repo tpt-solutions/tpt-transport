@@ -36,9 +36,9 @@ class FareEngine
      * @param FareDiscountEngine|null $discountEngine
      */
     public function __construct(
-        FareCalculator $calculator = null,
-        FareRuleEngine $ruleEngine = null,
-        FareDiscountEngine $discountEngine = null
+        ?FareCalculator $calculator = null,
+        ?FareRuleEngine $ruleEngine = null,
+        ?FareDiscountEngine $discountEngine = null
     ) {
         $this->db = Database::getInstance();
 

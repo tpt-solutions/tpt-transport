@@ -415,7 +415,7 @@ class InputSanitizer
         }
 
         // Remove all non-numeric characters except + and spaces
-        $value = preg_replace('/[^0-9+\s-()]/', '', $value);
+        $value = preg_replace('/[^0-9+\s()\-]/', '', $value);
 
         // Remove extra spaces
         $value = preg_replace('/\s+/', ' ', trim($value));

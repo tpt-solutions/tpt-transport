@@ -41,7 +41,7 @@ class CDNManager
     /**
      * Get CDN URL for a file
      */
-    public function getUrl(string $path, string $region = null): string
+    public function getUrl(string $path, ?string $region = null): string
     {
         if (!$this->isEnabled()) {
             return $path;
@@ -62,7 +62,7 @@ class CDNManager
     /**
      * Get regional CDN URL
      */
-    private function getRegionalUrl(string $region = null): string
+    private function getRegionalUrl(?string $region = null): string
     {
         if ($region && isset($this->regions[$region])) {
             return $this->regions[$region];
@@ -177,7 +177,7 @@ class CDNManager
     /**
      * Get optimal CDN region based on user location
      */
-    public function getOptimalRegion(string $userIp = null): string
+    public function getOptimalRegion(?string $userIp = null): string
     {
         if (!$userIp) {
             $userIp = $_SERVER['REMOTE_ADDR'] ?? '';

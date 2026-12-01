@@ -356,8 +356,9 @@ class UserController
         }
 
         // Prevent operations on own account
-        $userIds = array_filter($userIds, function($id) {
-            return $id !== $request->user['id'];
+        $currentUserId = $request->user['id'];
+        $userIds = array_filter($userIds, function($id) use ($currentUserId) {
+            return $id !== $currentUserId;
         });
 
         if (empty($userIds)) {

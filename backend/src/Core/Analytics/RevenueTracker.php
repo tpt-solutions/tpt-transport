@@ -19,7 +19,7 @@ class RevenueTracker
     public function __construct()
     {
         $this->db = Database::getInstance();
-        $this->logger = Logger::getInstance();
+        $this->logger = new \TPT\Core\Logger();
     }
 
     /**

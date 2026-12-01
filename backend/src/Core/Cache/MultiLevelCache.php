@@ -22,7 +22,7 @@ class MultiLevelCache implements CacheInterface
         'total_requests' => 0
     ];
 
-    public function __construct(RedisCache $l2Cache = null, CDNManager $cdnManager = null)
+    public function __construct(?RedisCache $l2Cache = null, ?CDNManager $cdnManager = null)
     {
         // L1 Cache - In-memory (APCu/APC)
         $this->l1Cache = $this->initializeL1Cache();
@@ -107,7 +107,7 @@ class MultiLevelCache implements CacheInterface
     /**
      * Set value in multi-level cache
      */
-    public function set(string $key, $value, int $ttl = null): bool
+    public function set(string $key, $value, ?int $ttl = null): bool
     {
         $ttl = $ttl ?? CACHE_TTL;
 
@@ -169,7 +169,7 @@ class MultiLevelCache implements CacheInterface
     /**
      * Set multiple values in cache
      */
-    public function setMultiple(array $values, int $ttl = null): bool
+    public function setMultiple(array $values, ?int $ttl = null): bool
     {
         $ttl = $ttl ?? CACHE_TTL;
         $success = true;

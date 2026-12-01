@@ -26,7 +26,7 @@ class ErrorHandler
      * @param Logger|null $logger Logger instance
      * @param bool $displayErrors Whether to display errors (development mode)
      */
-    public function __construct(Logger $logger = null, bool $displayErrors = false)
+    public function __construct(?Logger $logger = null, bool $displayErrors = false)
     {
         $this->logger = $logger ?? new Logger();
         $this->displayErrors = $displayErrors;

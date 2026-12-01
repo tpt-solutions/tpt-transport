@@ -37,7 +37,7 @@ class CityConfiguration extends Model
      */
     public function creator()
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(\TPT\Models\User::class, 'created_by');
     }
 
     /**

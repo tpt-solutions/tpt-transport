@@ -12,7 +12,7 @@ class CacheWarmer
     private $cache;
     private $db;
 
-    public function __construct(CacheInterface $cache, Database $db = null)
+    public function __construct(CacheInterface $cache, ?Database $db = null)
     {
         $this->cache = $cache;
         $this->db = $db ?? new Database();

@@ -19,7 +19,7 @@ class ABTestingFramework
     public function __construct()
     {
         $this->db = Database::getInstance();
-        $this->logger = Logger::getInstance();
+        $this->logger = new \TPT\Core\Logger();
     }
 
     /**
@@ -38,8 +38,8 @@ class ABTestingFramework
         string $description,
         array $variants,
         array $targeting = [],
-        string $startDate = null,
-        string $endDate = null
+        ?string $startDate = null,
+        ?string $endDate = null
     ): int {
         // Validate variants
         if (count($variants) < 2) {
