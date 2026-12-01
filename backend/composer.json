@@ -17,7 +17,7 @@
         "ext-pdo_pgsql": "*",
         "cboden/ratchet": "^0.4.4",
         "endroid/qr-code": "^6.0",
-        "firebase/php-jwt": "^6.4",
+        "firebase/php-jwt": "^7.2",
         "guzzlehttp/guzzle": "^7.5",
         "monolog/monolog": "^3.3",
         "react/event-loop": "^1.3",
