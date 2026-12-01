@@ -327,10 +327,14 @@ class ComplianceManager
         $data = [];
 
         // User profile
-        $data['user_profile'] = $this->db->fetchOne(
+        $profile = $this->db->fetchOne(
             "SELECT id, email, first_name, last_name, phone, date_of_birth, profile_image_url, is_active, email_verified, phone_verified, created_at, updated_at, last_login_at FROM users WHERE id = ?",
             [$userId]
         );
+        // phone and date_of_birth are stored encrypted; export the plaintext
+        $data['user_profile'] = $profile
+            ? (new \TPT\Core\Encryption())->decryptFields($profile, ['phone', 'date_of_birth'])
+            : $profile;
 
         // User trips
         $data['trips'] = $this->db->fetchAll(

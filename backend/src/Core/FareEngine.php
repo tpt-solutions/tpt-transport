@@ -99,7 +99,12 @@ class FareEngine
             return 'adult';
         }
 
-        $birthDate = new \DateTime($user['date_of_birth']);
+        // date_of_birth is stored encrypted; decrypt before parsing
+        $dob = (new Encryption())->decryptFields($user, ['date_of_birth'])['date_of_birth'];
+        if (!$dob) {
+            return 'adult';
+        }
+        $birthDate = new \DateTime($dob);
         $now = new \DateTime();
         $age = $now->diff($birthDate)->y;
 

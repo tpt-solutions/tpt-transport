@@ -4,6 +4,13 @@
  * Simple PSR-4 autoloader implementation
  */
 
+// Composer dependencies (firebase/php-jwt, endroid/qr-code, ...). Without this the
+// app cannot resolve any third-party class at runtime.
+$composerAutoload = __DIR__ . '/../vendor/autoload.php';
+if (file_exists($composerAutoload)) {
+    require_once $composerAutoload;
+}
+
 spl_autoload_register(function ($class) {
     // Global "Models\" namespace (e.g. Models\City) lives in src/Models/
     if (strpos($class, 'Models\\') === 0) {

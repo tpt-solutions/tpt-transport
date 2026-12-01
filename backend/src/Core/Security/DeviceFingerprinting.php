@@ -811,21 +811,21 @@ class DeviceFingerprinting
         // Sharing detection rate
         $stats['sharing_detected'] = $this->db->fetchValue("
             SELECT COUNT(*) FROM device_sharing_analysis
-            WHERE is_shared_account = true AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+            WHERE is_shared_account = true AND created_at >= (NOW() - INTERVAL '7 DAY')
         ");
 
         // Risk level distribution
         $stats['risk_distribution'] = $this->db->fetchAll("
             SELECT risk_level, COUNT(*) as count
             FROM device_sharing_analysis
-            WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+            WHERE created_at >= (NOW() - INTERVAL '7 DAY')
             GROUP BY risk_level
         ");
 
         // Average analysis time
         $stats['avg_analysis_time'] = $this->db->fetchValue("
             SELECT AVG(analysis_time_ms) FROM device_sharing_analysis
-            WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+            WHERE created_at >= (NOW() - INTERVAL '7 DAY')
         ");
 
         // Device count statistics

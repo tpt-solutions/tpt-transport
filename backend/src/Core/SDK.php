@@ -582,7 +582,7 @@ class SDK
                     HOUR(created_at) as hour
                 FROM api_logs
                 WHERE api_key = ?
-                AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+                AND created_at >= (NOW() - INTERVAL '30 DAY')
                 GROUP BY DATE(created_at), HOUR(created_at)
                 ORDER BY date DESC, hour DESC
             ");

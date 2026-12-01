@@ -165,7 +165,7 @@ class PaymentFraudDetector
         // Check hourly velocity
         $hourlyCount = $this->db->fetchValue("
             SELECT COUNT(*) FROM transactions
-            WHERE user_id = ? AND created_at >= DATE_SUB(?, INTERVAL 1 HOUR)
+            WHERE user_id = ? AND created_at >= (CAST(? AS TIMESTAMPTZ) - INTERVAL '1 HOUR')
         ", [$userId, $now]);
 
         if ($hourlyCount >= $this->config['velocity_checks']['hourly_transaction_limit']) {
@@ -176,7 +176,7 @@ class PaymentFraudDetector
         // Check daily velocity
         $dailyCount = $this->db->fetchValue("
             SELECT COUNT(*) FROM transactions
-            WHERE user_id = ? AND created_at >= DATE_SUB(?, INTERVAL 1 DAY)
+            WHERE user_id = ? AND created_at >= (CAST(? AS TIMESTAMPTZ) - INTERVAL '1 DAY')
         ", [$userId, $now]);
 
         if ($dailyCount >= $this->config['velocity_checks']['daily_transaction_limit']) {
@@ -188,7 +188,7 @@ class PaymentFraudDetector
         if ($groupId) {
             $groupHourlyCount = $this->db->fetchValue("
                 SELECT COUNT(*) FROM transactions
-                WHERE group_id = ? AND created_at >= DATE_SUB(?, INTERVAL 1 HOUR)
+                WHERE group_id = ? AND created_at >= (CAST(? AS TIMESTAMPTZ) - INTERVAL '1 HOUR')
             ", [$groupId, $now]);
 
             if ($groupHourlyCount >= 5) { // Group-specific limit
@@ -200,7 +200,7 @@ class PaymentFraudDetector
         // Check for rapid succession of large transactions
         $recentLargeTransactions = $this->db->fetchValue("
             SELECT COUNT(*) FROM transactions
-            WHERE user_id = ? AND amount >= ? AND created_at >= DATE_SUB(?, INTERVAL 30 MINUTE)
+            WHERE user_id = ? AND amount >= ? AND created_at >= (CAST(? AS TIMESTAMPTZ) - INTERVAL '30 MINUTE')
         ", [$userId, $this->config['amount_thresholds']['suspicious_amount'], $now]);
 
         if ($recentLargeTransactions >= 3) {
@@ -363,7 +363,7 @@ class PaymentFraudDetector
         // Check for unusual transaction frequency pattern
         $recentTransactions = $this->db->fetchAll("
             SELECT created_at FROM transactions
-            WHERE user_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)
+            WHERE user_id = ? AND created_at >= (NOW() - INTERVAL '1 HOUR')
             ORDER BY created_at DESC
         ", [$userId]);
 
@@ -429,7 +429,7 @@ class PaymentFraudDetector
         $memberTransactionStats = $this->db->fetchAll("
             SELECT user_id, COUNT(*) as transaction_count, SUM(amount) as total_amount
             FROM transactions
-            WHERE group_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+            WHERE group_id = ? AND created_at >= (NOW() - INTERVAL '30 DAY')
             GROUP BY user_id
             ORDER BY total_amount DESC
         ", [$groupId]);
@@ -447,7 +447,7 @@ class PaymentFraudDetector
         // Check for unusual transaction patterns within group
         $groupRecentTransactions = $this->db->fetchValue("
             SELECT COUNT(*) FROM transactions
-            WHERE group_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)
+            WHERE group_id = ? AND created_at >= (NOW() - INTERVAL '1 HOUR')
         ", [$groupId]);
 
         if ($groupRecentTransactions >= 10) {
@@ -475,7 +475,7 @@ class PaymentFraudDetector
                 STDDEV(amount) as std_amount,
                 COUNT(*) as total_transactions
             FROM transactions
-            WHERE user_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 90 DAY)
+            WHERE user_id = ? AND created_at >= (NOW() - INTERVAL '90 DAY')
         ", [$userId]);
 
         if ($userTransactionStats['total_transactions'] >= 10) {
@@ -491,7 +491,7 @@ class PaymentFraudDetector
         $recipient = $transaction['description'] ?? '';
         $recentRecipients = $this->db->fetchAll("
             SELECT DISTINCT description FROM transactions
-            WHERE user_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+            WHERE user_id = ? AND created_at >= (NOW() - INTERVAL '30 DAY')
             LIMIT 20
         ", [$userId]);
 
@@ -707,26 +707,26 @@ class PaymentFraudDetector
         $stats['risk_distribution'] = $this->db->fetchAll("
             SELECT risk_level, COUNT(*) as count
             FROM fraud_analysis_results
-            WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+            WHERE created_at >= (NOW() - INTERVAL '7 DAY')
             GROUP BY risk_level
         ");
 
         // Blocked transactions
         $stats['blocked_transactions'] = $this->db->fetchValue("
             SELECT COUNT(*) FROM fraud_analysis_results
-            WHERE should_block = true AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+            WHERE should_block = true AND created_at >= (NOW() - INTERVAL '7 DAY')
         ");
 
         // Flagged for review
         $stats['flagged_transactions'] = $this->db->fetchValue("
             SELECT COUNT(*) FROM fraud_analysis_results
-            WHERE requires_review = true AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+            WHERE requires_review = true AND created_at >= (NOW() - INTERVAL '7 DAY')
         ");
 
         // Average analysis time
         $stats['avg_analysis_time'] = $this->db->fetchValue("
             SELECT AVG(analysis_time_ms) FROM fraud_analysis_results
-            WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+            WHERE created_at >= (NOW() - INTERVAL '7 DAY')
         ");
 
         return $stats;

@@ -71,7 +71,7 @@ abstract class Model
         $whereClause = $this->buildWhereClause($conditions);
         $sql = "SELECT * FROM {$this->getTable()} WHERE {$whereClause}";
 
-        $results = $this->db->fetchAll($sql, $params);
+        $results = $this->db->fetchAll($sql, $params ?: $this->bindingsFor($conditions));
         return array_map([$this, 'hydrate'], $results);
     }
 
@@ -83,13 +83,34 @@ abstract class Model
         $whereClause = $this->buildWhereClause($conditions);
         $sql = "SELECT * FROM {$this->getTable()} WHERE {$whereClause} LIMIT 1";
 
-        $result = $this->db->fetchOne($sql, $params);
+        $result = $this->db->fetchOne($sql, $params ?: $this->bindingsFor($conditions));
 
         if ($result) {
             return $this->hydrate($result);
         }
 
         return null;
+    }
+
+    /**
+     * Values for the placeholders buildWhereClause() produces, in the same order.
+     * Array values expand to one binding per element (IN lists).
+     */
+    protected function bindingsFor($conditions)
+    {
+        if (!is_array($conditions)) {
+            return [];
+        }
+
+        $bindings = [];
+        foreach ($conditions as $value) {
+            if (is_array($value)) {
+                array_push($bindings, ...array_values($value));
+            } else {
+                $bindings[] = $value;
+            }
+        }
+        return $bindings;
     }
 
     /**
@@ -269,7 +290,8 @@ abstract class Model
                 case 'json':
                     return json_decode($value, true);
                 case 'datetime':
-                    return new \DateTime($value);
+                    // NULL stays NULL; new \DateTime(null) is a deprecation and is printed into responses
+                    return $value === null || $value === '' ? null : new \DateTime($value);
                 default:
                     return $value;
             }

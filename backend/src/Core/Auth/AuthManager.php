@@ -35,7 +35,9 @@ class AuthManager
             'session_timeout_minutes' => 480, // 8 hours
             'remember_me_days' => 30,
             'mfa_required' => false,
-            'email_verification_required' => true
+            // Off by default: no mail is sent yet, so enabling it would lock new accounts out.
+            // Set EMAIL_VERIFICATION_REQUIRED=true once verification emails are delivered.
+            'email_verification_required' => filter_var(getenv('EMAIL_VERIFICATION_REQUIRED') ?: 'false', FILTER_VALIDATE_BOOLEAN)
         ];
     }
 
@@ -388,6 +390,15 @@ class AuthManager
     /**
      * Generate tokens for user
      */
+    /**
+     * Issue an access and refresh token for a user. Tokens from this method are the ones
+     * AuthMiddleware accepts; do not sign tokens with Core\Auth::generateToken().
+     */
+    public function issueTokens($userId, $context = [])
+    {
+        return $this->generateUserTokens($userId, $context);
+    }
+
     private function generateUserTokens($userId, $context = [])
     {
         // Get user scopes/permissions
@@ -807,8 +818,19 @@ class AuthManager
      */
     private function sendPasswordResetEmail($email, $token)
     {
-        // Implementation would send actual email
-        $this->logger->info('Password reset email sent', ['email' => $email]);
+        $base = rtrim((string) (getenv('APP_URL') ?: 'http://localhost:8000'), '/');
+        $link = $base . '/reset-password?token=' . urlencode($token);
+        $body = "Reset your password: {$link}\n\n"
+            . "The link expires in 1 hour. If you did not ask for this, ignore this email.";
+
+        $sent = (new \TPT\Core\Mailer())->send($email, 'Reset your password', $body);
+
+        // Never log the token or the link here; only the outcome
+        if ($sent) {
+            $this->logger->info('Password reset email accepted for delivery');
+        } else {
+            $this->logger->error('Password reset email could not be delivered');
+        }
     }
 
     /**

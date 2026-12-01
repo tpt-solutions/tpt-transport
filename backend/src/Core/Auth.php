@@ -116,8 +116,23 @@ class Auth
      */
     public function hasPermission($userId, $permission)
     {
+        $userId = $this->resolveUserId($userId);
+        if ($userId === null) {
+            return false; // unauthenticated: deny
+        }
         $rbac = new RBAC($this->db);
         return $rbac->hasPermission($userId, $permission);
+    }
+
+    /**
+     * Controllers pass the Request; the user id comes from the user AuthMiddleware attached.
+     */
+    private function resolveUserId($subject)
+    {
+        if ($subject instanceof Request) {
+            return is_array($subject->user) ? ($subject->user['id'] ?? null) : null;
+        }
+        return $subject;
     }
 
     /**
@@ -125,6 +140,10 @@ class Auth
      */
     public function hasRole($userId, $role)
     {
+        $userId = $this->resolveUserId($userId);
+        if ($userId === null) {
+            return false;
+        }
         $rbac = new RBAC($this->db);
         return $rbac->hasRole($userId, $role);
     }

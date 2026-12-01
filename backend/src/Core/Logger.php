@@ -91,6 +91,8 @@ class Logger
 
         // Add structured logging context
         $structuredContext = $this->getStructuredContext($context);
+        // The message argument is the entry's message. It was dropped whenever $context was an array.
+        $structuredContext['message'] = is_string($message) ? $message : (string) json_encode($message);
         $structuredContext['level'] = $level;
         $structuredContext['timestamp'] = date('c');
         $structuredContext['app'] = $this->appName;

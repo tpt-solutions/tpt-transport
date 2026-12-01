@@ -364,7 +364,7 @@ class GPSSpoofingDetector
         $identicalLocations = $this->db->fetchValue("
             SELECT COUNT(*) FROM trip_locations
             WHERE user_id = ? AND latitude = ? AND longitude = ?
-            AND created_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)
+            AND created_at >= (NOW() - INTERVAL '1 HOUR')
         ", [$location['user_id'], $location['latitude'], $location['longitude']]);
 
         if ($identicalLocations > $this->config['pattern_checks']['max_identical_locations']) {
@@ -461,7 +461,7 @@ class GPSSpoofingDetector
             SELECT COUNT(DISTINCT device_fingerprint) FROM trip_locations
             WHERE latitude BETWEEN ? AND ?
             AND longitude BETWEEN ? AND ?
-            AND created_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)
+            AND created_at >= (NOW() - INTERVAL '1 HOUR')
         ", [
             $location['latitude'] - 0.0001, $location['latitude'] + 0.0001,
             $location['longitude'] - 0.0001, $location['longitude'] + 0.0001
@@ -670,7 +670,7 @@ class GPSSpoofingDetector
         return $this->db->fetchAll("
             SELECT latitude, longitude, COUNT(*) as frequency
             FROM trip_locations
-            WHERE user_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+            WHERE user_id = ? AND created_at >= (NOW() - INTERVAL '30 DAY')
             GROUP BY ROUND(latitude, 2), ROUND(longitude, 2)
             ORDER BY frequency DESC
             LIMIT 5
@@ -798,21 +798,21 @@ class GPSSpoofingDetector
         // Spoofing detection rate
         $stats['spoofing_detected'] = $this->db->fetchValue("
             SELECT COUNT(*) FROM location_analysis
-            WHERE is_valid = false AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+            WHERE is_valid = false AND created_at >= (NOW() - INTERVAL '7 DAY')
         ");
 
         // Risk level distribution
         $stats['risk_distribution'] = $this->db->fetchAll("
             SELECT risk_level, COUNT(*) as count
             FROM location_analysis
-            WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+            WHERE created_at >= (NOW() - INTERVAL '7 DAY')
             GROUP BY risk_level
         ");
 
         // Average analysis time
         $stats['avg_analysis_time'] = $this->db->fetchValue("
             SELECT AVG(analysis_time_ms) FROM location_analysis
-            WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+            WHERE created_at >= (NOW() - INTERVAL '7 DAY')
         ");
 
         return $stats;

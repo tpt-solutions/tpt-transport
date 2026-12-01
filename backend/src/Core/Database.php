@@ -212,8 +212,27 @@ class Database
         $params = [];
 
         foreach ($data as $column => $value) {
+            // Several callers pass 'NOW()' as a value. Bound as text it is an invalid
+            // timestamp, so the exact constants are inlined. Only code-written literals
+            // match; request data is always bound.
+            if ($value === 'NOW()' || $value === 'CURRENT_TIMESTAMP') {
+                $setParts[] = "{$column} = {$value}";
+                continue;
+            }
             $setParts[] = "{$column} = ?";
             $params[] = $value;
+        }
+
+        // $where is either a SQL fragment with $whereParams, or ['column' => value] pairs.
+        // Several callers (AuthManager, JWTHandler, MFAManager) pass the array form.
+        if (is_array($where)) {
+            $whereParts = [];
+            $whereParams = [];
+            foreach ($where as $column => $value) {
+                $whereParts[] = "{$column} = ?";
+                $whereParams[] = $value;
+            }
+            $where = implode(' AND ', $whereParts);
         }
 
         $setClause = implode(', ', $setParts);

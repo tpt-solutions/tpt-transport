@@ -486,10 +486,12 @@ class InputSanitizer
      */
     private function removeZeroWidthChars($value)
     {
+        // PCRE syntax (\x{...}), not PHP's \u escapes: single-quoted '\u200B' reaches the
+        // regex as a literal backslash-u, which fails to compile and made preg_replace return null.
         $zeroWidthChars = [
-            '\u200B', '\u200C', '\u200D', '\u200E', '\u200F',
-            '\u202A', '\u202B', '\u202C', '\u202D', '\u202E',
-            '\uFEFF'
+            '\x{200B}', '\x{200C}', '\x{200D}', '\x{200E}', '\x{200F}',
+            '\x{202A}', '\x{202B}', '\x{202C}', '\x{202D}', '\x{202E}',
+            '\x{FEFF}'
         ];
 
         return preg_replace('/[' . implode('', $zeroWidthChars) . ']/u', '', $value);

@@ -67,6 +67,66 @@ class InputValidator
     /**
      * Validate input data against rules
      */
+    /**
+     * Email address check (FILTER_VALIDATE_EMAIL); rejects markup and malformed input
+     */
+    public function validateEmail($email)
+    {
+        return is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+    }
+
+    /**
+     * http(s) URL only; rejects javascript:, data: and other schemes
+     */
+    public function validateURL($url)
+    {
+        if (!is_string($url) || filter_var($url, FILTER_VALIDATE_URL) === false) {
+            return false;
+        }
+
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        return in_array($scheme, ['http', 'https'], true);
+    }
+
+    /**
+     * Phone number: digits with optional leading +, spaces, dashes, dots and brackets
+     */
+    public function validatePhone($phone)
+    {
+        return is_string($phone)
+            && preg_match('/^\+?[0-9 ().\-]{7,20}$/', $phone) === 1
+            && preg_match('/[0-9]/', $phone) === 1;
+    }
+
+    /**
+     * Reject file names that can be used to escape the upload directory or run code.
+     * Any dot-separated extension that is executable is refused, including
+     * double extensions such as shell.php.jpg.
+     */
+    public function validateFileName($name)
+    {
+        if (!is_string($name) || $name === '' || strlen($name) > 255) {
+            return false;
+        }
+
+        if (preg_match('/[\/\\\\\x00]/', $name) || str_contains($name, '..')) {
+            return false;
+        }
+
+        $executable = ['php', 'php3', 'php4', 'php5', 'phtml', 'phar', 'asp', 'aspx', 'jsp', 'cgi', 'pl', 'py',
+            'sh', 'bat', 'cmd', 'exe', 'com', 'js', 'vbs', 'ps1'];
+
+        $parts = explode('.', strtolower($name));
+        array_shift($parts);
+        foreach ($parts as $part) {
+            if (in_array($part, $executable, true)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public function validate($data, $rules = [], $context = [])
     {
         $this->errors = [];
@@ -374,11 +434,22 @@ class InputValidator
      */
     private function loadValidationRules()
     {
-        $this->rules = $this->db->fetchAll("
+        $rows = $this->db->fetchAll("
             SELECT * FROM validation_rules
             WHERE is_active = true
             ORDER BY field_name
         ");
+
+        // PDO returns PostgreSQL TEXT[] as a string such as {/a,/b}; in_array() needs an array
+        foreach ($rows as &$row) {
+            if (isset($row['applies_to']) && is_string($row['applies_to'])) {
+                $inner = trim($row['applies_to'], '{}');
+                $row['applies_to'] = $inner === '' ? [] : str_getcsv($inner);
+            }
+        }
+        unset($row);
+
+        $this->rules = $rows;
     }
 
     /**

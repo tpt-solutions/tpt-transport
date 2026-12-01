@@ -49,7 +49,7 @@ class ApiEncryptionMiddleware
             return $next($request, $response);
         }
 
-        $path = $request->getUri()->getPath();
+        $path = $request->getPath();
 
         // Skip encryption for excluded endpoints
         if ($this->isExcludedEndpoint($path)) {
@@ -124,7 +124,7 @@ class ApiEncryptionMiddleware
                     $context = [
                         'type' => 'request_header',
                         'header' => $headerName,
-                        'endpoint' => $request->getUri()->getPath()
+                        'endpoint' => $request->getPath()
                     ];
 
                     $decryptedValue = $this->encryption->decrypt($encryptedValue, $context);
@@ -132,7 +132,7 @@ class ApiEncryptionMiddleware
 
                     $this->auditLogger->log('api_header_decrypted', 'security', [
                         'header' => $headerName,
-                        'endpoint' => $request->getUri()->getPath(),
+                        'endpoint' => $request->getPath(),
                         'method' => $request->getMethod()
                     ]);
 
@@ -140,7 +140,7 @@ class ApiEncryptionMiddleware
                     // If decryption fails, keep original value
                     $this->auditLogger->log('api_header_decryption_failed', 'security', [
                         'header' => $headerName,
-                        'endpoint' => $request->getUri()->getPath(),
+                        'endpoint' => $request->getPath(),
                         'error' => $e->getMessage()
                     ]);
                 }
@@ -170,21 +170,21 @@ class ApiEncryptionMiddleware
                     $context = [
                         'type' => 'request_cookie',
                         'cookie' => $cookieName,
-                        'endpoint' => $request->getUri()->getPath()
+                        'endpoint' => $request->getPath()
                     ];
 
                     $decryptedCookies[$cookieName] = $this->encryption->decrypt($cookies[$cookieName], $context);
 
                     $this->auditLogger->log('api_cookie_decrypted', 'security', [
                         'cookie' => $cookieName,
-                        'endpoint' => $request->getUri()->getPath()
+                        'endpoint' => $request->getPath()
                     ]);
 
                 } catch (\Exception $e) {
                     // If decryption fails, keep original value
                     $this->auditLogger->log('api_cookie_decryption_failed', 'security', [
                         'cookie' => $cookieName,
-                        'endpoint' => $request->getUri()->getPath(),
+                        'endpoint' => $request->getPath(),
                         'error' => $e->getMessage()
                     ]);
                 }
@@ -214,7 +214,7 @@ class ApiEncryptionMiddleware
         try {
             $context = [
                 'type' => 'request_body',
-                'endpoint' => $request->getUri()->getPath(),
+                'endpoint' => $request->getPath(),
                 'method' => $request->getMethod(),
                 'content_type' => $request->getHeaderLine('Content-Type')
             ];
@@ -227,7 +227,7 @@ class ApiEncryptionMiddleware
             }
 
             $this->auditLogger->log('api_request_body_decrypted', 'security', [
-                'endpoint' => $request->getUri()->getPath(),
+                'endpoint' => $request->getPath(),
                 'method' => $request->getMethod(),
                 'original_size' => strlen($bodyContent),
                 'decrypted_size' => strlen($decryptedBody)
@@ -239,7 +239,7 @@ class ApiEncryptionMiddleware
 
         } catch (\Exception $e) {
             $this->auditLogger->log('api_request_body_decryption_failed', 'security', [
-                'endpoint' => $request->getUri()->getPath(),
+                'endpoint' => $request->getPath(),
                 'method' => $request->getMethod(),
                 'error' => $e->getMessage()
             ]);

@@ -15,6 +15,11 @@ class Request
     private $files;
     private $validationErrors = [];
 
+    // Set by AuthMiddleware once a token is validated (declared to avoid PHP 8.2+ dynamic-property deprecations)
+    public $user = null;
+    public $token_payload = null;
+    public $scopes = [];
+
     public function __construct($method, $uri)
     {
         $this->method = $method;
@@ -41,6 +46,15 @@ class Request
     public function getUri()
     {
         return $this->uri;
+    }
+
+    /**
+     * Path component of the URI, without query string (e.g. /api/city/index)
+     */
+    public function getPath()
+    {
+        $path = parse_url((string) $this->uri, PHP_URL_PATH);
+        return is_string($path) ? $path : '/';
     }
 
     /**
@@ -76,6 +90,28 @@ class Request
     {
         $headers = $this->getHeaders();
         return $headers[$name] ?? null;
+    }
+
+    /**
+     * Client IP address. Uses REMOTE_ADDR. X-Forwarded-For is honoured only when
+     * the direct peer is listed in TRUSTED_PROXIES (comma-separated), because any
+     * client can send that header and would otherwise evade IP-based limits and blocks.
+     */
+    public function getClientIp()
+    {
+        $remote = $_SERVER['REMOTE_ADDR'] ?? null;
+        $trusted = array_filter(array_map('trim', explode(',', getenv('TRUSTED_PROXIES') ?: '')));
+
+        if ($remote !== null && in_array($remote, $trusted, true)) {
+            $forwarded = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '';
+            // Left-most entry is the original client
+            $candidate = trim(explode(',', $forwarded)[0] ?? '');
+            if (filter_var($candidate, FILTER_VALIDATE_IP)) {
+                return $candidate;
+            }
+        }
+
+        return $remote;
     }
 
     /**

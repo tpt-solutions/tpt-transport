@@ -76,6 +76,8 @@ class AuthMiddleware
             $this->updateSessionActivity($user['id'], $request);
 
             // Add user and token info to request
+            // Never attach the password hash to the request; controllers echo $request->user
+            unset($user['password_hash']);
             $request->user = $user;
             $request->token_payload = $payload;
             $request->scopes = $payload['scopes'] ?? [];

@@ -325,10 +325,13 @@ class DataAnonymization
      */
     private function getPersonalData($userId)
     {
-        return $this->db->fetchOne("
+        $row = $this->db->fetchOne("
             SELECT first_name, last_name, email, phone, date_of_birth, gender
             FROM users WHERE id = ?
         ", [$userId]);
+
+        // phone and date_of_birth are stored encrypted; the subject is entitled to the plaintext
+        return $row ? (new Encryption())->decryptFields($row, ['phone', 'date_of_birth']) : $row;
     }
 
     /**

@@ -51,33 +51,48 @@ class RateLimit
      */
     public function recordRequest($identifier, $route, $method, $userAgent = null)
     {
-        $windowStart = $this->getCurrentWindowStart();
-        $windowEnd = $this->getCurrentWindowEnd();
-
-        // Try to update existing record
-        $updated = $this->db->execute("
-            UPDATE rate_limits
-            SET request_count = request_count + 1,
-                last_request_at = NOW(),
-                user_agent = ?,
-                updated_at = NOW()
-            WHERE identifier = ? AND route = ? AND method = ? AND window_start = ?
-        ", [$userAgent, $identifier, $route, $method, $windowStart]);
-
-        if ($updated == 0) {
-            // Create new record
-            $this->db->insert('rate_limits', [
-                'identifier' => $identifier,
-                'identifier_type' => $this->getIdentifierType($identifier),
-                'route' => $route,
-                'method' => $method,
-                'window_start' => $windowStart,
-                'window_end' => $windowEnd,
-                'request_count' => 1,
-                'last_request_at' => date('c'),
-                'user_agent' => $userAgent
-            ]);
+        // Count into the window of every policy that applies, so checkPolicy() reads
+        // the same counter it writes. Each window length gets its own row.
+        $windows = array_unique(array_map(
+            fn($policy) => (int) $policy['window_seconds'],
+            $this->getApplicablePolicies($route, $method)
+        ));
+        if (empty($windows)) {
+            $windows = [60];
         }
+
+        foreach ($windows as $windowSeconds) {
+            $this->recordWindow($identifier, $route, $method, $userAgent, $windowSeconds);
+        }
+    }
+
+    /**
+     * Increment the counter for one identifier/route/method window (atomic upsert).
+     */
+    private function recordWindow($identifier, $route, $method, $userAgent, $windowSeconds)
+    {
+        $windowStart = $this->getCurrentWindowStart($windowSeconds);
+        $windowEnd = $this->getCurrentWindowEnd($windowSeconds);
+
+        $this->db->execute("
+            INSERT INTO rate_limits
+                (identifier, identifier_type, route, method, window_start, window_end,
+                 request_count, last_request_at, user_agent)
+            VALUES (?, ?, ?, ?, ?, ?, 1, NOW(), ?)
+            ON CONFLICT (identifier, route, method, window_start)
+            DO UPDATE SET request_count = rate_limits.request_count + 1,
+                          last_request_at = NOW(),
+                          user_agent = EXCLUDED.user_agent,
+                          updated_at = NOW()
+        ", [
+            $identifier,
+            $this->getIdentifierType($identifier),
+            $route,
+            $method,
+            $windowStart,
+            $windowEnd,
+            $userAgent,
+        ]);
     }
 
     /**
@@ -233,11 +248,43 @@ class RateLimit
      */
     private function loadPolicies()
     {
-        $this->policies = $this->db->fetchAll("
+        $rows = $this->db->fetchAll("
             SELECT * FROM rate_limit_policies
             WHERE is_active = true
             ORDER BY priority DESC
         ");
+
+        // PDO returns PostgreSQL TEXT[] columns as '{a,b}' strings
+        foreach ($rows as &$row) {
+            foreach (['routes', 'methods', 'user_roles'] as $column) {
+                $row[$column] = $this->parsePgArray($row[$column] ?? null);
+            }
+        }
+        unset($row);
+
+        $this->policies = $rows;
+    }
+
+    /**
+     * Convert a PostgreSQL array literal such as {/auth/login,/user/profile} into a PHP array.
+     * Values containing commas or spaces must be double-quoted in the literal.
+     */
+    private function parsePgArray($value)
+    {
+        if (is_array($value)) {
+            return $value;
+        }
+        if ($value === null) {
+            return [];
+        }
+
+        $inner = trim((string) $value);
+        if ($inner === '' || $inner === '{}') {
+            return [];
+        }
+
+        $inner = substr($inner, 1, -1); // strip the braces
+        return array_map('trim', str_getcsv($inner, ',', '"'));
     }
 
     /**

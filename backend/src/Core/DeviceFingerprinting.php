@@ -151,7 +151,7 @@ class DeviceFingerprinting
         try {
             // Get device information
             $device = $this->db->fetchOne("
-                SELECT id, is_blocked, last_seen, first_seen, device_info, ip_address
+                SELECT id, user_id, is_blocked, last_seen, first_seen, device_info, ip_address
                 FROM user_devices
                 WHERE user_id = ? AND fingerprint = ?
             ", [$userId, $fingerprint]);
@@ -440,7 +440,7 @@ class DeviceFingerprinting
             SELECT
                 COUNT(*) as total_devices,
                 SUM(CASE WHEN is_blocked = true THEN 1 ELSE 0 END) as blocked_devices,
-                SUM(CASE WHEN last_seen >= DATE_SUB(NOW(), INTERVAL 7 DAY) THEN 1 ELSE 0 END) as active_devices,
+                SUM(CASE WHEN last_seen >= (NOW() - INTERVAL '7 DAY') THEN 1 ELSE 0 END) as active_devices,
                 MAX(last_seen) as last_activity
             FROM user_devices
             WHERE user_id = ?

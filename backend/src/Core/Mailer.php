@@ -43,6 +43,10 @@ class Mailer
 
         if ($this->driver === 'log') {
             error_log("[TPT] Mail (log driver) to={$to} subject={$subject}");
+            // The body can hold one-time links (password reset). Write it to the log only in development.
+            if (strtolower((string) getenv('APP_ENV')) === 'development') {
+                error_log("[TPT] Mail body (development only): " . str_replace(["\r", "\n"], ' | ', $body));
+            }
             return true;
         }
 
