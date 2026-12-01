@@ -177,3 +177,4 @@ wp-content/cache/
 todo copy.md
 todo.md
 *.zip
+.phpunit.cache/test-results
