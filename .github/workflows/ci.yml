@@ -101,7 +101,7 @@ jobs:
           name: PHP Unit Tests
 
       - name: Upload test results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: phpunit-results
           path: test-results.xml
@@ -166,7 +166,7 @@ jobs:
         run: backend/vendor/bin/phpunit --configuration phpunit.xml --testsuite="Integration Tests" --log-junit=integration-results.xml
 
       - name: Upload integration test results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: integration-results
           path: integration-results.xml
@@ -267,7 +267,7 @@ jobs:
         run: backend/vendor/bin/phpunit --configuration phpunit.xml --testsuite="E2E Tests" --log-junit=e2e-results.xml
 
       - name: Upload E2E test results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-results
           path: e2e-results.xml
@@ -332,7 +332,7 @@ jobs:
         run: backend/vendor/bin/phpunit --configuration phpunit.xml --testsuite="Load Tests" --log-junit=load-results.xml
 
       - name: Upload load test results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: load-results
           path: load-results.xml
@@ -397,7 +397,7 @@ jobs:
         run: backend/vendor/bin/phpunit --configuration phpunit.xml --testsuite="Security Tests" --log-junit=security-results.xml
 
       - name: Upload security test results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: security-results
           path: security-results.xml
@@ -462,7 +462,7 @@ jobs:
         run: backend/vendor/bin/phpunit --configuration phpunit.xml --testsuite="GPS Tests" --log-junit=gps-results.xml
 
       - name: Upload GPS test results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gps-results
           path: gps-results.xml
@@ -527,7 +527,7 @@ jobs:
         run: backend/vendor/bin/phpunit --configuration phpunit.xml --testsuite="Performance Tests" --log-junit=performance-results.xml
 
       - name: Upload performance test results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: performance-results
           path: performance-results.xml
@@ -690,7 +690,7 @@ jobs:
           echo "" >> test-report.md
 
       - name: Upload test report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-report
           path: test-report.md

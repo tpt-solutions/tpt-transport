@@ -1,5 +1,5 @@
 # Multi-stage build for optimized production image
-FROM php:8.4-fpm-alpine AS base
+FROM php:8.6-fpm-alpine AS base
 
 # Install system dependencies
 RUN apk add --no-cache \
