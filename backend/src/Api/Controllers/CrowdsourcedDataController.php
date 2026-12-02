@@ -337,7 +337,7 @@ class CrowdsourcedDataController
             'start_time' => 'required',
             'end_time' => 'required',
             'transport_mode' => 'in:walking,bicycle,motorcycle,car,bus,train,ferry',
-            'route_id' => 'numeric'
+            'route_id' => 'uuid'
         ]);
 
         if (!$validation) {

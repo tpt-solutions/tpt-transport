@@ -42,7 +42,7 @@ class TripController
         // Validate input
         $validation = $request->validate([
             'start_location' => 'required',
-            'route_id' => 'numeric',
+            'route_id' => 'uuid',
             'group_id' => 'numeric',
             'checkin_method' => 'in:manual,qr,auto,nfc'
         ]);
@@ -555,7 +555,7 @@ class TripController
 
         // Validate input
         $validation = $request->validate([
-            'route_id' => 'required|numeric'
+            'route_id' => 'required|uuid'
         ]);
 
         if (!$validation) {

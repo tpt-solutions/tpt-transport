@@ -350,7 +350,7 @@ class ProviderController
             'license_plate' => 'required|min:1|max:20',
             'vehicle_type' => 'required|in:bus,train,ferry,taxi,van,other',
             'capacity' => 'required|numeric|min:1',
-            'route_id' => 'numeric'
+            'route_id' => 'uuid'
         ]);
 
         if (!$validation) {

@@ -31,7 +31,7 @@ class FareController
             'user_id' => 'required',
             'distance_km' => 'required|numeric|min:0',
             'start_time' => 'required',
-            'route_id' => 'numeric',
+            'route_id' => 'uuid',
             'fare_scheme_id' => 'numeric'
         ]);
 
@@ -81,7 +81,7 @@ class FareController
             'user_id' => 'numeric',
             'distance_km' => 'numeric|min:0',
             'start_time' => 'required',
-            'route_id' => 'numeric',
+            'route_id' => 'uuid',
             'fare_scheme_id' => 'numeric'
         ]);
 
