@@ -1010,7 +1010,11 @@ class SupportAdminController
             $met = "NOT (sla.is_response_sla_breached OR sla.is_resolution_sla_breached)";
 
             $overall = $this->db->fetchOne("
-                SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE {$met}) AS met {$base}
+                SELECT COUNT(*) AS total,
+                       COUNT(*) FILTER (WHERE {$met}) AS met,
+                       COUNT(*) FILTER (WHERE NOT sla.is_response_sla_breached) AS first_response_met,
+                       COUNT(*) FILTER (WHERE NOT sla.is_resolution_sla_breached) AS resolution_met
+                {$base}
             ");
             $total = (int) ($overall['total'] ?? 0);
             $ratio = fn ($met, $total) => $total > 0 ? round($met / $total, 4) : null;
@@ -1049,6 +1053,8 @@ class SupportAdminController
 
             return $this->response->success([
                 'overall' => $ratio((int) ($overall['met'] ?? 0), $total),
+                'first_response_compliance' => $ratio((int) ($overall['first_response_met'] ?? 0), $total),
+                'resolution_compliance' => $ratio((int) ($overall['resolution_met'] ?? 0), $total),
                 'tracked_tickets' => $total,
                 'by_priority' => $byPriority,
                 'by_category' => $byCategory,

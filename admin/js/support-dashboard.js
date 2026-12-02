@@ -835,6 +835,18 @@
             adapt: (r) => ({ data: r.roles || [] })
         },
         {
+            match: /^\/support\/sla\/metrics$/,
+            method: 'GET',
+            path: () => '/supportadmin/getSlaCompliance',
+            adapt: (r) => ({
+                data: {
+                    overall_compliance: r.overall,
+                    first_response_compliance: r.first_response_compliance,
+                    resolution_compliance: r.resolution_compliance,
+                },
+            })
+        },
+        {
             match: /^\/support\/sla\/trends$/,
             method: 'GET',
             path: () => '/supportadmin/getSlaTrends',
