@@ -811,6 +811,12 @@
             adapt: (r) => ({ data: r.schedules || [] })
         },
         {
+            match: /^\/support\/team\/performance$/,
+            method: 'GET',
+            path: () => '/supportadmin/getTeamPerformance',
+            adapt: (r) => ({ data: r.performance ?? null })
+        },
+        {
             match: /^\/support\/team\/roles$/,
             method: 'GET',
             path: () => '/supportadmin/getTeamRoles',
@@ -4450,31 +4456,33 @@
             return;
         }
 
+        // Missing values show as a dash; a trend with no history is left out, not shown as 0%
+        const pct = (v) => (v === null || v === undefined) ? '—' : `${Math.round(v * 100)}%`;
+        const time = (v) => (v === null || v === undefined) ? '—' : formatTime(v);
+        const trend = (v) => (v === null || v === undefined) ? '' : `
+                        <div class="metric-trend ${v > 0 ? 'positive' : 'negative'}">
+                            ${v > 0 ? '↗' : '↘'} ${Math.abs(v)}%
+                        </div>`;
+
         const performanceHtml = `
             <div class="performance-overview">
                 <div class="performance-metrics">
                     <div class="metric-card">
                         <h4>Team Average Response Time</h4>
-                        <div class="metric-value">${formatTime(performance.avg_response_time)}</div>
-                        <div class="metric-trend ${performance.response_trend > 0 ? 'positive' : 'negative'}">
-                            ${performance.response_trend > 0 ? '↗' : '↘'} ${Math.abs(performance.response_trend)}%
-                        </div>
+                        <div class="metric-value">${time(performance.avg_response_time)}</div>
+                        ${trend(performance.response_trend)}
                     </div>
 
                     <div class="metric-card">
                         <h4>Team Resolution Rate</h4>
-                        <div class="metric-value">${Math.round(performance.resolution_rate * 100)}%</div>
-                        <div class="metric-trend ${performance.resolution_trend > 0 ? 'positive' : 'negative'}">
-                            ${performance.resolution_trend > 0 ? '↗' : '↘'} ${Math.abs(performance.resolution_trend)}%
-                        </div>
+                        <div class="metric-value">${pct(performance.resolution_rate)}</div>
+                        ${trend(performance.resolution_trend)}
                     </div>
 
                     <div class="metric-card">
                         <h4>Team CSAT Score</h4>
-                        <div class="metric-value">${Math.round(performance.csat_score * 100)}%</div>
-                        <div class="metric-trend ${performance.csat_trend > 0 ? 'positive' : 'negative'}">
-                            ${performance.csat_trend > 0 ? '↗' : '↘'} ${Math.abs(performance.csat_trend)}%
-                        </div>
+                        <div class="metric-value">${pct(performance.csat_score)}</div>
+                        ${trend(performance.csat_trend)}
                     </div>
                 </div>
 
@@ -4495,9 +4503,9 @@
                                 <tr>
                                     <td>${escapeHtml(agent.name)}</td>
                                     <td>${agent.tickets_resolved}</td>
-                                    <td>${formatTime(agent.avg_response_time)}</td>
-                                    <td>${Math.round(agent.resolution_rate * 100)}%</td>
-                                    <td>${Math.round(agent.csat_score * 100)}%</td>
+                                    <td>${time(agent.avg_response_time)}</td>
+                                    <td>${pct(agent.resolution_rate)}</td>
+                                    <td>${pct(agent.csat_score)}</td>
                                     <td>
                                         <div class="performance-rating">
                                             <div class="rating-stars">

@@ -704,6 +704,82 @@ class SupportAdminController
     }
 
     /**
+     * Team and per-agent performance, all time, from the tickets assigned to each agent.
+     * Response times are minutes from ticket creation to first response. Satisfaction is
+     * agents' stored rating on a 0 to 5 scale, shown as a fraction of 5. Trends need history the
+     * app does not keep, so they are null.
+     * GET /api/supportadmin/getTeamPerformance
+     */
+    public function getTeamPerformance(Request $request)
+    {
+        try {
+            $agents = $this->db->fetchAll("
+                SELECT sa.user_id,
+                       COALESCE(u.name, u.email) AS name,
+                       sa.satisfaction_rating,
+                       COUNT(t.id) AS assigned,
+                       COUNT(t.id) FILTER (WHERE t.status IN ('resolved', 'closed')) AS resolved,
+                       AVG(EXTRACT(EPOCH FROM (t.first_response_at - t.created_at)) / 60)
+                           FILTER (WHERE t.first_response_at IS NOT NULL) AS avg_response_minutes
+                FROM support_agents sa
+                JOIN users u ON u.id = sa.user_id
+                LEFT JOIN support_tickets t ON t.assigned_agent_id = sa.user_id
+                WHERE sa.is_active = true
+                GROUP BY sa.user_id, u.name, u.email, sa.satisfaction_rating
+                ORDER BY name
+            ");
+
+            if (empty($agents)) {
+                return $this->response->success(['performance' => null]);
+            }
+
+            $totalAssigned = 0;
+            $totalResolved = 0;
+            $rated = [];
+            $rows = [];
+            foreach ($agents as $agent) {
+                $assigned = (int) $agent['assigned'];
+                $resolved = (int) $agent['resolved'];
+                $rating = (float) $agent['satisfaction_rating'];
+                $totalAssigned += $assigned;
+                $totalResolved += $resolved;
+                if ($rating > 0) {
+                    $rated[] = $rating;
+                }
+                $rows[] = [
+                    'name' => $agent['name'],
+                    'tickets_resolved' => $resolved,
+                    'avg_response_time' => $agent['avg_response_minutes'] !== null
+                        ? round((float) $agent['avg_response_minutes'], 1) : null,
+                    'resolution_rate' => $assigned > 0 ? round($resolved / $assigned, 4) : null,
+                    'csat_score' => $rating > 0 ? round($rating / 5, 4) : null,
+                    'rating' => (int) round($rating),
+                ];
+            }
+
+            $teamResponse = $this->db->fetchValue("
+                SELECT AVG(EXTRACT(EPOCH FROM (first_response_at - created_at)) / 60)
+                FROM support_tickets
+                WHERE first_response_at IS NOT NULL AND assigned_agent_id IS NOT NULL
+            ");
+
+            return $this->response->success(['performance' => [
+                'avg_response_time' => $teamResponse !== null ? round((float) $teamResponse, 1) : null,
+                'resolution_rate' => $totalAssigned > 0 ? round($totalResolved / $totalAssigned, 4) : null,
+                'csat_score' => $rated ? round(array_sum($rated) / count($rated) / 5, 4) : null,
+                'response_trend' => null,
+                'resolution_trend' => null,
+                'csat_trend' => null,
+                'agents' => $rows,
+            ]]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get team performance: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve team performance', 500);
+        }
+    }
+
+    /**
      * Weekly availability of support agents, one entry per agent per day, with each available
      * period as whole hours. day_of_week follows the table: 0 = Sunday.
      * GET /api/supportadmin/getTeamSchedules
