@@ -13,6 +13,7 @@ class User extends Model
     protected $table = 'users';
     protected $fillable = [
         'email',
+        'phone_lookup_hash', // computed in create()/update(); never taken from input
         'password_hash',
         'first_name',
         'last_name',
@@ -91,11 +92,23 @@ class User extends Model
     }
 
     /**
+     * Set phone_lookup_hash from a plain phone in $data (overrides anything the caller sent)
+     */
+    private function withPhoneLookupHash($data)
+    {
+        if (array_key_exists('phone', $data)) {
+            $data['phone_lookup_hash'] = \TPT\Core\PhoneLookup::hash($data['phone']);
+        }
+        return $data;
+    }
+
+    /**
      * Override create method to encrypt sensitive fields
      */
     public function create($data)
     {
-        // Encrypt sensitive fields before saving
+        // Lookup hash first, from the plain number; then encrypt the number itself
+        $data = $this->withPhoneLookupHash($data);
         $data = $this->encryption->encryptFields($data, $this->encryptedFields);
 
         return parent::create($data);
@@ -106,7 +119,7 @@ class User extends Model
      */
     public function update($id, $data)
     {
-        // Encrypt sensitive fields before updating
+        $data = $this->withPhoneLookupHash($data);
         $data = $this->encryption->encryptFields($data, $this->encryptedFields);
 
         return parent::update($id, $data);

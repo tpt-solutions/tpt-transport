@@ -30,8 +30,9 @@ class AuthController
     public function login(Request $request)
     {
         // Validate input
+        // The identifier is an email address or a phone number (matched through phone_lookup_hash)
         $validation = $request->validate([
-            'email' => 'required|email',
+            'email' => 'required',
             'password' => 'required|min:6'
         ]);
 
@@ -39,7 +40,15 @@ class AuthController
             return Response::validationError($request->errors());
         }
 
-        $email = $request->input('email');
+        $identifier = (string) $request->input('email');
+        $validIdentifier = str_contains($identifier, '@')
+            ? (bool) filter_var($identifier, FILTER_VALIDATE_EMAIL)
+            : \TPT\Core\PhoneLookup::normalise($identifier) !== null;
+        if (!$validIdentifier) {
+            return Response::validationError(['email' => ['Enter a valid email address or phone number']]);
+        }
+
+        $email = $identifier;
         $password = $request->input('password');
 
         // Full login flow: account lockout, failed-attempt logging, MFA and refresh tokens

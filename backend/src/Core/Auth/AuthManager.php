@@ -555,6 +555,19 @@ class AuthManager
     }
 
     /**
+     * Phone lookup hash for an identifier that may be a phone number. Emails are not hashed:
+     * their digits could otherwise match a phone number. Returns '' (matches nothing) when the
+     * identifier is not a usable phone.
+     */
+    private function phoneHashFor($identifier)
+    {
+        if (!is_string($identifier) || str_contains($identifier, '@')) {
+            return '';
+        }
+        return \TPT\Core\PhoneLookup::hash($identifier) ?? '';
+    }
+
+    /**
      * Find user by credentials
      */
     private function findUserByCredentials($credentials)
@@ -564,8 +577,8 @@ class AuthManager
         return $this->db->fetchOne("
             SELECT id, email, password_hash, is_active, email_verified
             FROM users
-            WHERE email = ? OR phone = ?
-        ", [$identifier, $identifier]);
+            WHERE email = ? OR phone_lookup_hash = ?
+        ", [$identifier, $this->phoneHashFor($identifier)]);
     }
 
     /**
@@ -607,11 +620,11 @@ class AuthManager
             SELECT locked_until
             FROM account_lockouts
             WHERE (user_id IS NOT NULL AND user_id = (
-                SELECT id FROM users WHERE email = ? OR phone = ?
+                SELECT id FROM users WHERE email = ? OR phone_lookup_hash = ?
             )) OR identifier = ?
             ORDER BY created_at DESC
             LIMIT 1
-        ", [$identifier, $identifier, $identifier]);
+        ", [$identifier, $this->phoneHashFor($identifier), $identifier]);
 
         if (!$result) {
             return false;
