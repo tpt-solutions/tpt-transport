@@ -805,6 +805,12 @@
             })
         },
         {
+            match: /^\/support\/team\/schedules$/,
+            method: 'GET',
+            path: () => '/supportadmin/getTeamSchedules',
+            adapt: (r) => ({ data: r.schedules || [] })
+        },
+        {
             match: /^\/support\/team\/roles$/,
             method: 'GET',
             path: () => '/supportadmin/getTeamRoles',

@@ -704,6 +704,51 @@ class SupportAdminController
     }
 
     /**
+     * Weekly availability of support agents, one entry per agent per day, with each available
+     * period as whole hours. day_of_week follows the table: 0 = Sunday.
+     * GET /api/supportadmin/getTeamSchedules
+     */
+    public function getTeamSchedules(Request $request)
+    {
+        try {
+            $days = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+
+            $rows = $this->db->fetchAll("
+                SELECT sas.day_of_week, sas.start_time, sas.end_time,
+                       COALESCE(u.name, u.email) AS agent_name
+                FROM support_agent_schedules sas
+                JOIN support_agents sa ON sa.id = sas.agent_id
+                JOIN users u ON u.id = sa.user_id
+                WHERE sas.is_available = true AND sa.is_active = true
+                ORDER BY agent_name, sas.day_of_week, sas.start_time
+            ");
+
+            $schedules = [];
+            foreach ($rows as $row) {
+                $day = $days[(int) $row['day_of_week']] ?? null;
+                if ($day === null) {
+                    continue;
+                }
+                $key = $row['agent_name'] . '|' . $day;
+                if (!isset($schedules[$key])) {
+                    $schedules[$key] = ['day' => $day, 'agent_name' => $row['agent_name'], 'shifts' => []];
+                }
+                $schedules[$key]['shifts'][] = [
+                    'start_hour' => (int) substr($row['start_time'], 0, 2),
+                    'end_hour' => (int) ceil((strtotime($row['end_time']) - strtotime('today')) / 3600),
+                    'type' => 'available',
+                ];
+            }
+
+            return $this->response->success(['schedules' => array_values($schedules)]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get team schedules: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve team schedules', 500);
+        }
+    }
+
+    /**
      * Roles the support team is organised around, with their members and permissions
      * GET /api/supportadmin/getTeamRoles
      */
