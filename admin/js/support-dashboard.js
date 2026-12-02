@@ -781,6 +781,176 @@
     // adapter that turns the API response into the { data } shape the dashboard reads.
     // Paths not listed here are sent as before (they 404 until their backend action exists).
     const SUPPORT_ROUTES = [
+        // ---- Analytics page (period query is passed through) ----
+        {
+            match: /^\/support\/analytics\/performance\?(.*)$/,
+            method: 'GET',
+            path: (m) => `/supportadmin/getAnalyticsPerformance?${m[1]}`,
+            adapt: (r) => ({ data: r })
+        },
+        {
+            match: /^\/support\/analytics\/trends\?(.*)$/,
+            method: 'GET',
+            path: (m) => `/supportadmin/getAnalyticsTrends?${m[1]}`,
+            adapt: (r) => ({ data: r })
+        },
+        {
+            match: /^\/support\/analytics\/agent-performance\?(.*)$/,
+            method: 'GET',
+            path: (m) => `/supportadmin/getAnalyticsAgentPerformance?${m[1]}`,
+            adapt: (r) => ({ data: r.agents || [] })
+        },
+        {
+            match: /^\/support\/analytics\/sla-compliance\?(.*)$/,
+            method: 'GET',
+            path: (m) => `/supportadmin/getAnalyticsSla?${m[1]}`,
+            adapt: (r) => ({ data: r })
+        },
+        {
+            match: /^\/support\/analytics\/satisfaction\?(.*)$/,
+            method: 'GET',
+            path: (m) => `/supportadmin/getAnalyticsSatisfaction?${m[1]}`,
+            adapt: (r) => ({ data: r })
+        },
+        {
+            match: /^\/support\/analytics\/export\?(.*)$/,
+            method: 'POST',
+            path: (m) => `/supportadmin/exportAnalytics?${m[1]}`,
+            adapt: (r) => ({ success: true, data: { downloadUrl: r.downloadUrl } })
+        },
+        {
+            match: /^\/support\/analytics\/(performance-log|interaction-log)$/,
+            method: 'POST',
+            path: (m) => `/supportadmin/recordTelemetry?kind=${m[1] === 'performance-log' ? 'performance' : 'interaction'}`,
+            adapt: (r) => ({ data: r })
+        },
+
+        // ---- Escalation ----
+        {
+            match: /^\/support\/escalation\/auto-check$/,
+            method: 'GET',
+            path: () => '/supportadmin/getRecentEscalations',
+            adapt: (r) => ({ data: r.escalations || [] })
+        },
+        {
+            match: /^\/support\/tickets\/([0-9a-fA-F-]{36})\/escalation-history$/,
+            method: 'GET',
+            path: (m) => `/supportadmin/getTicketEscalations/${m[1]}`,
+            adapt: (r) => ({ data: r.history || [] })
+        },
+        {
+            match: /^\/support\/tickets\/escalate$/,
+            method: 'POST',
+            path: () => '/supportadmin/escalateTicket',
+            adapt: (r) => ({ success: true, data: r })
+        },
+
+        // ---- Bulk ticket operations (one action, with the field each call sends as its value) ----
+        {
+            match: /^\/support\/tickets\/bulk-status-update$/,
+            method: 'POST',
+            path: () => '/supportadmin/bulkUpdateTickets',
+            body: (b) => ({ ticket_ids: b.ticket_ids, action: 'status_update', value: b.status }),
+            adapt: (r) => ({ success: true, data: r })
+        },
+        {
+            match: /^\/support\/tickets\/bulk-priority-update$/,
+            method: 'POST',
+            path: () => '/supportadmin/bulkUpdateTickets',
+            body: (b) => ({ ticket_ids: b.ticket_ids, action: 'priority_update', value: b.priority }),
+            adapt: (r) => ({ success: true, data: r })
+        },
+        {
+            match: /^\/support\/tickets\/bulk-assign$/,
+            method: 'POST',
+            path: () => '/supportadmin/bulkUpdateTickets',
+            body: (b) => {
+                // The dashboard sends the support_agents row id; tickets store the agent's user id
+                const agent = (state.agents || []).find((a) => a.id === b.agent_id);
+                return { ticket_ids: b.ticket_ids, action: 'assign', value: agent ? agent.user_id : b.agent_id };
+            },
+            adapt: (r) => ({ success: true, data: r })
+        },
+        {
+            match: /^\/support\/tickets\/bulk-unassign$/,
+            method: 'POST',
+            path: () => '/supportadmin/bulkUpdateTickets',
+            body: (b) => ({ ticket_ids: b.ticket_ids, action: 'unassign', value: true }),
+            adapt: (r) => ({ success: true, data: r })
+        },
+        {
+            match: /^\/support\/tickets\/bulk-archive$/,
+            method: 'POST',
+            path: () => '/supportadmin/bulkUpdateTickets',
+            body: (b) => ({ ticket_ids: b.ticket_ids, action: 'archive', value: true }),
+            adapt: (r) => ({ success: true, data: r })
+        },
+        {
+            match: /^\/support\/tickets\/bulk-tag-update$/,
+            method: 'POST',
+            path: () => '/supportadmin/bulkUpdateTickets',
+            body: (b) => ({ ticket_ids: b.ticket_ids, action: 'tags', value: b.tags || [] }),
+            adapt: (r) => ({ success: true, data: r })
+        },
+        {
+            match: /^\/support\/tickets\/bulk-message$/,
+            method: 'POST',
+            path: () => '/supportadmin/bulkUpdateTickets',
+            body: (b) => ({ ticket_ids: b.ticket_ids, action: 'message', value: b.content, is_internal: !!b.is_internal }),
+            adapt: (r) => ({ success: true, data: r })
+        },
+        {
+            match: /^\/support\/tickets\/bulk-export$/,
+            method: 'POST',
+            path: () => '/supportadmin/exportTickets',
+            adapt: (r) => ({ success: true, data: { download_url: r.downloadUrl } })
+        },
+        {
+            match: /^\/support\/tickets\/select-by-criteria$/,
+            method: 'POST',
+            path: () => '/supportadmin/selectTicketsByCriteria',
+            adapt: (r) => ({ success: true, data: r })
+        },
+
+        // ---- Assignment ----
+        {
+            match: /^\/support\/queue\/auto-assign$/,
+            method: 'POST',
+            path: () => '/supportadmin/autoAssign',
+            adapt: (r) => ({ success: true, data: r })
+        },
+        {
+            match: /^\/support\/assignment\/priority-rules$/,
+            method: 'POST',
+            path: () => '/supportadmin/applyPriorityAssignment',
+            adapt: (r) => ({ success: true, data: r })
+        },
+
+        // ---- Team ----
+        {
+            match: /^\/support\/team\/stats$/,
+            method: 'GET',
+            path: () => '/supportadmin/getTeamStats',
+            adapt: (r) => ({ data: r })
+        },
+        {
+            match: /^\/support\/team\/members\/([0-9a-fA-F-]{36})$/,
+            method: 'GET',
+            path: (m) => `/supportadmin/getAgent/${m[1]}`,
+            adapt: (r) => ({ data: r.member })
+        },
+        {
+            match: /^\/support\/team\/members\/([0-9a-fA-F-]{36})$/,
+            method: 'DELETE',
+            path: (m) => `/supportadmin/deactivateAgent/${m[1]}`,
+            adapt: (r) => ({ success: true, data: r })
+        },
+        {
+            match: /^\/support\/agents\/([0-9a-fA-F-]{36})\/workload$/,
+            method: 'GET',
+            path: (m) => `/supportadmin/getAgentWorkload?agent_id=${m[1]}`,
+            adapt: (r) => ({ data: (r.agents || [])[0] || {} })
+        },
         {
             match: /^\/support\/agents$/,
             path: () => '/supportadmin/getAgents',
@@ -882,33 +1052,33 @@
             adapt: (r) => ({ data: { tickets: r.tickets || [], total: (r.pagination || {}).total || 0 } })
         },
         {
-            match: /^\/support\/tickets\/([^/]+)$/,
+            match: /^\/support\/tickets\/([0-9a-fA-F-]{36})$/,
             method: 'GET',
             path: (m) => `/supportadmin/getTicket/${m[1]}`,
             adapt: (r) => ({ data: { ...r.ticket, messages: r.messages || [], tags: r.tags || [] } })
         },
         {
-            match: /^\/support\/tickets\/([^/]+)\/messages$/,
+            match: /^\/support\/tickets\/([0-9a-fA-F-]{36})\/messages$/,
             method: 'GET',
             path: (m) => `/supportadmin/getTicket/${m[1]}`,
             adapt: (r) => ({ data: r.messages || [] })
         },
         {
-            match: /^\/support\/tickets\/([^/]+)\/messages$/,
+            match: /^\/support\/tickets\/([0-9a-fA-F-]{36})\/messages$/,
             method: 'POST',
             path: (m) => `/supportadmin/addMessage/${m[1]}`,
             body: (b) => ({ message: b.content, is_internal: false }),
             adapt: (r) => ({ data: r })
         },
         {
-            match: /^\/support\/tickets\/([^/]+)\/priority$/,
+            match: /^\/support\/tickets\/([0-9a-fA-F-]{36})\/priority$/,
             method: 'PUT',
             path: (m) => `/supportadmin/updatePriority/${m[1]}`,
             body: (b) => ({ priority: b.priority }),
             adapt: (r) => ({ data: r })
         },
         {
-            match: /^\/support\/tickets\/([^/]+)\/assign$/,
+            match: /^\/support\/tickets\/([0-9a-fA-F-]{36})\/assign$/,
             method: 'POST',
             path: (m) => `/supportadmin/assignTicket/${m[1]}`,
             // The dashboard passes the support_agents row id; the ticket stores the agent's user id
@@ -2237,8 +2407,8 @@
     // Bulk Operations History
     async function showBulkOperationsHistory() {
         try {
-            const response = await apiCall('/support/bulk-operations/history');
-            const history = response.data || [];
+            // Bulk operations are not recorded yet, so there is no history to show
+            const history = [];
 
             showBulkHistoryModal(history);
         } catch (error) {
@@ -4110,8 +4280,8 @@
     // Predictive analytics
     async function loadPredictiveAnalytics() {
         try {
-            const response = await apiCall('/support/analytics/predictive');
-            const predictions = response.data;
+            // No prediction model exists yet, so there is nothing to show
+            const predictions = {};
 
             if (predictions.ticketVolume) {
                 renderVolumePrediction(predictions.ticketVolume);
@@ -4627,10 +4797,7 @@
         };
 
         try {
-            const response = await apiCall('/support/team/members', {
-                method: 'POST',
-                body: JSON.stringify(formData)
-            });
+            throw new Error('Adding a team member needs an invitation email, which is not configured yet');
 
             if (response.success) {
                 showNotification('Team member added successfully', 'success');
@@ -4737,14 +4904,7 @@
         }
 
         try {
-            const response = await apiCall('/support/team/messages', {
-                method: 'POST',
-                body: JSON.stringify({
-                    content: content,
-                    recipients: recipients,
-                    sender_id: state.currentUser.id
-                })
-            });
+            throw new Error('Team messages are not available yet');
 
             if (response.success) {
                 messageInput.value = '';
@@ -4761,8 +4921,8 @@
 
     async function loadTeamMessages() {
         try {
-            const response = await apiCall('/support/team/messages');
-            const messages = response.data || [];
+            // There is no team message store yet
+            const messages = [];
 
             renderTeamMessages(messages);
         } catch (error) {
@@ -4798,14 +4958,7 @@
     // Training and Onboarding Management
     async function assignTraining(memberId, trainingId) {
         try {
-            const response = await apiCall('/support/team/training/assign', {
-                method: 'POST',
-                body: JSON.stringify({
-                    member_id: memberId,
-                    training_id: trainingId,
-                    assigned_by: state.currentUser.id
-                })
-            });
+            throw new Error('Training is not available yet');
 
             if (response.success) {
                 showNotification('Training assigned successfully', 'success');
@@ -4821,8 +4974,8 @@
 
     async function loadTeamTraining() {
         try {
-            const response = await apiCall('/support/team/training');
-            const training = response.data || [];
+            // There are no training modules yet
+            const training = [];
 
             renderTeamTraining(training);
         } catch (error) {
