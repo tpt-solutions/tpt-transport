@@ -835,6 +835,12 @@
             adapt: (r) => ({ data: r.roles || [] })
         },
         {
+            match: /^\/support\/sla\/trends$/,
+            method: 'GET',
+            path: () => '/supportadmin/getSlaTrends',
+            adapt: (r) => ({ data: r })
+        },
+        {
             match: /^\/support\/sla\/compliance$/,
             method: 'GET',
             path: () => '/supportadmin/getSlaCompliance',
@@ -3347,6 +3353,11 @@
         const container = document.getElementById('sla-trends');
         if (!container) return;
 
+        if (!trends || !trends.points || trends.points.length === 0) {
+            container.innerHTML = '<div class="empty-state"><p>No tracked tickets in the last 30 days</p></div>';
+            return;
+        }
+
         const trendsHtml = `
             <div class="sla-trends-chart">
                 <div class="trends-header">
@@ -3385,17 +3396,15 @@
                     <div class="trend-metrics">
                         <div class="trend-metric">
                             <span class="metric-label">Trend:</span>
-                            <span class="metric-value ${trends.overall_trend > 0 ? 'positive' : 'negative'}">
-                                ${trends.overall_trend > 0 ? '↗' : '↘'} ${Math.abs(trends.overall_trend)}%
-                            </span>
+                            <span class="metric-value ${trends.overall_trend > 0 ? 'positive' : 'negative'}">${trends.overall_trend === null ? '—' : (trends.overall_trend > 0 ? '↗' : '↘') + ' ' + Math.abs(trends.overall_trend) + '%'}</span>
                         </div>
                         <div class="trend-metric">
                             <span class="metric-label">Best Day:</span>
-                            <span class="metric-value">${Math.round(trends.best_day * 100)}%</span>
+                            <span class="metric-value">${trends.best_day === null ? '—' : Math.round(trends.best_day * 100) + '%'}</span>
                         </div>
                         <div class="trend-metric">
                             <span class="metric-label">Worst Day:</span>
-                            <span class="metric-value">${Math.round(trends.worst_day * 100)}%</span>
+                            <span class="metric-value">${trends.worst_day === null ? '—' : Math.round(trends.worst_day * 100) + '%'}</span>
                         </div>
                     </div>
                 </div>

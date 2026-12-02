@@ -704,6 +704,62 @@ class SupportAdminController
     }
 
     /**
+     * Daily SLA compliance over the last 30 days, from the tracked tickets created each day.
+     * Only days with tracked tickets appear. overall_trend is the average of the last 7 such
+     * days minus the average of the 7 before, in percentage points (null if either side is empty).
+     * GET /api/supportadmin/getSlaTrends
+     */
+    public function getSlaTrends(Request $request)
+    {
+        try {
+            $rows = $this->db->fetchAll("
+                SELECT DATE(t.created_at) AS day,
+                       COUNT(*) AS total,
+                       COUNT(*) FILTER (WHERE NOT (sla.is_response_sla_breached OR sla.is_resolution_sla_breached)) AS met
+                FROM support_ticket_sla_tracking sla
+                JOIN support_tickets t ON t.id = sla.ticket_id
+                WHERE t.created_at >= NOW() - INTERVAL '30 days'
+                GROUP BY DATE(t.created_at)
+                ORDER BY day
+            ");
+
+            $points = [];
+            foreach ($rows as $row) {
+                $total = (int) $row['total'];
+                if ($total === 0) {
+                    continue;
+                }
+                $points[] = [
+                    'date' => $row['day'],
+                    'compliance' => round(((int) $row['met']) / $total, 4),
+                ];
+            }
+
+            $values = array_column($points, 'compliance');
+            $trend = null;
+            if (count($values) >= 2) {
+                $recent = array_slice($values, -7);
+                // The seven days before the recent seven (fewer if there are not seven)
+                $previous = array_slice($values, max(0, count($values) - 14), min(7, count($values) - 7));
+                if ($previous) {
+                    $trend = round((array_sum($recent) / count($recent) - array_sum($previous) / count($previous)) * 100, 1);
+                }
+            }
+
+            return $this->response->success([
+                'points' => $points,
+                'best_day' => $values ? max($values) : null,
+                'worst_day' => $values ? min($values) : null,
+                'overall_trend' => $trend,
+            ]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get SLA trends: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve SLA trends', 500);
+        }
+    }
+
+    /**
      * SLA policies: one per category and priority, with their response and resolution targets
      * GET /api/supportadmin/getSlaPolicies
      */
