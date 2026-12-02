@@ -704,6 +704,72 @@ class SupportAdminController
     }
 
     /**
+     * Open tickets nobody is assigned to, oldest first
+     * GET /api/supportadmin/getUnassignedQueue
+     */
+    public function getUnassignedQueue(Request $request)
+    {
+        try {
+            $tickets = $this->db->fetchAll("
+                SELECT t.id, t.subject, t.priority, t.status, t.created_at,
+                       COALESCE(c.name, 'Uncategorised') AS category,
+                       COALESCE(u.name, u.email) AS customer_name,
+                       NULL::uuid AS agent_id
+                FROM support_tickets t
+                LEFT JOIN support_categories c ON c.id = t.category_id
+                LEFT JOIN users u ON u.id = t.user_id
+                WHERE t.assigned_agent_id IS NULL
+                  AND t.status IN ('open', 'waiting_for_admin', 'escalated')
+                ORDER BY CASE t.priority
+                    WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END,
+                    t.created_at
+                LIMIT 100
+            ");
+
+            return $this->response->success(['tickets' => $tickets]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get unassigned queue: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve the unassigned queue', 500);
+        }
+    }
+
+    /**
+     * Each active agent with the tickets they hold now. workload is held / max concurrent (0 to 1+).
+     * GET /api/supportadmin/getAgentWorkload
+     */
+    public function getAgentWorkload(Request $request)
+    {
+        try {
+            $agents = $this->db->fetchAll("
+                SELECT sa.id, COALESCE(u.name, u.email) AS name,
+                       sa.max_concurrent_tickets,
+                       COUNT(t.id) FILTER (WHERE t.status NOT IN ('resolved', 'closed')) AS active_tickets
+                FROM support_agents sa
+                JOIN users u ON u.id = sa.user_id
+                LEFT JOIN support_tickets t ON t.assigned_agent_id = sa.user_id
+                WHERE sa.is_active = true
+                GROUP BY sa.id, u.name, u.email, sa.max_concurrent_tickets
+                ORDER BY name
+            ");
+
+            foreach ($agents as &$agent) {
+                $max = max(1, (int) $agent['max_concurrent_tickets']);
+                $agent['active_tickets'] = (int) $agent['active_tickets'];
+                $agent['workload'] = round($agent['active_tickets'] / $max, 4);
+                $agent['available'] = $agent['active_tickets'] < $max;
+            }
+            unset($agent);
+
+            return $this->response->success(['agents' => $agents]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get agent workload: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve agent workload', 500);
+        }
+    }
+
+    /**
      * Daily SLA compliance over the last 30 days, from the tracked tickets created each day.
      * Only days with tracked tickets appear. overall_trend is the average of the last 7 such
      * days minus the average of the 7 before, in percentage points (null if either side is empty).

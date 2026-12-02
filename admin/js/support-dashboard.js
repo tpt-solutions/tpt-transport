@@ -835,6 +835,18 @@
             adapt: (r) => ({ data: r.roles || [] })
         },
         {
+            match: /^\/support\/queue\/unassigned$/,
+            method: 'GET',
+            path: () => '/supportadmin/getUnassignedQueue',
+            adapt: (r) => ({ data: r.tickets || [] })
+        },
+        {
+            match: /^\/support\/agents\/workload$/,
+            method: 'GET',
+            path: () => '/supportadmin/getAgentWorkload',
+            adapt: (r) => ({ data: r.agents || [] })
+        },
+        {
             match: /^\/support\/sla\/metrics$/,
             method: 'GET',
             path: () => '/supportadmin/getSlaCompliance',
