@@ -13,6 +13,20 @@ class PrivacyController
 {
     private $db;
 
+    /** Decode the JSONB settings columns, which PDO returns as text */
+    private function decodeSettings($settings)
+    {
+        if (!is_array($settings)) {
+            return $settings;
+        }
+        foreach (['purpose_categories', 'geofence_zones', 'time_based_restrictions'] as $field) {
+            if (isset($settings[$field]) && is_string($settings[$field])) {
+                $settings[$field] = json_decode($settings[$field], true);
+            }
+        }
+        return $settings;
+    }
+
     /** JSON text for a JSONB column; null stays null (PDO would send an array as the text "Array") */
     private function jsonOrNull($value)
     {
@@ -39,6 +53,7 @@ class PrivacyController
             SELECT * FROM location_privacy_settings
             WHERE user_id = ?
         ", [$userId]);
+        $settings = $this->decodeSettings($settings);
 
         if (!$settings) {
             // Return default settings
@@ -92,7 +107,7 @@ class PrivacyController
             'user_id' => $userId,
             'location_sharing_enabled' => $request->input('location_sharing_enabled'),
             'sharing_mode' => $request->input('sharing_mode'),
-            'allowed_recipients' => $request->input('allowed_recipients', []),
+            'allowed_recipients' => json_encode($request->input('allowed_recipients', [])), // JSONB column
             'location_accuracy' => $request->input('location_accuracy'),
             'retention_period_days' => $request->input('retention_period_days'),
             'purpose_categories' => json_encode($request->input('purpose_categories', [])), // JSONB column
@@ -334,6 +349,7 @@ class PrivacyController
             SELECT * FROM location_privacy_settings
             WHERE user_id = ?
         ", [$userId]);
+        $settings = $this->decodeSettings($settings);
 
         if (!$settings || !$settings['location_sharing_enabled']) {
             return Response::success([

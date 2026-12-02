@@ -21,6 +21,20 @@ class GDPRController
     private $logger;
     private $config;
 
+    /** Decode the JSONB settings columns, which PDO returns as text */
+    private function decodeSettings($settings)
+    {
+        if (!is_array($settings)) {
+            return $settings;
+        }
+        foreach (['purpose_categories', 'geofence_zones', 'time_based_restrictions'] as $field) {
+            if (isset($settings[$field]) && is_string($settings[$field])) {
+                $settings[$field] = json_decode($settings[$field], true);
+            }
+        }
+        return $settings;
+    }
+
     /** JSON text for a JSONB column; null stays null (PDO would send an array as the text "Array") */
     private function jsonOrNull($value)
     {
@@ -1031,6 +1045,7 @@ class GDPRController
                 SELECT * FROM location_privacy_settings
                 WHERE user_id = ?
             ", [$userId]);
+            $settings = $this->decodeSettings($settings);
 
             return Response::success([
                 'consent_summary' => $consentSummary,
