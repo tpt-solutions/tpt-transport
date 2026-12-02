@@ -126,8 +126,8 @@ class AuthController
         $validation = $request->validate([
             'email' => 'required|email',
             'password' => 'required|min:8',
-            'first_name' => 'required|min:2|max:50',
-            'last_name' => 'required|min:2|max:50',
+            'first_name' => 'required|min:2|max:50|namechars',
+            'last_name' => 'required|min:2|max:50|namechars',
             'phone' => 'required|min:10|max:20'
         ]);
 
@@ -219,8 +219,8 @@ class AuthController
 
         // Validate input
         $validation = $request->validate([
-            'first_name' => 'min:2|max:50',
-            'last_name' => 'min:2|max:50',
+            'first_name' => 'min:2|max:50|namechars',
+            'last_name' => 'min:2|max:50|namechars',
             'phone' => 'min:10|max:20',
             'profile_image_url' => 'max:500'
         ]);

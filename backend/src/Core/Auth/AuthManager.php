@@ -573,7 +573,12 @@ class AuthManager
      */
     private function getUserById($userId)
     {
-        return $this->db->fetchOne("SELECT * FROM users WHERE id = ?", [$userId]);
+        $row = $this->db->fetchOne("SELECT * FROM users WHERE id = ?", [$userId]);
+        if (!$row) {
+            return $row;
+        }
+        // phone and date_of_birth are stored encrypted; the request user and profile must see plain values
+        return $this->encryption->decryptFields($row, ['phone', 'date_of_birth']);
     }
 
     /**

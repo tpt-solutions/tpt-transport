@@ -242,16 +242,22 @@ class AuthIntegrationTest extends TestCase
             'password' => 'wrongpassword'
         ];
 
-        // Make multiple failed login attempts
-        for ($i = 0; $i < 10; $i++) {
-            $this->testHelper->makeRequest('POST', '/auth/login', $loginData);
+        try {
+            // Make multiple failed login attempts
+            for ($i = 0; $i < 10; $i++) {
+                $this->testHelper->makeRequest('POST', '/auth/login', $loginData);
+            }
+
+            // Next attempt should be rate limited
+            $response = $this->testHelper->makeRequest('POST', '/auth/login', $loginData);
+
+            $this->assertEquals(429, $response['status']);
+            // Error responses carry the text in "message" (Response::error)
+            $this->assertArrayHasKey('message', $response['data']);
+            $this->assertStringContainsString('Too many requests', $response['data']['message']);
+        } finally {
+            // The credential limit is per IP. Clear it so the other auth tests in this run are not locked out.
+            $this->testHelper->resetRateLimits();
         }
-
-        // Next attempt should be rate limited
-        $response = $this->testHelper->makeRequest('POST', '/auth/login', $loginData);
-
-        $this->assertEquals(429, $response['status']);
-        $this->assertArrayHasKey('error', $response['data']);
-        $this->assertStringContainsString('Too many requests', $response['data']['error']);
     }
 }

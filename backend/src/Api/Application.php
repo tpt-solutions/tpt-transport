@@ -29,6 +29,12 @@ class Application
     // Actions on the auth controller that need the signed-in user (AuthMiddleware sets $request->user)
     private const AUTH_ACTIONS_REQUIRING_USER = ['profile', 'updateprofile', 'changepassword', 'logout'];
 
+    // GET actions on otherwise public controllers that read a provider's own data. They need a token;
+    // without one the action has no user and answers "Authentication required".
+    private const PROTECTED_READ_ACTIONS = [
+        'provider/dashboard', 'provider/getanalytics', 'provider/getroutes', 'provider/getvehiclelocations',
+    ];
+
     private $db;
     private $auth;
 
@@ -230,8 +236,10 @@ class Application
         }
 
         $safeMethods = ['GET', 'HEAD', 'OPTIONS'];
+        $routeKey = strtolower($controller) . '/' . strtolower($action);
         if (in_array(strtoupper($method), $safeMethods, true)
-            && !in_array(strtolower($controller), self::PROTECTED_READ_CONTROLLERS, true)) {
+            && !in_array(strtolower($controller), self::PROTECTED_READ_CONTROLLERS, true)
+            && !in_array($routeKey, self::PROTECTED_READ_ACTIONS, true)) {
             return [];
         }
 

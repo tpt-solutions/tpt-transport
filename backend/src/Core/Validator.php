@@ -21,9 +21,17 @@ class Validator
         $this->customMessages = $customMessages;
 
         foreach ($rules as $field => $ruleString) {
-            $rules = explode('|', $ruleString);
+            $fieldRules = explode('|', $ruleString);
 
-            foreach ($rules as $rule) {
+            // A field that is absent or empty is only checked for 'required'. Otherwise an
+            // optional 'numeric' or 'in' rule fails for a field the caller never sent.
+            $value = $this->getValue($field);
+            $isEmpty = is_null($value) || $value === '';
+            if ($isEmpty && !in_array('required', $fieldRules, true)) {
+                continue;
+            }
+
+            foreach ($fieldRules as $rule) {
                 $this->validateField($field, $rule);
             }
         }
@@ -124,6 +132,7 @@ class Validator
             'integer' => 'The :field field must be an integer',
             'boolean' => 'The :field field must be true or false',
             'uuid' => 'The :field field must be a valid UUID',
+            'namechars' => 'The :field field may only contain letters, spaces, apostrophes, hyphens and periods',
             'in' => 'The :field field must be one of: :param',
             'unique' => 'The :field field has already been taken',
             'exists' => 'The :field field does not exist',
@@ -197,6 +206,19 @@ class Validator
     private function validateBoolean($value, $params, $field)
     {
         return is_bool($value) || in_array($value, [0, 1, '0', '1', 'true', 'false'], true);
+    }
+
+    /**
+     * Personal names: an allowlist, not a blocklist. Letters (any script), combining marks,
+     * spaces, apostrophes, hyphens and periods. Markup, shell and format-string characters are
+     * rejected by construction. Accepts "O'Brien", "Anne-Marie", "José".
+     */
+    private function validateNamechars($value, $params, $field)
+    {
+        if (!is_string($value)) {
+            return true;
+        }
+        return (bool) preg_match("/^[\\p{L}\\p{M} '.\\-]+$/u", $value);
     }
 
     private function validateUuid($value, $params, $field)

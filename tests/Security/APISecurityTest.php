@@ -254,22 +254,29 @@ class APISecurityTest extends TestCase
         $rateLimited = false;
         $requests = 0;
 
-        for ($i = 0; $i < $limit + 20; $i++) {
-            $response = $this->testHelper->makeRequest('GET', $endpoint, [], $this->testToken);
-            $requests++;
+        try {
+            // The limiter counts per one-minute window. A run that straddles a window boundary
+            // splits its count, so allow up to two full windows before deciding it did not trip.
+            for ($i = 0; $i < 2 * $limit + 50; $i++) {
+                $response = $this->testHelper->makeRequest('GET', $endpoint, [], $this->testToken);
+                $requests++;
 
-            if ($response['status'] === 429) {
-                $rateLimited = true;
-                break;
+                if ($response['status'] === 429) {
+                    $rateLimited = true;
+                    break;
+                }
             }
-        }
 
-        $this->assertTrue($rateLimited, "Read rate limiting should activate for $endpoint");
-        $this->assertGreaterThanOrEqual(
-            $limit,
-            $requests,
-            "Should allow at least $limit GET requests before limiting"
-        );
+            $this->assertTrue($rateLimited, "Read rate limiting should activate for $endpoint");
+            $this->assertGreaterThanOrEqual(
+                $limit,
+                $requests,
+                "Should allow at least $limit GET requests before limiting"
+            );
+        } finally {
+            // This test uses up the per-IP read window. Clear it so later tests are not limited.
+            $this->testHelper->resetRateLimits();
+        }
 
         echo "\nAPI Rate Limiting Test: GET reads are rate limited\n";
     }

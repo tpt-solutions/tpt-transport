@@ -530,8 +530,9 @@ class Encryption
      */
     private function createAAD($context)
     {
+        // Must be deterministic: decrypt() rebuilds it and compares. A timestamp here made
+        // verification pass only when encrypt and decrypt ran in the same second.
         $aadData = [
-            'timestamp' => time(),
             'context' => $context ?: 'general',
             'version' => $this->keyVersion
         ];
