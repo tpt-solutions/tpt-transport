@@ -77,6 +77,19 @@ class Response
      */
     public static function error($message = 'An error occurred', $status = 400, $errors = null)
     {
+        // Database errors must not reach clients: controllers pass $e->getMessage() through, and
+        // that text carries SQL and table names. Undefined table means the feature's schema is not
+        // migrated yet: a 501, not a fault in the request.
+        if ((int) $status === 500 && is_string($message) && str_contains($message, 'SQLSTATE')) {
+            if (str_contains($message, 'SQLSTATE[42P01]')) {
+                $status = 501;
+                $message = 'This feature is not available yet: its database tables have not been created';
+            } else {
+                $status = 500;
+                $message = 'Internal server error';
+            }
+        }
+
         self::$httpStatus = (int) $status;
 
         $response = [

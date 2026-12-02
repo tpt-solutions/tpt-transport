@@ -27,32 +27,9 @@ class TrafficController
      */
     public function getIncidents(Request $request, $cityId)
     {
-        try {
-            $query = $request->getQuery();
-            $bounds = $query['bounds'] ?? null; // Format: "lng1,lat1,lng2,lat2"
-            $severity = $query['severity'] ?? null;
-            $type = $query['type'] ?? null;
-            $activeOnly = $query['active_only'] ?? true;
-
-            $incidents = TrafficIncident::getByCity($cityId, [
-                'bounds' => $bounds,
-                'severity' => $severity,
-                'type' => $type,
-                'active_only' => $activeOnly
-            ]);
-
-            return Response::json([
-                'success' => true,
-                'data' => $incidents->toArray(),
-                'count' => $incidents->count()
-            ]);
-        } catch (\Exception $e) {
-            return Response::json([
-                'success' => false,
-                'error' => 'Failed to retrieve traffic incidents',
-                'message' => $e->getMessage()
-            ], 500);
-        }
+        // Traffic data queries are not implemented: no ingestion populates these tables yet and the
+        // models have no query methods. Answer 501 until they exist (see todo.md).
+        return Response::json(['success' => false, 'error' => 'Traffic incidents is not implemented yet'], 501);
     }
 
     /**
@@ -60,30 +37,9 @@ class TrafficController
      */
     public function getFlowData(Request $request, $cityId)
     {
-        try {
-            $query = $request->getQuery();
-            $bounds = $query['bounds'] ?? null;
-            $minSpeed = $query['min_speed'] ?? null;
-            $maxCongestion = $query['max_congestion'] ?? null;
-
-            $flowData = TrafficFlowData::getByCity($cityId, [
-                'bounds' => $bounds,
-                'min_speed' => $minSpeed,
-                'max_congestion' => $maxCongestion
-            ]);
-
-            return Response::json([
-                'success' => true,
-                'data' => $flowData->toArray(),
-                'count' => $flowData->count()
-            ]);
-        } catch (\Exception $e) {
-            return Response::json([
-                'success' => false,
-                'error' => 'Failed to retrieve traffic flow data',
-                'message' => $e->getMessage()
-            ], 500);
-        }
+        // Traffic data queries are not implemented: no ingestion populates these tables yet and the
+        // models have no query methods. Answer 501 until they exist (see todo.md).
+        return Response::json(['success' => false, 'error' => 'Traffic flow data is not implemented yet'], 501);
     }
 
     /**
@@ -141,28 +97,9 @@ class TrafficController
      */
     public function getPredictions(Request $request, $cityId)
     {
-        try {
-            $query = $request->getQuery();
-            $hours = (int) ($query['hours'] ?? 2);
-            $roadSegment = $query['road_segment'] ?? null;
-
-            $predictions = TrafficPrediction::getByCity($cityId, [
-                'hours' => $hours,
-                'road_segment' => $roadSegment
-            ]);
-
-            return Response::json([
-                'success' => true,
-                'data' => $predictions->toArray(),
-                'count' => $predictions->count()
-            ]);
-        } catch (\Exception $e) {
-            return Response::json([
-                'success' => false,
-                'error' => 'Failed to retrieve traffic predictions',
-                'message' => $e->getMessage()
-            ], 500);
-        }
+        // Traffic data queries are not implemented: no ingestion populates these tables yet and the
+        // models have no query methods. Answer 501 until they exist (see todo.md).
+        return Response::json(['success' => false, 'error' => 'Traffic predictions is not implemented yet'], 501);
     }
 
     /**
@@ -170,28 +107,9 @@ class TrafficController
      */
     public function getAnalytics(Request $request, $cityId)
     {
-        try {
-            $query = $request->getQuery();
-            $dateFrom = $query['date_from'] ?? null;
-            $dateTo = $query['date_to'] ?? null;
-
-            $analytics = TrafficAnalytics::getByCity($cityId, [
-                'date_from' => $dateFrom,
-                'date_to' => $dateTo
-            ]);
-
-            return Response::json([
-                'success' => true,
-                'data' => $analytics->toArray(),
-                'count' => $analytics->count()
-            ]);
-        } catch (\Exception $e) {
-            return Response::json([
-                'success' => false,
-                'error' => 'Failed to retrieve traffic analytics',
-                'message' => $e->getMessage()
-            ], 500);
-        }
+        // Traffic data queries are not implemented: no ingestion populates these tables yet and the
+        // models have no query methods. Answer 501 until they exist (see todo.md).
+        return Response::json(['success' => false, 'error' => 'Traffic analytics is not implemented yet'], 501);
     }
 
     /**
@@ -243,7 +161,7 @@ class TrafficController
         try {
             $data = $request->getBody();
 
-            $source = TrafficDataSource::find($sourceId);
+            $source = (new TrafficDataSource())->find($sourceId);
             if (!$source) {
                 return Response::json([
                     'success' => false,
@@ -272,25 +190,9 @@ class TrafficController
      */
     public function getCongestionHotspots(Request $request, $cityId)
     {
-        try {
-            $query = $request->getQuery();
-            $threshold = (float) ($query['threshold'] ?? 0.7);
-            $limit = (int) ($query['limit'] ?? 10);
-
-            $hotspots = TrafficFlowData::getCongestionHotspots($cityId, $threshold, $limit);
-
-            return Response::json([
-                'success' => true,
-                'data' => $hotspots,
-                'count' => count($hotspots)
-            ]);
-        } catch (\Exception $e) {
-            return Response::json([
-                'success' => false,
-                'error' => 'Failed to retrieve congestion hotspots',
-                'message' => $e->getMessage()
-            ], 500);
-        }
+        // Traffic data queries are not implemented: no ingestion populates these tables yet and the
+        // models have no query methods. Answer 501 until they exist (see todo.md).
+        return Response::json(['success' => false, 'error' => 'Congestion hotspots is not implemented yet'], 501);
     }
 
     /**

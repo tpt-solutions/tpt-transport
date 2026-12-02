@@ -184,6 +184,13 @@ class Application
         } catch (\Exception $e) {
             // Log the detail server-side; never send exception messages to clients
             error_log('[TPT] Unhandled exception in ' . $controllerClass . '::' . $action . ': ' . $e->getMessage());
+
+            // Undefined table (SQLSTATE 42P01): the feature's schema has not been migrated yet.
+            // That is a known gap, not a bug in the request, so say so with 501 rather than 500.
+            if (str_contains($e->getMessage(), 'SQLSTATE[42P01]')) {
+                return Response::error('This feature is not available yet: its database tables have not been created', 501);
+            }
+
             return Response::error('Internal server error', 500);
         }
     }

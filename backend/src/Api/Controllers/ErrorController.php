@@ -27,16 +27,17 @@ class ErrorController
     public function trackError(Request $request)
     {
         try {
-            $data = $request->getJsonData();
+            $data = $request->getBody() ?? []; // parsed JSON body (Request::getJsonData never existed)
 
             // Validate required fields
-            $validator = new Validator($data, [
+            $validator = new Validator();
+            $valid = $validator->validate($data, [
                 'message' => 'required|string',
                 'type' => 'required|string',
                 'timestamp' => 'required|string'
             ]);
 
-            if (!$validator->validate()) {
+            if (!$valid) {
                 return $this->response->error('Invalid error data', 400, $validator->getErrors());
             }
 

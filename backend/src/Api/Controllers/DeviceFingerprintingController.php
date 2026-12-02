@@ -24,7 +24,7 @@ class DeviceFingerprintingController
         $this->deviceFingerprinting = new DeviceFingerprinting();
         $this->auditLogger = new AuditLogger();
         $this->validator = new Validator();
-        $this->auth = new Auth();
+        $this->auth = new Auth(\TPT\Core\Database::getInstance());
     }
 
     /**
