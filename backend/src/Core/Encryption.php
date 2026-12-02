@@ -530,10 +530,16 @@ class Encryption
      */
     private function createAAD($context)
     {
-        // Must be deterministic: decrypt() rebuilds it and compares. A timestamp here made
-        // verification pass only when encrypt and decrypt ran in the same second.
+        // Must be identical on encrypt and decrypt. The middleware's context carries 'operation'
+        // (create on write, find on read) and 'timestamp', so binding the whole array broke
+        // verification. Bind only what is the same on both sides: the table, else the context.
+        if (is_array($context)) {
+            $binding = $context['table'] ?? 'general';
+        } else {
+            $binding = $context ?: 'general';
+        }
         $aadData = [
-            'context' => $context ?: 'general',
+            'context' => $binding,
             'version' => $this->keyVersion
         ];
 
