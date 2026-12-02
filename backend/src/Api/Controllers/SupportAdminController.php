@@ -704,6 +704,71 @@ class SupportAdminController
     }
 
     /**
+     * Share of SLA-tracked tickets (created in the last 30 days) that met both deadlines,
+     * overall and by priority, category and assigned agent. Ratios are 0..1.
+     * GET /api/supportadmin/getSlaCompliance
+     */
+    public function getSlaCompliance(Request $request)
+    {
+        try {
+            $from = "FROM support_ticket_sla_tracking sla JOIN support_tickets t ON t.id = sla.ticket_id";
+            $where = "WHERE t.created_at >= NOW() - INTERVAL '30 days'";
+            $base = "{$from} {$where}";
+            $met = "NOT (sla.is_response_sla_breached OR sla.is_resolution_sla_breached)";
+
+            $overall = $this->db->fetchOne("
+                SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE {$met}) AS met {$base}
+            ");
+            $total = (int) ($overall['total'] ?? 0);
+            $ratio = fn ($met, $total) => $total > 0 ? round($met / $total, 4) : null;
+
+            $byPriority = [];
+            foreach ($this->db->fetchAll("
+                SELECT t.priority AS key, COUNT(*) AS total, COUNT(*) FILTER (WHERE {$met}) AS met {$base}
+                GROUP BY t.priority
+            ") as $row) {
+                $byPriority[$row['key']] = $ratio((int) $row['met'], (int) $row['total']);
+            }
+
+            $byCategory = [];
+            foreach ($this->db->fetchAll("
+                SELECT COALESCE(c.name, 'Uncategorised') AS key, COUNT(*) AS total,
+                       COUNT(*) FILTER (WHERE {$met}) AS met
+                {$from}
+                LEFT JOIN support_categories c ON c.id = t.category_id
+                {$where}
+                GROUP BY COALESCE(c.name, 'Uncategorised')
+            ") as $row) {
+                $byCategory[$row['key']] = $ratio((int) $row['met'], (int) $row['total']);
+            }
+
+            $byAgent = [];
+            foreach ($this->db->fetchAll("
+                SELECT COALESCE(u.name, 'Unassigned') AS key, COUNT(*) AS total,
+                       COUNT(*) FILTER (WHERE {$met}) AS met
+                {$from}
+                LEFT JOIN users u ON u.id = t.assigned_agent_id
+                {$where}
+                GROUP BY COALESCE(u.name, 'Unassigned')
+            ") as $row) {
+                $byAgent[$row['key']] = $ratio((int) $row['met'], (int) $row['total']);
+            }
+
+            return $this->response->success([
+                'overall' => $ratio((int) ($overall['met'] ?? 0), $total),
+                'tracked_tickets' => $total,
+                'by_priority' => $byPriority,
+                'by_category' => $byCategory,
+                'by_agent' => $byAgent,
+            ]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get SLA compliance: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve SLA compliance', 500);
+        }
+    }
+
+    /**
      * Tickets that have missed a response or resolution SLA deadline, most overdue first
      * GET /api/supportadmin/getSlaBreaches?limit=50
      */

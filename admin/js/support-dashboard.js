@@ -793,6 +793,12 @@
             adapt: (r) => ({ data: r.agents || [] })
         },
         {
+            match: /^\/support\/sla\/compliance$/,
+            method: 'GET',
+            path: () => '/supportadmin/getSlaCompliance',
+            adapt: (r) => ({ data: r })
+        },
+        {
             match: /^\/support\/sla\/breaches$/,
             method: 'GET',
             path: () => '/supportadmin/getSlaBreaches',
