@@ -22,6 +22,19 @@ class SupportAdminController
     private $logger;
     private $response;
 
+    /**
+     * Every action here is staff-only. Support roles and admins hold support.ticket.view_all;
+     * passengers do not. Before this check, any signed-in user could read and change any ticket.
+     */
+    private function denyUnlessSupport(Request $request): ?array
+    {
+        $userId = $request->getUserId();
+        if ($userId === null || !(new \TPT\Core\RBAC($this->db))->hasPermission($userId, 'support.ticket.view_all')) {
+            return $this->response->error('Insufficient permissions', 403);
+        }
+        return null;
+    }
+
     public function __construct()
     {
         $this->db = Database::getInstance();
@@ -37,6 +50,9 @@ class SupportAdminController
      */
     public function getAllTickets(Request $request)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $userId = $request->getUserId();
             $page = (int) ($request->getQuery('page') ?? 1);
@@ -170,6 +186,9 @@ class SupportAdminController
      */
     public function getTicket(Request $request, $ticketId)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $stmt = $this->db->prepare("
                 SELECT
@@ -290,6 +309,9 @@ class SupportAdminController
      */
     public function assignTicket(Request $request, $ticketId)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $userId = $request->getUserId();
             $data = $request->getBody();
@@ -396,6 +418,9 @@ class SupportAdminController
      */
     public function updateTicketStatus(Request $request, $ticketId)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $userId = $request->getUserId();
             $data = $request->getBody();
@@ -498,6 +523,9 @@ class SupportAdminController
      */
     public function addMessage(Request $request, $ticketId)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $userId = $request->getUserId();
             $data = $request->getBody();
@@ -577,6 +605,9 @@ class SupportAdminController
      */
     public function updatePriority(Request $request, $ticketId)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $userId = $request->getUserId();
             $data = $request->getBody();
@@ -638,6 +669,9 @@ class SupportAdminController
      */
     public function addTags(Request $request, $ticketId)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $userId = $request->getUserId();
             $data = $request->getBody();
@@ -709,6 +743,9 @@ class SupportAdminController
      */
     public function getUnassignedQueue(Request $request)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $tickets = $this->db->fetchAll("
                 SELECT t.id, t.subject, t.priority, t.status, t.created_at,
@@ -740,7 +777,11 @@ class SupportAdminController
      */
     public function getAgentWorkload(Request $request)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
+            $agentId = $request->getQuery('agent_id');
             $agents = $this->db->fetchAll("
                 SELECT sa.id, COALESCE(u.name, u.email) AS name,
                        sa.max_concurrent_tickets,
@@ -748,10 +789,10 @@ class SupportAdminController
                 FROM support_agents sa
                 JOIN users u ON u.id = sa.user_id
                 LEFT JOIN support_tickets t ON t.assigned_agent_id = sa.user_id
-                WHERE sa.is_active = true
+                WHERE sa.is_active = true" . ($agentId !== null ? " AND sa.id = ?" : "") . "
                 GROUP BY sa.id, u.name, u.email, sa.max_concurrent_tickets
                 ORDER BY name
-            ");
+            ", $agentId !== null ? [$agentId] : []);
 
             foreach ($agents as &$agent) {
                 $max = max(1, (int) $agent['max_concurrent_tickets']);
@@ -777,6 +818,9 @@ class SupportAdminController
      */
     public function getSlaTrends(Request $request)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $rows = $this->db->fetchAll("
                 SELECT DATE(t.created_at) AS day,
@@ -831,6 +875,9 @@ class SupportAdminController
      */
     public function getSlaPolicies(Request $request)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $policies = $this->db->fetchAll("
                 SELECT p.id, p.name, p.priority, p.response_time_hours, p.resolution_time_hours,
@@ -856,6 +903,9 @@ class SupportAdminController
      */
     public function updateSlaPolicy(Request $request, $policyId)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $userId = $request->getUserId();
             if ($userId === null || !(new \TPT\Core\RBAC($this->db))->hasPermission($userId, 'support.supervisor.manage_sla')) {
@@ -907,6 +957,9 @@ class SupportAdminController
      */
     public function getTeamPerformance(Request $request)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $agents = $this->db->fetchAll("
                 SELECT sa.user_id,
@@ -981,6 +1034,9 @@ class SupportAdminController
      */
     public function getTeamSchedules(Request $request)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $days = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
@@ -1025,6 +1081,9 @@ class SupportAdminController
      */
     public function getTeamRoles(Request $request)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $roles = $this->db->fetchAll("
                 SELECT r.id, r.name, r.description, r.hierarchy_level, r.is_system_role,
@@ -1069,6 +1128,9 @@ class SupportAdminController
      */
     public function getSlaCompliance(Request $request)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $from = "FROM support_ticket_sla_tracking sla JOIN support_tickets t ON t.id = sla.ticket_id";
             $where = "WHERE t.created_at >= NOW() - INTERVAL '30 days'";
@@ -1139,6 +1201,9 @@ class SupportAdminController
      */
     public function getSlaBreaches(Request $request)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $limit = min(200, max(1, (int) ($request->getQuery('limit') ?? 50)));
 
@@ -1182,6 +1247,9 @@ class SupportAdminController
      */
     public function getAgents(Request $request)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $stmt = $this->db->prepare("
                 SELECT
@@ -1225,6 +1293,9 @@ class SupportAdminController
      */
     public function getAnalytics(Request $request)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $period = $request->getQuery('period') ?? '30'; // days
 
@@ -1312,6 +1383,9 @@ class SupportAdminController
      */
     public function bulkUpdateTickets(Request $request)
     {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
         try {
             $userId = $request->getUserId();
             $data = $request->getBody();
@@ -1319,7 +1393,7 @@ class SupportAdminController
             // Validate input
             $validationRules = [
                 'ticket_ids' => 'required|array',
-                'action' => 'required|in:status_update,priority_update,assign,close',
+                'action' => 'required|in:status_update,priority_update,assign,close,unassign,archive,tags,message',
                 'value' => 'required'
             ];
 
@@ -1374,6 +1448,58 @@ class SupportAdminController
                             WHERE id = ?
                         ");
                         $stmt->execute([$ticketId]);
+                        break;
+
+                    case 'unassign':
+                        $stmt = $this->db->prepare("
+                            UPDATE support_tickets
+                            SET assigned_agent_id = NULL, updated_at = NOW()
+                            WHERE id = ?
+                        ");
+                        $stmt->execute([$ticketId]);
+                        break;
+
+                    case 'archive':
+                        $stmt = $this->db->prepare("
+                            UPDATE support_tickets
+                            SET is_archived = true, updated_at = NOW()
+                            WHERE id = ?
+                        ");
+                        $stmt->execute([$ticketId]);
+                        break;
+
+                    case 'tags':
+                        // value: list of tag names; tags are created on first use
+                        foreach ((array) $data['value'] as $tagName) {
+                            $tagName = trim((string) $tagName);
+                            if ($tagName === '') {
+                                continue;
+                            }
+                            $tagStmt = $this->db->prepare("SELECT id FROM support_ticket_tags WHERE name = ?");
+                            $tagStmt->execute([$tagName]);
+                            $tagId = $tagStmt->fetchColumn();
+                            if (!$tagId) {
+                                $tagStmt = $this->db->prepare("INSERT INTO support_ticket_tags (name) VALUES (?) RETURNING id");
+                                $tagStmt->execute([$tagName]);
+                                $tagId = $tagStmt->fetchColumn();
+                            }
+                            $this->db->execute(
+                                "INSERT INTO support_ticket_tag_relations (ticket_id, tag_id, added_by)
+                                 SELECT ?, ?, ? WHERE NOT EXISTS (
+                                     SELECT 1 FROM support_ticket_tag_relations WHERE ticket_id = ? AND tag_id = ?)",
+                                [$ticketId, $tagId, $userId, $ticketId, $tagId]
+                            );
+                        }
+                        break;
+
+                    case 'message':
+                        $this->db->insert('support_ticket_messages', [
+                            'ticket_id' => $ticketId,
+                            'user_id' => $userId,
+                            'message' => (string) $data['value'],
+                            'message_type' => 'text',
+                            'is_internal' => !empty($data['is_internal']),
+                        ]);
                         break;
                 }
 
@@ -1435,4 +1561,658 @@ class SupportAdminController
             $updateStmt->execute([$dueDate->format('Y-m-d H:i:s'), $ticketId]);
         }
     }
+
+    // ---- Analytics page -------------------------------------------------------------------
+
+    /** Days in a dashboard period: 7d, 30d or 90d. Anything else is 30 days. */
+    private function periodDays($period): int
+    {
+        return ['7d' => 7, '30d' => 30, '90d' => 90][$period ?? '30d'] ?? 30;
+    }
+
+    /**
+     * Team figures for tickets created in the window (days back from now): assigned, resolved,
+     * average minutes to first response, and per-agent rows. Used for the period and its
+     * predecessor, so trends compare like with like.
+     */
+    private function performanceWindow(int $days, int $offsetDays = 0): array
+    {
+        $from = "NOW() - INTERVAL '" . ($days + $offsetDays) . " days'";
+        $to = $offsetDays > 0 ? "NOW() - INTERVAL '{$offsetDays} days'" : "NOW()";
+        $window = "t.created_at >= {$from} AND t.created_at < {$to}";
+
+        $agents = $this->db->fetchAll("
+            SELECT sa.user_id, COALESCE(u.name, u.email) AS name, sa.satisfaction_rating,
+                   COUNT(t.id) AS assigned,
+                   COUNT(t.id) FILTER (WHERE t.status IN ('resolved', 'closed')) AS resolved,
+                   AVG(EXTRACT(EPOCH FROM (t.first_response_at - t.created_at)) / 60)
+                       FILTER (WHERE t.first_response_at IS NOT NULL) AS avg_response_minutes
+            FROM support_agents sa
+            JOIN users u ON u.id = sa.user_id
+            LEFT JOIN support_tickets t ON t.assigned_agent_id = sa.user_id AND {$window}
+            WHERE sa.is_active = true
+            GROUP BY sa.user_id, u.name, u.email, sa.satisfaction_rating
+            ORDER BY name
+        ");
+
+        $team = $this->db->fetchOne("
+            SELECT COUNT(t.id) AS assigned,
+                   COUNT(t.id) FILTER (WHERE t.status IN ('resolved', 'closed')) AS resolved,
+                   AVG(EXTRACT(EPOCH FROM (t.first_response_at - t.created_at)) / 60)
+                       FILTER (WHERE t.first_response_at IS NOT NULL) AS avg_response_minutes
+            FROM support_tickets t
+            WHERE t.assigned_agent_id IS NOT NULL AND {$window}
+        ");
+
+        return ['team' => $team, 'agents' => $agents];
+    }
+
+    /** Ratio change in percent from $before to $now; positive means better (see callers). */
+    private function percentChange($before, $now, bool $lowerIsBetter = false): ?float
+    {
+        if ($before === null || $now === null || (float) $before == 0.0) {
+            return null;
+        }
+        $change = ((float) $now - (float) $before) / abs((float) $before) * 100;
+        return round($lowerIsBetter ? -$change : $change, 1);
+    }
+
+    /**
+     * Performance page: team figures for the period, with change against the previous period
+     * (positive = better for every metric). Ratios are 0 to 100 here, as the page shows them.
+     * GET /api/supportadmin/getAnalyticsPerformance?period=30d
+     */
+    public function getAnalyticsPerformance(Request $request)
+    {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
+        try {
+            $days = $this->periodDays($request->getQuery('period'));
+            $current = $this->performanceWindow($days);
+            $previous = $this->performanceWindow($days, $days);
+
+            $ratio = function ($row) {
+                return (int) $row['assigned'] > 0 ? round((int) $row['resolved'] / (int) $row['assigned'] * 100, 1) : null;
+            };
+            $rate = $ratio($current['team']);
+            $prevRate = $ratio($previous['team']);
+            $response = $current['team']['avg_response_minutes'] !== null ? round((float) $current['team']['avg_response_minutes'], 1) : null;
+            $prevResponse = $previous['team']['avg_response_minutes'] !== null ? (float) $previous['team']['avg_response_minutes'] : null;
+
+            $csat = $this->db->fetchValue("
+                SELECT AVG(f.rating)::float FROM support_ticket_feedback f
+                JOIN support_tickets t ON t.id = f.ticket_id
+                WHERE t.created_at >= NOW() - INTERVAL '{$days} days'
+            ");
+            $prevCsat = $this->db->fetchValue("
+                SELECT AVG(f.rating)::float FROM support_ticket_feedback f
+                JOIN support_tickets t ON t.id = f.ticket_id
+                WHERE t.created_at >= NOW() - INTERVAL '" . ($days * 2) . " days'
+                  AND t.created_at < NOW() - INTERVAL '{$days} days'
+            ");
+            $csatPct = $csat !== null ? round((float) $csat / 5 * 100, 1) : null;
+            $prevCsatPct = $prevCsat !== null ? round((float) $prevCsat / 5 * 100, 1) : null;
+
+            return $this->response->success([
+                'avgFirstResponse' => $response,
+                'resolutionRate' => $rate,
+                'csatScore' => $csatPct,
+                'responseTrend' => $this->percentChange($prevResponse, $response, true),
+                'resolutionTrend' => $this->percentChange($prevRate, $rate),
+                'csatTrend' => $this->percentChange($prevCsatPct, $csatPct),
+            ]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get performance analytics: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve performance analytics', 500);
+        }
+    }
+
+    /**
+     * Agent table for the period. Ratios are 0 to 100.
+     * GET /api/supportadmin/getAnalyticsAgentPerformance?period=30d
+     */
+    public function getAnalyticsAgentPerformance(Request $request)
+    {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
+        try {
+            $days = $this->periodDays($request->getQuery('period'));
+            $rows = [];
+            foreach ($this->performanceWindow($days)['agents'] as $agent) {
+                $assigned = (int) $agent['assigned'];
+                $rating = (float) $agent['satisfaction_rating'];
+                $rows[] = [
+                    'name' => $agent['name'],
+                    'ticketsResolved' => (int) $agent['resolved'],
+                    'avgResponseTime' => $agent['avg_response_minutes'] !== null ? round((float) $agent['avg_response_minutes'], 1) : null,
+                    'resolutionRate' => $assigned > 0 ? round((int) $agent['resolved'] / $assigned * 100, 1) : null,
+                    'csatScore' => $rating > 0 ? round($rating / 5 * 100, 1) : null,
+                ];
+            }
+            return $this->response->success(['agents' => $rows]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get agent analytics: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve agent analytics', 500);
+        }
+    }
+
+    /**
+     * Tickets created per day in the period.
+     * GET /api/supportadmin/getAnalyticsTrends?period=30d
+     */
+    public function getAnalyticsTrends(Request $request)
+    {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
+        try {
+            $days = $this->periodDays($request->getQuery('period'));
+            $rows = $this->db->fetchAll("
+                SELECT DATE(created_at) AS day, COUNT(*) AS n
+                FROM support_tickets
+                WHERE created_at >= NOW() - INTERVAL '{$days} days'
+                GROUP BY DATE(created_at)
+                ORDER BY day
+            ");
+            $points = array_map(fn ($r) => ['date' => $r['day'], 'value' => (int) $r['n']], $rows);
+            return $this->response->success(['points' => $points]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get ticket trends: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve ticket trends', 500);
+        }
+    }
+
+    /**
+     * Compliance and target hours by priority for the period. Null for a priority with no
+     * tracked tickets. targetHours is the average response target across that priority's policies.
+     * GET /api/supportadmin/getAnalyticsSla?period=30d
+     */
+    public function getAnalyticsSla(Request $request)
+    {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
+        try {
+            $days = $this->periodDays($request->getQuery('period'));
+            $targets = [];
+            foreach ($this->db->fetchAll("
+                SELECT priority, AVG(response_time_hours)::float AS target
+                FROM support_sla_policies WHERE is_active = true GROUP BY priority
+            ") as $row) {
+                $targets[$row['priority']] = round((float) $row['target'], 1);
+            }
+
+            $result = [];
+            foreach ($this->db->fetchAll("
+                SELECT t.priority, COUNT(*) AS total,
+                       COUNT(*) FILTER (WHERE NOT (sla.is_response_sla_breached OR sla.is_resolution_sla_breached)) AS met
+                FROM support_ticket_sla_tracking sla
+                JOIN support_tickets t ON t.id = sla.ticket_id
+                WHERE t.created_at >= NOW() - INTERVAL '{$days} days'
+                GROUP BY t.priority
+            ") as $row) {
+                $result[$row['priority']] = [
+                    'targetHours' => $targets[$row['priority']] ?? null,
+                    'compliance' => (int) $row['total'] > 0 ? round((int) $row['met'] / (int) $row['total'], 4) : null,
+                ];
+            }
+
+            return $this->response->success(array_intersect_key($result, array_flip(['urgent', 'high', 'medium', 'low'])));
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get SLA analytics: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve SLA analytics', 500);
+        }
+    }
+
+    /**
+     * Feedback ratings (1 to 5) for tickets created in the period.
+     * GET /api/supportadmin/getAnalyticsSatisfaction?period=30d
+     */
+    public function getAnalyticsSatisfaction(Request $request)
+    {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
+        try {
+            $days = $this->periodDays($request->getQuery('period'));
+            $distribution = [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0];
+            foreach ($this->db->fetchAll("
+                SELECT f.rating, COUNT(*) AS n
+                FROM support_ticket_feedback f
+                JOIN support_tickets t ON t.id = f.ticket_id
+                WHERE t.created_at >= NOW() - INTERVAL '{$days} days' AND f.rating BETWEEN 1 AND 5
+                GROUP BY f.rating
+            ") as $row) {
+                $distribution[(int) $row['rating']] = (int) $row['n'];
+            }
+            return $this->response->success(['distribution' => $distribution]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get satisfaction analytics: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve satisfaction analytics', 500);
+        }
+    }
+
+    /**
+     * Ticket list for the period as CSV, delivered as a data URL the page can download.
+     * POST /api/supportadmin/exportAnalytics?period=30d
+     */
+    public function exportAnalytics(Request $request)
+    {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
+        try {
+            $days = $this->periodDays($request->getQuery('period'));
+            $rows = $this->db->fetchAll("
+                SELECT t.ticket_number, t.subject, t.status, t.priority, t.created_at, t.first_response_at, t.resolved_at,
+                       COALESCE(c.name, '') AS category
+                FROM support_tickets t
+                LEFT JOIN support_categories c ON c.id = t.category_id
+                WHERE t.created_at >= NOW() - INTERVAL '{$days} days'
+                ORDER BY t.created_at
+            ");
+            return $this->response->success(['downloadUrl' => $this->csvDataUrl($rows, "analytics-{$days}d")]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to export analytics: ' . $e->getMessage());
+            return $this->response->error('Failed to export analytics', 500);
+        }
+    }
+
+    /**
+     * Selected tickets as CSV (bulk export). POST /api/supportadmin/exportTickets
+     * body: ticket_ids
+     */
+    public function exportTickets(Request $request)
+    {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
+        try {
+            $ids = array_values(array_filter((array) (($request->getBody() ?? [])['ticket_ids'] ?? []), 'is_string'));
+            if (!$ids) {
+                return $this->response->error('No tickets selected', 422);
+            }
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $rows = $this->db->fetchAll("
+                SELECT t.ticket_number, t.subject, t.status, t.priority, t.created_at, t.resolved_at,
+                       COALESCE(c.name, '') AS category
+                FROM support_tickets t
+                LEFT JOIN support_categories c ON c.id = t.category_id
+                WHERE t.id IN ({$placeholders})
+                ORDER BY t.created_at
+            ", $ids);
+            return $this->response->success(['downloadUrl' => $this->csvDataUrl($rows, 'tickets')]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to export tickets: ' . $e->getMessage());
+            return $this->response->error('Failed to export tickets', 500);
+        }
+    }
+
+    /** CSV of rows as a data URL (the rows are the controller's own query results) */
+    private function csvDataUrl(array $rows, string $name): string
+    {
+        $fh = fopen('php://temp', 'w+');
+        if ($rows) {
+            fputcsv($fh, array_keys($rows[0]));
+            foreach ($rows as $row) {
+                fputcsv($fh, array_map(fn ($v) => $v ?? '', $row));
+            }
+        }
+        rewind($fh);
+        $csv = stream_get_contents($fh);
+        fclose($fh);
+        return 'data:text/csv;base64,' . base64_encode($csv);
+    }
+
+    /**
+     * Dashboard telemetry (page load time, interaction counts). There is no table for it: it is
+     * written to the application log, which is where it can be read.
+     * POST /api/supportadmin/recordTelemetry?kind=performance|interaction
+     */
+    public function recordTelemetry(Request $request)
+    {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
+        $kind = $request->getQuery('kind') === 'interaction' ? 'interaction' : 'performance';
+        $this->logger->info("Support dashboard {$kind} telemetry", (array) ($request->getBody() ?? []));
+        return $this->response->success(['recorded' => true]);
+    }
+
+    // ---- Escalation and assignment -------------------------------------------------------
+
+    /**
+     * Escalations recorded in the last hour. Nothing escalates automatically yet: this lists
+     * escalations made through escalateTicket().
+     * GET /api/supportadmin/getRecentEscalations
+     */
+    public function getRecentEscalations(Request $request)
+    {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
+        try {
+            $rows = $this->db->fetchAll("
+                SELECT ticket_id,
+                       CASE escalation_level WHEN 'management' THEN 'level4' ELSE REPLACE(escalation_level, '_', '') END AS level,
+                       escalated_at
+                FROM support_ticket_escalations
+                WHERE escalated_at >= NOW() - INTERVAL '1 hour'
+                ORDER BY escalated_at DESC
+                LIMIT 50
+            ");
+            return $this->response->success(['escalations' => $rows]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get escalations: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve escalations', 500);
+        }
+    }
+
+    /** The dashboard's level1..level4 are stored as level_1..level_3 and management (see the table's check) */
+    private const ESCALATION_LEVEL_TO_STORED = ['level1' => 'level_1', 'level2' => 'level_2', 'level3' => 'level_3', 'level4' => 'management'];
+
+    /** Escalation history for one ticket, oldest first. GET /api/supportadmin/getTicketEscalations/{ticketId} */
+    public function getTicketEscalations(Request $request, $ticketId)
+    {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
+        try {
+            $rows = $this->db->fetchAll("
+                SELECT e.id,
+                       CASE e.escalation_level WHEN 'management' THEN 'level4' ELSE REPLACE(e.escalation_level, '_', '') END AS level,
+                       e.escalation_reason AS reason,
+                       e.priority_before, e.priority_after, e.escalated_at, e.resolved_at,
+                       COALESCE(u.name, u.email) AS escalated_by_name
+                FROM support_ticket_escalations e
+                LEFT JOIN users u ON u.id = e.escalated_by
+                WHERE e.ticket_id = ?
+                ORDER BY e.escalated_at
+            ", [$ticketId]);
+            return $this->response->success(['history' => $rows]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get escalation history: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve escalation history', 500);
+        }
+    }
+
+    /**
+     * Escalate a ticket to a level (level1 to level4). Urgent escalations also raise the ticket to
+     * urgent priority. Contact method and business impact are not stored: there are no columns.
+     * POST /api/supportadmin/escalateTicket
+     */
+    public function escalateTicket(Request $request)
+    {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
+        try {
+            $userId = $request->getUserId();
+            $data = $request->getBody() ?? [];
+            $validation = $this->validator->validate($data, [
+                'ticket_id' => 'required|uuid',
+                'target_level' => 'required|in:level1,level2,level3,level4',
+                'reason' => 'max:1000',
+            ]);
+            if (!$validation) {
+                return $this->response->error('Validation failed', 422, $this->validator->errors());
+            }
+
+            $ticket = $this->db->fetchOne("SELECT id, priority, assigned_agent_id FROM support_tickets WHERE id = ?", [$data['ticket_id']]);
+            if (!$ticket) {
+                return $this->response->error('Ticket not found', 404);
+            }
+
+            $priorityAfter = !empty($data['is_urgent']) ? 'urgent' : $ticket['priority'];
+            $id = $this->db->insert('support_ticket_escalations', [
+                'ticket_id' => $ticket['id'],
+                'escalated_by' => $userId,
+                'previous_agent_id' => $ticket['assigned_agent_id'],
+                'escalation_level' => self::ESCALATION_LEVEL_TO_STORED[$data['target_level']],
+                'escalation_reason' => $data['reason'] ?? null,
+                'priority_before' => $ticket['priority'],
+                'priority_after' => $priorityAfter,
+                'escalated_at' => date('c'),
+            ]);
+            if ($priorityAfter !== $ticket['priority']) {
+                $this->db->update('support_tickets', ['priority' => $priorityAfter, 'updated_at' => date('c')], 'id = ?', [$ticket['id']]);
+            }
+
+            return $this->response->created(['escalation_id' => $id]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to escalate ticket: ' . $e->getMessage());
+            return $this->response->error('Failed to escalate ticket', 500);
+        }
+    }
+
+    /**
+     * Assign unassigned open tickets, most urgent first, to the active agent with the fewest open
+     * tickets who is under their concurrency limit. Shared by the auto-assign and priority-rules calls.
+     * Returns the tickets assigned.
+     */
+    private function assignUnassigned(int $limit, ?array $priorities = null): array
+    {
+        $sql = "
+            SELECT t.id FROM support_tickets t
+            WHERE t.assigned_agent_id IS NULL
+              AND t.status IN ('open', 'waiting_for_admin', 'escalated')
+              " . ($priorities ? "AND t.priority IN ('" . implode("','", $priorities) . "')" : '') . "
+            ORDER BY CASE t.priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END,
+                     t.created_at
+            LIMIT ?";
+        $tickets = array_column($this->db->fetchAll($sql, [$limit]), 'id');
+
+        $assigned = [];
+        foreach ($tickets as $ticketId) {
+            $agent = $this->db->fetchOne("
+                SELECT sa.user_id, sa.max_concurrent_tickets,
+                       COUNT(t.id) FILTER (WHERE t.status NOT IN ('resolved', 'closed')) AS load
+                FROM support_agents sa
+                LEFT JOIN support_tickets t ON t.assigned_agent_id = sa.user_id
+                WHERE sa.is_active = true
+                GROUP BY sa.user_id, sa.max_concurrent_tickets
+                HAVING COUNT(t.id) FILTER (WHERE t.status NOT IN ('resolved', 'closed')) < sa.max_concurrent_tickets
+                ORDER BY load ASC, sa.user_id
+                LIMIT 1
+            ");
+            if (!$agent) {
+                break; // everyone is at capacity
+            }
+            $this->db->update('support_tickets', [
+                'assigned_agent_id' => $agent['user_id'],
+                'updated_at' => date('c'),
+            ], 'id = ?', [$ticketId]);
+            $assigned[] = $ticketId;
+        }
+        return $assigned;
+    }
+
+    /** POST /api/supportadmin/autoAssign: assign the unassigned queue, up to 50 tickets */
+    public function autoAssign(Request $request)
+    {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
+        try {
+            $assigned = $this->assignUnassigned(50);
+            return $this->response->success(['assigned_count' => count($assigned), 'assigned_tickets' => $assigned]);
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to auto-assign: ' . $e->getMessage());
+            return $this->response->error('Failed to auto-assign tickets', 500);
+        }
+    }
+
+    /** POST /api/supportadmin/applyPriorityAssignment: assign only urgent and high tickets */
+    public function applyPriorityAssignment(Request $request)
+    {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
+        try {
+            $assigned = $this->assignUnassigned(50, ['urgent', 'high']);
+            return $this->response->success(['assigned_tickets' => $assigned]);
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to apply priority assignment: ' . $e->getMessage());
+            return $this->response->error('Failed to apply priority assignment', 500);
+        }
+    }
+
+    /**
+     * Tickets matching the dashboard's criteria form. status (open, in_progress, resolved,
+     * waiting), priority (list), assignment (assigned, unassigned, mine), age (1h, 24h, 7d, 30d:
+     * created within that window).
+     * POST /api/supportadmin/selectTicketsByCriteria
+     */
+    public function selectTicketsByCriteria(Request $request)
+    {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
+        try {
+            $userId = $request->getUserId();
+            $c = $request->getBody() ?? [];
+            $where = ['t.is_archived = false'];
+            $params = [];
+
+            $statusMap = [
+                'open' => ["'open'"],
+                'in_progress' => ["'in_progress'"],
+                'resolved' => ["'resolved'", "'closed'"],
+                'waiting' => ["'waiting_for_user'", "'waiting_for_admin'"],
+            ];
+            $statuses = array_merge([], ...array_map(fn ($s) => $statusMap[$s] ?? [], (array) ($c['status'] ?? [])));
+            if ($statuses) {
+                $where[] = 't.status IN (' . implode(',', array_unique($statuses)) . ')';
+            }
+
+            $priorities = array_values(array_intersect((array) ($c['priority'] ?? []), ['low', 'medium', 'high', 'urgent']));
+            if ($priorities) {
+                $where[] = 't.priority IN (' . implode(',', array_map(fn ($p) => "'{$p}'", $priorities)) . ')';
+            }
+
+            $assignment = $c['assignment'] ?? null;
+            if ($assignment === 'unassigned') {
+                $where[] = 't.assigned_agent_id IS NULL';
+            } elseif ($assignment === 'assigned') {
+                $where[] = 't.assigned_agent_id IS NOT NULL';
+            } elseif ($assignment === 'mine' && $userId !== null) {
+                $where[] = 't.assigned_agent_id = ?';
+                $params[] = $userId;
+            }
+
+            $ages = ['1h' => '1 hour', '24h' => '24 hours', '7d' => '7 days', '30d' => '30 days'];
+            if (isset($ages[$c['age'] ?? ''])) {
+                $where[] = "t.created_at >= NOW() - INTERVAL '{$ages[$c['age']]}'";
+            }
+
+            $ids = array_column($this->db->fetchAll(
+                "SELECT t.id FROM support_tickets t WHERE " . implode(' AND ', $where) . " ORDER BY t.created_at DESC LIMIT 500",
+                $params
+            ), 'id');
+
+            return $this->response->success(['ticket_ids' => $ids]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to select tickets: ' . $e->getMessage());
+            return $this->response->error('Failed to select tickets', 500);
+        }
+    }
+
+    // ---- Team ------------------------------------------------------------------------------
+
+    /** Headline team figures: agents, active agents, and their average load. GET /api/supportadmin/getTeamStats */
+    public function getTeamStats(Request $request)
+    {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
+        try {
+            $row = $this->db->fetchOne("
+                SELECT COUNT(*) AS total_agents,
+                       COUNT(*) FILTER (WHERE sa.is_active AND sa.user_id IS NOT NULL) AS active_agents,
+                       AVG(load.n::float / GREATEST(sa.max_concurrent_tickets, 1)) FILTER (WHERE sa.is_active) AS avg_workload
+                FROM support_agents sa
+                LEFT JOIN LATERAL (
+                    SELECT COUNT(*) AS n FROM support_tickets t
+                    WHERE t.assigned_agent_id = sa.user_id AND t.status NOT IN ('resolved', 'closed')
+                ) load ON true
+            ");
+            $available = $this->db->fetchValue("
+                SELECT COUNT(*) FROM support_agents sa
+                WHERE sa.is_active = true AND (
+                    SELECT COUNT(*) FROM support_tickets t
+                    WHERE t.assigned_agent_id = sa.user_id AND t.status NOT IN ('resolved', 'closed')
+                ) < sa.max_concurrent_tickets
+            ");
+            return $this->response->success([
+                'total_agents' => (int) $row['total_agents'],
+                'available_agents' => (int) $available,
+                'avg_workload' => $row['avg_workload'] !== null ? round((float) $row['avg_workload'], 4) : null,
+            ]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get team stats: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve team stats', 500);
+        }
+    }
+
+    /** One agent's details for the edit form. GET /api/supportadmin/getAgent/{agentId} */
+    public function getAgent(Request $request, $agentId)
+    {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
+        try {
+            $agent = $this->db->fetchOne("
+                SELECT sa.id, sa.user_id, COALESCE(u.name, u.email) AS name, u.email, sa.is_active,
+                       sa.max_concurrent_tickets AS capacity, sa.skills, sa.languages
+                FROM support_agents sa JOIN users u ON u.id = sa.user_id
+                WHERE sa.id = ?
+            ", [$agentId]);
+            if (!$agent) {
+                return $this->response->error('Agent not found', 404);
+            }
+            return $this->response->success(['member' => $agent]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get agent: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve agent', 500);
+        }
+    }
+
+    /**
+     * Take an agent off the team. The agent row is deactivated, not deleted: their ticket history
+     * stays. DELETE /api/supportadmin/deactivateAgent/{agentId}
+     */
+    public function deactivateAgent(Request $request, $agentId)
+    {
+        if ($deny = $this->denyUnlessSupport($request)) {
+            return $deny;
+        }
+        try {
+            $exists = $this->db->fetchOne("SELECT id FROM support_agents WHERE id = ?", [$agentId]);
+            if (!$exists) {
+                return $this->response->error('Agent not found', 404);
+            }
+            $this->db->update('support_agents', ['is_active' => false, 'updated_at' => date('c')], 'id = ?', [$agentId]);
+            return $this->response->success(['message' => 'Agent removed from the team']);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to deactivate agent: ' . $e->getMessage());
+            return $this->response->error('Failed to remove agent', 500);
+        }
+    }
+
 }
