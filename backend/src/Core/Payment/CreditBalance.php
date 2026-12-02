@@ -41,6 +41,28 @@ class CreditBalance
     }
 
     /**
+     * Balance row locked until the surrounding transaction ends (SELECT ... FOR UPDATE).
+     * Every read-check-write on a balance must use this inside beginTransaction(); a plain
+     * read lets two parallel deductions both pass the balance check (double spend).
+     */
+    private function getBalanceForUpdate($userId, $currency = 'USD')
+    {
+        $balance = $this->db->fetchOne("
+            SELECT * FROM balances
+            WHERE user_id = ? AND currency = ?
+            FOR UPDATE
+        ", [$userId, $currency]);
+
+        return $balance ?: [
+            'user_id' => $userId,
+            'currency' => $currency,
+            'amount' => 0.00,
+            'available_amount' => 0.00,
+            'held_amount' => 0.00
+        ];
+    }
+
+    /**
      * Get group balance
      */
     public function getGroupBalance($groupId, $currency = 'USD')
@@ -68,7 +90,7 @@ class CreditBalance
             $this->db->beginTransaction();
 
             // Get or create balance record
-            $balance = $this->getBalance($userId, $currency);
+            $balance = $this->getBalanceForUpdate($userId, $currency);
 
             if (!isset($balance['id'])) {
                 // Create new balance record
@@ -147,7 +169,7 @@ class CreditBalance
         try {
             $this->db->beginTransaction();
 
-            $balance = $this->getBalance($userId, $currency);
+            $balance = $this->getBalanceForUpdate($userId, $currency);
 
             if ($balance['available_amount'] < $amount) {
                 $this->db->rollback();
@@ -224,7 +246,7 @@ class CreditBalance
             $this->db->beginTransaction();
 
             // Check sender balance
-            $senderBalance = $this->getBalance($fromUserId, $currency);
+            $senderBalance = $this->getBalanceForUpdate($fromUserId, $currency);
             if ($senderBalance['available_amount'] < $amount) {
                 $this->db->rollback();
                 return [
@@ -294,7 +316,7 @@ class CreditBalance
     public function holdCredit($userId, $amount, $currency = 'USD', $description = '')
     {
         try {
-            $balance = $this->getBalance($userId, $currency);
+            $balance = $this->getBalanceForUpdate($userId, $currency);
 
             if ($balance['available_amount'] < $amount) {
                 return [
@@ -345,7 +367,7 @@ class CreditBalance
     public function releaseCredit($userId, $amount, $currency = 'USD')
     {
         try {
-            $balance = $this->getBalance($userId, $currency);
+            $balance = $this->getBalanceForUpdate($userId, $currency);
 
             if ($balance['held_amount'] < $amount) {
                 return [
@@ -451,6 +473,131 @@ class CreditBalance
         }
 
         return $summary;
+    }
+
+    // ---- Transaction, gift and cash-payment records ------------------------------------
+    // These queries used to run from PaymentController through creditBalance->db. The SQL is
+    // unchanged; it lives here so the controller goes through this class only.
+
+    /** Count of ledger transactions for a user */
+    public function countTransactionsForUser($userId)
+    {
+        return $this->db->fetchValue("
+            SELECT COUNT(*) FROM transactions WHERE user_id = ?
+        ", [$userId]);
+    }
+
+    /** Completed gifts a user sent on a given date (YYYY-MM-DD): ['count' => int, 'total_amount' => float] */
+    public function getGiftDailyTotals($userId, $date)
+    {
+        $result = $this->db->fetchOne("
+            SELECT
+                COUNT(*) as count,
+                COALESCE(SUM(amount), 0) as total_amount
+            FROM gift_transactions
+            WHERE from_user_id = ?
+            AND DATE(created_at) = ?
+            AND status = 'completed'
+        ", [$userId, $date]);
+
+        return [
+            'count' => (int) $result['count'],
+            'total_amount' => (float) $result['total_amount']
+        ];
+    }
+
+    public function createGift($data)
+    {
+        return $this->db->insert('gift_transactions', $data);
+    }
+
+    public function updateGift($giftId, $data)
+    {
+        return $this->db->update('gift_transactions', $data, 'id = ?', [$giftId]);
+    }
+
+    /** Gifts the user sent or received, with sender and recipient names */
+    public function getGiftHistory($userId, $limit, $offset)
+    {
+        return $this->db->fetchAll("
+            SELECT
+                gt.*,
+                u_from.email as from_email,
+                u_from.first_name as from_first_name,
+                u_from.last_name as from_last_name,
+                u_to.email as to_email,
+                u_to.first_name as to_first_name,
+                u_to.last_name as to_last_name
+            FROM gift_transactions gt
+            LEFT JOIN users u_from ON gt.from_user_id = u_from.id
+            LEFT JOIN users u_to ON gt.to_user_id = u_to.id
+            WHERE gt.from_user_id = ? OR gt.to_user_id = ?
+            ORDER BY gt.created_at DESC
+            LIMIT ? OFFSET ?
+        ", [$userId, $userId, $limit, $offset]);
+    }
+
+    public function countGiftsForUser($userId)
+    {
+        return $this->db->fetchValue("
+            SELECT COUNT(*) FROM gift_transactions
+            WHERE from_user_id = ? OR to_user_id = ?
+        ", [$userId, $userId]);
+    }
+
+    public function createCashPayment($data)
+    {
+        return $this->db->insert('cash_payments', $data);
+    }
+
+    /** Insert a row in the transactions ledger (not the balance, use the credit methods for that) */
+    public function insertTransactionRecord($data)
+    {
+        return $this->db->insert('transactions', $data);
+    }
+
+    public function findCashPayment($cashPaymentId)
+    {
+        return $this->db->fetchOne("SELECT * FROM cash_payments WHERE id = ?", [$cashPaymentId]);
+    }
+
+    public function updateCashPayment($cashPaymentId, $data)
+    {
+        return $this->db->update('cash_payments', $data, 'id = ?', [$cashPaymentId]);
+    }
+
+    /** Update the ledger rows that were created for a cash payment */
+    public function updateTransactionsForCashPayment($cashPaymentId, $data)
+    {
+        return $this->db->update('transactions', $data, 'metadata->>\'cash_payment_id\' = ?', [$cashPaymentId]);
+    }
+
+    /** Cash payments with the given status, joined to driver, passenger and trip */
+    public function getCashPaymentQueue($status, $limit, $offset)
+    {
+        return $this->db->fetchAll("
+            SELECT
+                cp.*,
+                u_driver.email as driver_email,
+                u_driver.first_name as driver_first_name,
+                u_driver.last_name as driver_last_name,
+                u_passenger.email as passenger_email,
+                u_passenger.first_name as passenger_first_name,
+                u_passenger.last_name as passenger_last_name,
+                t.start_time, t.end_time
+            FROM cash_payments cp
+            LEFT JOIN users u_driver ON cp.driver_id = u_driver.id
+            LEFT JOIN users u_passenger ON cp.passenger_id = u_passenger.id
+            LEFT JOIN trips t ON cp.trip_id = t.id
+            WHERE cp.status = ?
+            ORDER BY cp.created_at DESC
+            LIMIT ? OFFSET ?
+        ", [$status, $limit, $offset]);
+    }
+
+    public function countCashPayments($status)
+    {
+        return $this->db->fetchValue("SELECT COUNT(*) FROM cash_payments WHERE status = ?", [$status]);
     }
 }
 ?>

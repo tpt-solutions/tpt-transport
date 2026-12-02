@@ -20,6 +20,8 @@ class Database
     private $connectionPool;
     private $useConnectionPool;
     private $transactionConnection;
+    /** Open transaction depth; nested begin/commit/rollback use savepoints */
+    private $transactionLevel = 0;
     private $logger;
     private $slowQueryThreshold;
 
@@ -103,6 +105,15 @@ class Database
         } catch (\PDOException $e) {
             throw new \Exception("Database connection failed: " . $e->getMessage());
         }
+    }
+
+    /**
+     * Prepare a statement (PDOStatement): ->execute($params), ->fetchAll(), ->fetch().
+     * Controllers written against PDO use this; the transaction-aware helpers are on this class.
+     */
+    public function prepare($sql)
+    {
+        return $this->getPdo()->prepare($sql);
     }
 
     /**
@@ -257,21 +268,42 @@ class Database
      */
     public function beginTransaction()
     {
+        // Nested begin: PDO cannot nest, so the inner unit of work becomes a savepoint.
+        // Without this, PaymentManager/CreditBalance transfers (deduct + add inside one
+        // transaction) failed on the first nested call.
+        if ($this->transactionLevel > 0) {
+            $this->txConnection()->exec('SAVEPOINT tpt_sp_' . $this->transactionLevel);
+            $this->transactionLevel++;
+            return true;
+        }
+
         if ($this->useConnectionPool && $this->connectionPool) {
             $connection = $this->connectionPool->getConnection();
             $result = $connection->beginTransaction();
             // Store the connection for the duration of the transaction
             $this->transactionConnection = $connection;
-            return $result;
+        } else {
+            $result = $this->pdo->beginTransaction();
         }
-        return $this->pdo->beginTransaction();
+
+        if ($result) {
+            $this->transactionLevel = 1;
+        }
+        return $result;
     }
 
     /**
-     * Commit transaction
+     * Commit transaction (the outermost commit ends it; nested commits release their savepoint)
      */
     public function commit()
     {
+        if ($this->transactionLevel > 1) {
+            $this->transactionLevel--;
+            $this->txConnection()->exec('RELEASE SAVEPOINT tpt_sp_' . $this->transactionLevel);
+            return true;
+        }
+
+        $this->transactionLevel = 0;
         if ($this->useConnectionPool && $this->connectionPool && isset($this->transactionConnection)) {
             $result = $this->transactionConnection->commit();
             $this->connectionPool->returnConnection($this->transactionConnection);
@@ -282,10 +314,22 @@ class Database
     }
 
     /**
-     * Rollback transaction
+     * Rollback transaction. A nested rollback undoes only its own savepoint; the outermost
+     * one ends the transaction. With no transaction open it does nothing (returns false).
      */
     public function rollback()
     {
+        if ($this->transactionLevel > 1) {
+            $this->transactionLevel--;
+            $this->txConnection()->exec('ROLLBACK TO SAVEPOINT tpt_sp_' . $this->transactionLevel);
+            return true;
+        }
+
+        if ($this->transactionLevel === 0) {
+            return false;
+        }
+
+        $this->transactionLevel = 0;
         if ($this->useConnectionPool && $this->connectionPool && isset($this->transactionConnection)) {
             $result = $this->transactionConnection->rollBack();
             $this->connectionPool->returnConnection($this->transactionConnection);
@@ -293,6 +337,15 @@ class Database
             return $result;
         }
         return $this->pdo->rollBack();
+    }
+
+    /** Connection that holds the current transaction (pooled connection, or the main PDO) */
+    private function txConnection()
+    {
+        if ($this->useConnectionPool && $this->connectionPool && isset($this->transactionConnection)) {
+            return $this->transactionConnection;
+        }
+        return $this->pdo;
     }
 
     /**

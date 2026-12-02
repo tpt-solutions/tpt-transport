@@ -286,9 +286,7 @@ class PaymentController
         $transactions = $this->paymentManager->getTransactionHistory($userId, $perPage, $offset);
 
         // Get total count
-        $total = $this->paymentManager->creditBalance->db->fetchValue("
-            SELECT COUNT(*) FROM transactions WHERE user_id = ?
-        ", [$userId]);
+        $total = $this->paymentManager->creditBalance->countTransactionsForUser($userId);
 
         return Response::paginated($transactions, $total, $page, $perPage, 'Transactions retrieved successfully');
     }
@@ -506,20 +504,7 @@ class PaymentController
     {
         $today = date('Y-m-d');
 
-        $result = $this->paymentManager->creditBalance->db->fetchOne("
-            SELECT
-                COUNT(*) as count,
-                COALESCE(SUM(amount), 0) as total_amount
-            FROM gift_transactions
-            WHERE from_user_id = ?
-            AND DATE(created_at) = ?
-            AND status = 'completed'
-        ", [$userId, $today]);
-
-        return [
-            'count' => (int) $result['count'],
-            'total_amount' => (float) $result['total_amount']
-        ];
+        return $this->paymentManager->creditBalance->getGiftDailyTotals($userId, $today);
     }
 
     /**
@@ -555,7 +540,7 @@ class PaymentController
      */
     private function createGiftTransaction($data)
     {
-        return $this->paymentManager->creditBalance->db->insert('gift_transactions', $data);
+        return $this->paymentManager->creditBalance->createGift($data);
     }
 
     /**
@@ -574,12 +559,7 @@ class PaymentController
             $updateData['completed_at'] = date('c');
         }
 
-        return $this->paymentManager->creditBalance->db->update(
-            'gift_transactions',
-            $updateData,
-            'id = ?',
-            [$giftId]
-        );
+        return $this->paymentManager->creditBalance->updateGift($giftId, $updateData);
     }
 
     /**
@@ -597,27 +577,9 @@ class PaymentController
         $offset = ($page - 1) * $limit;
 
         try {
-            $gifts = $this->paymentManager->creditBalance->db->fetchAll("
-                SELECT
-                    gt.*,
-                    u_from.email as from_email,
-                    u_from.first_name as from_first_name,
-                    u_from.last_name as from_last_name,
-                    u_to.email as to_email,
-                    u_to.first_name as to_first_name,
-                    u_to.last_name as to_last_name
-                FROM gift_transactions gt
-                LEFT JOIN users u_from ON gt.from_user_id = u_from.id
-                LEFT JOIN users u_to ON gt.to_user_id = u_to.id
-                WHERE gt.from_user_id = ? OR gt.to_user_id = ?
-                ORDER BY gt.created_at DESC
-                LIMIT ? OFFSET ?
-            ", [$userId, $userId, $limit, $offset]);
+            $gifts = $this->paymentManager->creditBalance->getGiftHistory($userId, $limit, $offset);
 
-            $total = $this->paymentManager->creditBalance->db->fetchValue("
-                SELECT COUNT(*) FROM gift_transactions
-                WHERE from_user_id = ? OR to_user_id = ?
-            ", [$userId, $userId]);
+            $total = $this->paymentManager->creditBalance->countGiftsForUser($userId);
 
             return Response::success([
                 'gifts' => $gifts,
@@ -674,7 +636,7 @@ class PaymentController
             $photoPath = $this->saveIdPhoto($idPhoto, $userId, $tripId);
 
             // Create cash payment record for reconciliation
-            $cashPaymentId = $this->paymentManager->creditBalance->db->insert('cash_payments', [
+            $cashPaymentId = $this->paymentManager->creditBalance->createCashPayment([
                 'driver_id' => $driverId,
                 'passenger_id' => $userId,
                 'trip_id' => $tripId,
@@ -702,7 +664,7 @@ class PaymentController
                 ])
             ];
 
-            $transactionId = $this->paymentManager->creditBalance->db->insert('transactions', $transactionData);
+            $transactionId = $this->paymentManager->creditBalance->insertTransactionRecord($transactionData);
 
             return Response::success([
                 'cash_payment_id' => $cashPaymentId,
@@ -745,10 +707,7 @@ class PaymentController
             $processed = 0;
 
             foreach ($cashPaymentIds as $cashPaymentId) {
-                $cashPayment = $this->paymentManager->creditBalance->db->fetchOne(
-                    "SELECT * FROM cash_payments WHERE id = ?",
-                    [$cashPaymentId]
-                );
+                $cashPayment = $this->paymentManager->creditBalance->findCashPayment($cashPaymentId);
 
                 if (!$cashPayment) {
                     continue;
@@ -756,58 +715,33 @@ class PaymentController
 
                 switch ($action) {
                     case 'verify':
-                        $this->paymentManager->creditBalance->db->update(
-                            'cash_payments',
-                            [
+                        $this->paymentManager->creditBalance->updateCashPayment($cashPaymentId, [
                                 'status' => 'verified',
                                 'verified_by' => $adminId,
                                 'verified_at' => date('c')
-                            ],
-                            'id = ?',
-                            [$cashPaymentId]
-                        );
+                            ]);
                         break;
 
                     case 'reject':
-                        $this->paymentManager->creditBalance->db->update(
-                            'cash_payments',
-                            [
+                        $this->paymentManager->creditBalance->updateCashPayment($cashPaymentId, [
                                 'status' => 'rejected',
                                 'verified_by' => $adminId,
                                 'verified_at' => date('c'),
                                 'notes' => $request->input('notes', 'Rejected by admin')
-                            ],
-                            'id = ?',
-                            [$cashPaymentId]
-                        );
+                            ]);
 
                         // Update transaction status
-                        $this->paymentManager->creditBalance->db->update(
-                            'transactions',
-                            ['status' => 'cancelled'],
-                            'metadata->>\'cash_payment_id\' = ?',
-                            [$cashPaymentId]
-                        );
+                        $this->paymentManager->creditBalance->updateTransactionsForCashPayment($cashPaymentId, ['status' => 'cancelled']);
                         break;
 
                     case 'reconcile':
-                        $this->paymentManager->creditBalance->db->update(
-                            'cash_payments',
-                            [
+                        $this->paymentManager->creditBalance->updateCashPayment($cashPaymentId, [
                                 'status' => 'reconciled',
                                 'reconciled_at' => date('c')
-                            ],
-                            'id = ?',
-                            [$cashPaymentId]
-                        );
+                            ]);
 
                         // Update transaction status to completed
-                        $this->paymentManager->creditBalance->db->update(
-                            'transactions',
-                            ['status' => 'completed'],
-                            'metadata->>\'cash_payment_id\' = ?',
-                            [$cashPaymentId]
-                        );
+                        $this->paymentManager->creditBalance->updateTransactionsForCashPayment($cashPaymentId, ['status' => 'completed']);
                         break;
                 }
 
@@ -845,29 +779,9 @@ class PaymentController
         $offset = ($page - 1) * $limit;
 
         try {
-            $payments = $this->paymentManager->creditBalance->db->fetchAll("
-                SELECT
-                    cp.*,
-                    u_driver.email as driver_email,
-                    u_driver.first_name as driver_first_name,
-                    u_driver.last_name as driver_last_name,
-                    u_passenger.email as passenger_email,
-                    u_passenger.first_name as passenger_first_name,
-                    u_passenger.last_name as passenger_last_name,
-                    t.start_time, t.end_time
-                FROM cash_payments cp
-                LEFT JOIN users u_driver ON cp.driver_id = u_driver.id
-                LEFT JOIN users u_passenger ON cp.passenger_id = u_passenger.id
-                LEFT JOIN trips t ON cp.trip_id = t.id
-                WHERE cp.status = ?
-                ORDER BY cp.created_at DESC
-                LIMIT ? OFFSET ?
-            ", [$status, $limit, $offset]);
+            $payments = $this->paymentManager->creditBalance->getCashPaymentQueue($status, $limit, $offset);
 
-            $total = $this->paymentManager->creditBalance->db->fetchValue(
-                "SELECT COUNT(*) FROM cash_payments WHERE status = ?",
-                [$status]
-            );
+            $total = $this->paymentManager->creditBalance->countCashPayments($status);
 
             return Response::success([
                 'payments' => $payments,
