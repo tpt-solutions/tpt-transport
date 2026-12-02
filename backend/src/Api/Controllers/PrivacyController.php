@@ -13,6 +13,12 @@ class PrivacyController
 {
     private $db;
 
+    /** JSON text for a JSONB column; null stays null (PDO would send an array as the text "Array") */
+    private function jsonOrNull($value)
+    {
+        return $value === null ? null : json_encode($value);
+    }
+
     public function __construct($db, $auth)
     {
         $this->db = $db;
@@ -89,10 +95,10 @@ class PrivacyController
             'allowed_recipients' => $request->input('allowed_recipients', []),
             'location_accuracy' => $request->input('location_accuracy'),
             'retention_period_days' => $request->input('retention_period_days'),
-            'purpose_categories' => $request->input('purpose_categories', []),
+            'purpose_categories' => json_encode($request->input('purpose_categories', [])), // JSONB column
             'geofencing_enabled' => $request->input('geofencing_enabled', false),
-            'geofence_zones' => $request->input('geofence_zones'),
-            'time_based_restrictions' => $request->input('time_based_restrictions'),
+            'geofence_zones' => $this->jsonOrNull($request->input('geofence_zones')),
+            'time_based_restrictions' => $this->jsonOrNull($request->input('time_based_restrictions')),
             'consent_given_at' => $request->input('location_sharing_enabled') ? date('c') : null,
             'consent_version' => $request->input('consent_version', '1.0'),
             'last_updated' => date('c')

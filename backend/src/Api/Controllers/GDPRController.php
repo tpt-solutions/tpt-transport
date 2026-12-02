@@ -21,6 +21,12 @@ class GDPRController
     private $logger;
     private $config;
 
+    /** JSON text for a JSONB column; null stays null (PDO would send an array as the text "Array") */
+    private function jsonOrNull($value)
+    {
+        return $value === null ? null : json_encode($value);
+    }
+
     public function __construct($db = null, $auth = null)
     {
         $this->db = $db ?: Database::getInstance();
@@ -1064,9 +1070,9 @@ class GDPRController
             'sharing_mode' => $request->input('sharing_mode', 'disabled'),
             'location_accuracy' => $request->input('location_accuracy', 'exact'),
             'retention_period_days' => $request->input('retention_period_days', 30),
-            'purpose_categories' => $request->input('purpose_categories', []),
+            'purpose_categories' => json_encode($request->input('purpose_categories', [])), // JSONB column
             'geofencing_enabled' => $request->input('geofencing_enabled', false),
-            'time_based_restrictions' => $request->input('time_based_restrictions', null),
+            'time_based_restrictions' => $this->jsonOrNull($request->input('time_based_restrictions')),
             'consent_given_at' => date('c'),
             'consent_version' => $request->input('consent_version', '1.0'),
             'last_updated' => date('c')
