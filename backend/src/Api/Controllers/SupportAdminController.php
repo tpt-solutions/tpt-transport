@@ -704,6 +704,49 @@ class SupportAdminController
     }
 
     /**
+     * Roles the support team is organised around, with their members and permissions
+     * GET /api/supportadmin/getTeamRoles
+     */
+    public function getTeamRoles(Request $request)
+    {
+        try {
+            $roles = $this->db->fetchAll("
+                SELECT r.id, r.name, r.description, r.hierarchy_level, r.is_system_role,
+                       COUNT(ur.user_id) AS members_count
+                FROM roles r
+                LEFT JOIN user_roles ur ON ur.role_id = r.id
+                WHERE r.name LIKE 'support%'
+                GROUP BY r.id, r.name, r.description, r.hierarchy_level, r.is_system_role
+                ORDER BY r.hierarchy_level DESC, r.name
+            ");
+
+            foreach ($roles as &$role) {
+                $role['members'] = array_column($this->db->fetchAll("
+                    SELECT COALESCE(u.name, u.email) AS name
+                    FROM user_roles ur JOIN users u ON u.id = ur.user_id
+                    WHERE ur.role_id = ?
+                    ORDER BY name
+                    LIMIT 10
+                ", [$role['id']]), 'name');
+
+                $role['permissions'] = array_column($this->db->fetchAll("
+                    SELECT p.name
+                    FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id
+                    WHERE rp.role_id = ?
+                    ORDER BY p.name
+                ", [$role['id']]), 'name');
+            }
+            unset($role);
+
+            return $this->response->success(['roles' => $roles]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get team roles: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve team roles', 500);
+        }
+    }
+
+    /**
      * Share of SLA-tracked tickets (created in the last 30 days) that met both deadlines,
      * overall and by priority, category and assigned agent. Ratios are 0..1.
      * GET /api/supportadmin/getSlaCompliance
