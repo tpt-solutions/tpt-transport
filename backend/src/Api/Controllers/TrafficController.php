@@ -105,6 +105,15 @@ class TrafficController
                 ], 422);
             }
 
+            // Route planning is not implemented yet. Say so with 501; calling the missing method
+            // throws an Error that the Exception handler below does not catch.
+            if (!method_exists(TrafficAwareRoute::class, 'findOptimalRoutes')) {
+                return Response::json([
+                    'success' => false,
+                    'error' => 'Traffic-aware route planning is not implemented yet'
+                ], 501);
+            }
+
             $routes = TrafficAwareRoute::findOptimalRoutes(
                 $cityId,
                 $originLat,

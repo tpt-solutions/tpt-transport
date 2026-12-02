@@ -71,12 +71,21 @@ Routes follow `/api/{controller}/{action}`; see the README for the convention.
 make test
 ```
 
+## 6. Open the passenger app
+
+The passenger PWA is served from the same origin as the API:
+
+- http://localhost:8000/passenger/
+
+It serves the source files in `frontend/passenger/` directly; the page loads them unbundled,
+so no build step is needed for this. Its API client uses the same-origin `/api` path, which is
+why it works from this URL.
+
+The production bundles (`npm ci --legacy-peer-deps && npm run build`, output in
+`frontend/passenger/dist/`) are not used by this page yet. The install needs
+`--legacy-peer-deps` because of a peer-dependency conflict in `package.json`.
+
 ## Not covered yet
 
-- **Passenger web app.** The compose stack serves only the API (nginx on port 8000 in
-  front of PHP-FPM). The passenger PWA builds to `frontend/passenger/dist/` with
-  `npm ci && npm run build`, but nothing serves that folder yet, so there is no
-  one-command page to open. Its API client uses the same-origin `/api` path, so it needs
-  to be served from the same origin as the API.
 - **Some admin and support endpoints** depend on tables that no migration creates yet
   (see the schema gap in `todo.md`). Those return HTTP 500 until the schema is extended.
