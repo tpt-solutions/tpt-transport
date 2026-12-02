@@ -61,13 +61,16 @@ class TrafficController
                 ], 422);
             }
 
-            // Route planning is not implemented yet. Say so with 501; calling the missing method
-            // throws an Error that the Exception handler below does not catch.
-            if (!method_exists(TrafficAwareRoute::class, 'findOptimalRoutes')) {
-                return Response::json([
-                    'success' => false,
-                    'error' => 'Traffic-aware route planning is not implemented yet'
-                ], 501);
+            // Coordinates must be numbers on the globe; anything else is a bad request
+            $points = ['origin_lat' => [$originLat, 90], 'origin_lng' => [$originLng, 180],
+                       'destination_lat' => [$destinationLat, 90], 'destination_lng' => [$destinationLng, 180]];
+            foreach ($points as $name => [$value, $limit]) {
+                if (!is_numeric($value) || abs((float) $value) > $limit) {
+                    return Response::json([
+                        'success' => false,
+                        'error' => "{$name} must be a number between -{$limit} and {$limit}"
+                    ], 422);
+                }
             }
 
             $routes = TrafficAwareRoute::findOptimalRoutes(
