@@ -393,7 +393,7 @@ class ProviderController
 
         // Validate input
         $validation = $request->validate([
-            'vehicle_id' => 'required|numeric',
+            'vehicle_id' => 'required', // vehicles.id is a UUID
             'location' => 'required',
             'speed' => 'numeric',
             'heading' => 'numeric',
