@@ -46,7 +46,7 @@ class GeographicController
                 'code' => strtoupper($request->input('code')),
                 'type' => $request->input('type'),
                 'parent_region_id' => $request->input('parent_region_id'),
-                'boundary' => $request->input('boundary'),
+                'boundary' => \TPT\Core\SqlExpr::geometry($request->input('boundary')),
                 'timezone' => $request->input('timezone'),
                 'currency' => strtoupper($request->input('currency')),
                 'languages' => json_encode($request->input('languages', ['en'])),
@@ -58,6 +58,8 @@ class GeographicController
 
             $regionId = $this->db->insert('regions', $regionData);
 
+            // Report the GeoJSON that was sent, not the SQL expression that stored it
+            $regionData['boundary'] = $request->input('boundary');
             return Response::success([
                 'region_id' => $regionId,
                 'region' => $regionData
@@ -99,6 +101,9 @@ class GeographicController
                 }
             }
 
+            if (array_key_exists('boundary', $updateData)) {
+                $updateData['boundary'] = \TPT\Core\SqlExpr::geometry($request->input('boundary'));
+            }
             $this->db->update('regions', $updateData, 'id = ?', [$regionId]);
 
             return Response::success([
@@ -324,7 +329,7 @@ class GeographicController
             $geofenceData = [
                 'name' => $request->input('name'),
                 'region_id' => $request->input('region_id'),
-                'boundary' => $request->input('boundary'),
+                'boundary' => \TPT\Core\SqlExpr::geometry($request->input('boundary')),
                 'geofence_type' => $request->input('geofence_type'),
                 'properties' => json_encode($request->input('properties', [])),
                 'is_active' => $request->input('is_active', true),

@@ -75,7 +75,7 @@ class Validator
         $ruleName = $parts[0];
         $parameters = isset($parts[1]) ? explode(',', $parts[1]) : [];
 
-        $method = 'validate' . ucfirst($ruleName);
+        $method = 'validate' . str_replace('_', '', ucfirst($ruleName));
 
         if (method_exists($this, $method)) {
             if (!$this->$method($value, $parameters, $field)) {
@@ -133,6 +133,7 @@ class Validator
             'boolean' => 'The :field field must be true or false',
             'uuid' => 'The :field field must be a valid UUID',
             'namechars' => 'The :field field may only contain letters, spaces, apostrophes, hyphens and periods',
+            'geojson_polygon' => 'The :field field must be a GeoJSON Polygon or MultiPolygon',
             'in' => 'The :field field must be one of: :param',
             'unique' => 'The :field field has already been taken',
             'exists' => 'The :field field does not exist',
@@ -213,6 +214,21 @@ class Validator
      * spaces, apostrophes, hyphens and periods. Markup, shell and format-string characters are
      * rejected by construction. Accepts "O'Brien", "Anne-Marie", "José".
      */
+    /**
+     * GeoJSON Polygon or MultiPolygon, as an array or JSON text: enough to store as geometry
+     * (the rings themselves are checked by PostGIS when the row is written)
+     */
+    private function validateGeojsonPolygon($value, $params, $field)
+    {
+        if (is_string($value)) {
+            $value = json_decode($value, true);
+        }
+        if (!is_array($value) || !in_array($value['type'] ?? null, ['Polygon', 'MultiPolygon'], true)) {
+            return false;
+        }
+        return isset($value['coordinates']) && is_array($value['coordinates']) && count($value['coordinates']) > 0;
+    }
+
     private function validateNamechars($value, $params, $field)
     {
         if (!is_string($value)) {
