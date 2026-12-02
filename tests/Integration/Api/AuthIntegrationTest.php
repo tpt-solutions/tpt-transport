@@ -17,6 +17,9 @@ class AuthIntegrationTest extends TestCase
     {
         $this->testHelper = new TestHelper();
         $this->baseUrl = getenv('API_BASE_URL') ?: 'http://localhost:8000/api';
+        // Registration and login count against per-IP credential limits that persist between runs.
+        // Start each test from a clean counter, so the result does not depend on the previous run.
+        $this->testHelper->resetRateLimits();
     }
 
     /**

@@ -540,7 +540,9 @@ class AuthManager
      */
     private function createUser($userData, $passwordHash)
     {
-        $userId = $this->db->insert('users', [
+        // Through the User model, so phone and date_of_birth are encrypted and the lookup hash is set.
+        // Writing the row here directly stored the phone in plain text.
+        $user = (new \TPT\Models\User())->create([
             'email' => $userData['email'],
             'password_hash' => $passwordHash,
             'first_name' => $userData['first_name'],
@@ -551,7 +553,7 @@ class AuthManager
             'email_verified' => false
         ]);
 
-        return $userId;
+        return $user->toArray()['id'] ?? null;
     }
 
     /**
