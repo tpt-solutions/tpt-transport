@@ -704,6 +704,79 @@ class SupportAdminController
     }
 
     /**
+     * SLA policies: one per category and priority, with their response and resolution targets
+     * GET /api/supportadmin/getSlaPolicies
+     */
+    public function getSlaPolicies(Request $request)
+    {
+        try {
+            $policies = $this->db->fetchAll("
+                SELECT p.id, p.name, p.priority, p.response_time_hours, p.resolution_time_hours,
+                       p.business_hours_only, p.is_active,
+                       COALESCE(c.name, 'All categories') AS category_name
+                FROM support_sla_policies p
+                LEFT JOIN support_categories c ON c.id = p.category_id
+                ORDER BY category_name, CASE p.priority
+                    WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END
+            ");
+
+            return $this->response->success(['policies' => $policies]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get SLA policies: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve SLA policies', 500);
+        }
+    }
+
+    /**
+     * Change one SLA policy's targets. Needs support.supervisor.manage_sla.
+     * PUT /api/supportadmin/updateSlaPolicy/{policyId}
+     */
+    public function updateSlaPolicy(Request $request, $policyId)
+    {
+        try {
+            $userId = $request->getUserId();
+            if ($userId === null || !(new \TPT\Core\RBAC($this->db))->hasPermission($userId, 'support.supervisor.manage_sla')) {
+                return $this->response->error('Insufficient permissions', 403);
+            }
+
+            $data = $request->getBody() ?? [];
+            $validation = $this->validator->validate($data, [
+                'response_time_hours' => 'required|integer|min:1|max:720',
+                'resolution_time_hours' => 'required|integer|min:1|max:2160',
+            ]);
+            if (!$validation) {
+                return $this->response->error('Validation failed', 422, $this->validator->errors());
+            }
+
+            $response = (int) $data['response_time_hours'];
+            $resolution = (int) $data['resolution_time_hours'];
+            if ($resolution < $response) {
+                return $this->response->error('Resolution time cannot be shorter than the response time', 422);
+            }
+
+            $exists = $this->db->fetchOne("SELECT id FROM support_sla_policies WHERE id = ?", [$policyId]);
+            if (!$exists) {
+                return $this->response->error('SLA policy not found', 404);
+            }
+
+            $this->db->update('support_sla_policies', [
+                'response_time_hours' => $response,
+                'resolution_time_hours' => $resolution,
+                'updated_at' => date('c'),
+            ], 'id = ?', [$policyId]);
+
+            $this->logger->info("SLA policy {$policyId} changed to {$response}h response, {$resolution}h resolution by {$userId}");
+
+            return $this->response->success(['message' => 'SLA policy updated']);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to update SLA policy: ' . $e->getMessage());
+            return $this->response->error('Failed to update SLA policy', 500);
+        }
+    }
+
+    /**
      * Team and per-agent performance, all time, from the tickets assigned to each agent.
      * Response times are minutes from ticket creation to first response. Satisfaction is
      * agents' stored rating on a 0 to 5 scale, shown as a fraction of 5. Trends need history the

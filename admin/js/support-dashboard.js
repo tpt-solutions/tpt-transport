@@ -811,6 +811,18 @@
             adapt: (r) => ({ data: r.schedules || [] })
         },
         {
+            match: /^\/support\/sla\/configuration$/,
+            method: 'GET',
+            path: () => '/supportadmin/getSlaPolicies',
+            adapt: (r) => ({ data: { policies: r.policies || [] } })
+        },
+        {
+            match: /^\/support\/sla\/policies\/([^/]+)$/,
+            method: 'PUT',
+            path: (m) => `/supportadmin/updateSlaPolicy/${m[1]}`,
+            adapt: (r) => ({ data: r })
+        },
+        {
             match: /^\/support\/team\/performance$/,
             method: 'GET',
             path: () => '/supportadmin/getTeamPerformance',
@@ -3393,117 +3405,78 @@
         container.innerHTML = trendsHtml;
     }
 
+    // SLA policies: one row per category and priority. Only the two targets are editable; the
+    // escalation, update-frequency and alert sections were removed because the backend has no
+    // data for them.
     function renderSLAConfiguration(config) {
         const container = document.getElementById('sla-configuration');
         if (!container) return;
 
-        const configHtml = `
+        const policies = (config && config.policies) || [];
+        if (policies.length === 0) {
+            container.innerHTML = '<div class="empty-state"><p>No SLA policies defined</p></div>';
+            return;
+        }
+
+        const rows = policies.map(p => `
+            <tr data-policy-id="${p.id}">
+                <td>${escapeHtml(p.category_name)}</td>
+                <td>${formatPriority(p.priority)}</td>
+                <td><input type="number" class="config-input" data-field="response_time_hours"
+                           data-original="${p.response_time_hours}" value="${p.response_time_hours}" min="1" max="720"></td>
+                <td><input type="number" class="config-input" data-field="resolution_time_hours"
+                           data-original="${p.resolution_time_hours}" value="${p.resolution_time_hours}" min="1" max="2160"></td>
+            </tr>`).join('');
+
+        container.innerHTML = `
             <div class="sla-config-editor">
                 <div class="config-header">
-                    <h4>SLA Configuration</h4>
+                    <h4>SLA Targets</h4>
                     <button onclick="saveSLAConfiguration()" class="btn primary small">Save Changes</button>
                 </div>
-
-                <div class="config-sections">
-                    <div class="config-section">
-                        <h5>Response Time Targets</h5>
-                        <div class="config-items">
-                            ${Object.entries(config.response_targets).map(([priority, target]) => `
-                                <div class="config-item">
-                                    <label>${formatPriority(priority)} Response:</label>
-                                    <input type="number" class="config-input"
-                                           data-config="response_targets.${priority}"
-                                           value="${target.hours}" min="1" max="72">
-                                    <span class="unit">hours</span>
-                                </div>
-                            `).join('')}
-                        </div>
-                    </div>
-
-                    <div class="config-section">
-                        <h5>Resolution Time Targets</h5>
-                        <div class="config-items">
-                            ${Object.entries(config.resolution_targets).map(([priority, target]) => `
-                                <div class="config-item">
-                                    <label>${formatPriority(priority)} Resolution:</label>
-                                    <input type="number" class="config-input"
-                                           data-config="resolution_targets.${priority}"
-                                           value="${target.hours}" min="1" max="168">
-                                    <span class="unit">hours</span>
-                                </div>
-                            `).join('')}
-                        </div>
-                    </div>
-
-                    <div class="config-section">
-                        <h5>Update Frequency</h5>
-                        <div class="config-items">
-                            <div class="config-item">
-                                <label>Update Interval:</label>
-                                <input type="number" class="config-input"
-                                       data-config="update_frequency.hours"
-                                       value="${config.update_frequency.hours}" min="1" max="24">
-                                <span class="unit">hours</span>
-                            </div>
-                            <div class="config-item">
-                                <label>Grace Period:</label>
-                                <input type="number" class="config-input"
-                                       data-config="update_frequency.grace_period"
-                                       value="${config.update_frequency.grace_period}" min="0" max="4">
-                                <span class="unit">hours</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="config-section">
-                        <h5>Escalation Rules</h5>
-                        <div class="config-items">
-                            <div class="config-item">
-                                <label>Auto-escalation:</label>
-                                <input type="checkbox" class="config-checkbox"
-                                       data-config="escalation.auto_escalate"
-                                       ${config.escalation.auto_escalate ? 'checked' : ''}>
-                            </div>
-                            <div class="config-item">
-                                <label>Escalation Threshold:</label>
-                                <input type="number" class="config-input"
-                                       data-config="escalation.threshold_percent"
-                                       value="${config.escalation.threshold_percent}" min="50" max="95">
-                                <span class="unit">%</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="config-section">
-                        <h5>Alert Settings</h5>
-                        <div class="config-items">
-                            <div class="config-item">
-                                <label>Email Alerts:</label>
-                                <input type="checkbox" class="config-checkbox"
-                                       data-config="alerts.email_enabled"
-                                       ${config.alerts.email_enabled ? 'checked' : ''}>
-                            </div>
-                            <div class="config-item">
-                                <label>Dashboard Alerts:</label>
-                                <input type="checkbox" class="config-checkbox"
-                                       data-config="alerts.dashboard_enabled"
-                                       ${config.alerts.dashboard_enabled ? 'checked' : ''}>
-                            </div>
-                            <div class="config-item">
-                                <label>Alert Recipients:</label>
-                                <input type="text" class="config-input"
-                                       data-config="alerts.recipients"
-                                       value="${config.alerts.recipients.join(', ')}"
-                                       placeholder="email1@example.com, email2@example.com">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-
-        container.innerHTML = configHtml;
+                <div class="config-status" id="sla-config-status"></div>
+                <table class="sla-policy-table">
+                    <thead>
+                        <tr><th>Category</th><th>Priority</th><th>Response (hours)</th><th>Resolution (hours)</th></tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>`;
     }
+
+    // Save only the rows whose values changed. Each row is one policy; the API rejects a
+    // resolution time shorter than the response time, and the message says so.
+    async function saveSLAConfiguration() {
+        const status = document.getElementById('sla-config-status');
+        const setStatus = (text) => { if (status) status.textContent = text; };
+
+        const changed = [...document.querySelectorAll('[data-policy-id]')].map(row => {
+            const body = {};
+            let dirty = false;
+            row.querySelectorAll('input[data-field]').forEach(input => {
+                body[input.dataset.field] = Number(input.value);
+                if (String(input.value) !== input.dataset.original) dirty = true;
+            });
+            return dirty ? { id: row.dataset.policyId, body } : null;
+        }).filter(Boolean);
+
+        if (changed.length === 0) {
+            setStatus('No changes to save.');
+            return;
+        }
+
+        try {
+            for (const { id, body } of changed) {
+                await apiCall(`/support/sla/policies/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+            }
+            setStatus(`Saved ${changed.length} SLA ${changed.length === 1 ? 'policy' : 'policies'}.`);
+            await loadSLAConfiguration().then(renderSLAConfiguration);
+        } catch (error) {
+            console.error('Failed to save SLA configuration:', error);
+            setStatus('Could not save. Check that resolution time is not shorter than response time.');
+        }
+    }
+    window.saveSLAConfiguration = saveSLAConfiguration;
 
     // SLA Alert Management
     function setupSLAAlerts() {
