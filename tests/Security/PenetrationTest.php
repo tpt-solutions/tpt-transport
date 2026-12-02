@@ -231,6 +231,9 @@ class PenetrationTest extends TestCase
     public function testRateLimitingBypass()
     {
         $user = $this->testHelper->createTestUser();
+        // Creating the user registers an account, which counts against the same per-IP credential
+        // limit. Clear it so the loop below measures only its own requests.
+        $this->testHelper->resetRateLimits();
 
         // Test rapid requests to trigger rate limiting
         $requestCount = 0;
