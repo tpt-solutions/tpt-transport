@@ -145,9 +145,20 @@ class Request
     /**
      * Get query parameters
      */
-    public function getQuery()
+    public function getQuery($key = null, $default = null)
     {
-        return $this->query;
+        if ($key === null) {
+            return $this->query;
+        }
+        return $this->query[$key] ?? $default;
+    }
+
+    /**
+     * Id of the signed-in user (AuthMiddleware), or null for anonymous requests
+     */
+    public function getUserId()
+    {
+        return $this->user['id'] ?? null;
     }
 
     /**

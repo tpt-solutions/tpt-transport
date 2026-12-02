@@ -86,6 +86,7 @@ class SupportSatisfactionSurveyManager
                     trigger_conditions, target_audience, is_active, valid_days,
                     created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -100,7 +101,7 @@ class SupportSatisfactionSurveyManager
                 $surveyData['valid_days'] ?? 7
             ]);
 
-            $surveyId = $this->db->lastInsertId();
+            $surveyId = $stmt->fetchColumn();
 
             $this->db->commit();
 

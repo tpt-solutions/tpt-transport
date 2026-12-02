@@ -623,12 +623,13 @@ class MultiChannelSupportIntegration
         $stmt = $this->db->prepare("
             INSERT INTO users (email, name, created_at, updated_at)
             VALUES (?, ?, NOW(), NOW())
+            RETURNING id
         ");
 
         $name = $this->extractNameFromEmail($email);
         $stmt->execute([$email, $name]);
 
-        return $this->db->lastInsertId();
+        return $stmt->fetchColumn();
     }
 
     private function findOrCreateUserFromChat($chatData)
@@ -638,12 +639,13 @@ class MultiChannelSupportIntegration
         $stmt = $this->db->prepare("
             INSERT INTO users (name, created_at, updated_at)
             VALUES (?, NOW(), NOW())
+            RETURNING id
         ");
 
         $name = 'Chat User ' . $chatData['visitor_id'];
         $stmt->execute([$name]);
 
-        return $this->db->lastInsertId();
+        return $stmt->fetchColumn();
     }
 
     private function sendEmail($emailData)

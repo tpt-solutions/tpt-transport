@@ -59,6 +59,7 @@ class ABTestingFramework
             $query = "
                 INSERT INTO ab_experiments (name, description, targeting_rules, start_date, end_date, status, created_at)
                 VALUES (?, ?, ?, ?, ?, 'draft', NOW())
+                RETURNING id
             ";
 
             $stmt = $this->db->prepare($query);
@@ -70,7 +71,7 @@ class ABTestingFramework
                 $endDate
             ]);
 
-            $experimentId = $this->db->lastInsertId();
+            $experimentId = $stmt->fetchColumn();
 
             // Create variants
             $variantQuery = "

@@ -40,7 +40,7 @@ class SupportKnowledgeBase
             $validationRules = [
                 'title' => 'required|max:255',
                 'content' => 'required',
-                'category_id' => 'required|numeric',
+                'category_id' => 'required|uuid',
                 'author_id' => 'required|numeric',
                 'status' => 'in:draft,published,archived',
                 'visibility' => 'in:public,internal,private',
@@ -61,6 +61,7 @@ class SupportKnowledgeBase
                     title, content, category_id, author_id, status, visibility,
                     created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -72,7 +73,7 @@ class SupportKnowledgeBase
                 $articleData['visibility'] ?? self::VISIBILITY_PUBLIC
             ]);
 
-            $articleId = $this->db->lastInsertId();
+            $articleId = $stmt->fetchColumn();
 
             // Add tags if provided
             if (!empty($articleData['tags'])) {
@@ -592,6 +593,7 @@ class SupportKnowledgeBase
                 INSERT INTO knowledge_base_categories (
                     name, description, parent_id, created_at
                 ) VALUES (?, ?, ?, NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -600,7 +602,7 @@ class SupportKnowledgeBase
                 $categoryData['parent_id'] ?? null
             ]);
 
-            $categoryId = $this->db->lastInsertId();
+            $categoryId = $stmt->fetchColumn();
 
             return [
                 'success' => true,
@@ -801,9 +803,9 @@ class SupportKnowledgeBase
         }
 
         // Create new tag
-        $stmt = $this->db->prepare("INSERT INTO knowledge_base_tags (name) VALUES (?)");
+        $stmt = $this->db->prepare("INSERT INTO knowledge_base_tags (name) VALUES (?) RETURNING id");
         $stmt->execute([$tagName]);
-        return $this->db->lastInsertId();
+        return $stmt->fetchColumn();
     }
 
     private function createArticleRevision($articleId, $userId, $content, $changeDescription)

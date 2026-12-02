@@ -567,10 +567,11 @@ class SupportWebSocketHandler
                 INSERT INTO support_ticket_messages (
                     ticket_id, user_id, message, message_type, is_internal, created_at
                 ) VALUES (?, ?, ?, 'message', ?, NOW())
+                RETURNING id
             ");
 
             $stmt->execute([$ticketId, $userId, $message, $isInternal]);
-            return $this->db->lastInsertId();
+            return $stmt->fetchColumn();
 
         } catch (\Exception $e) {
             $this->logger && $this->logger->error('Failed to save message: ' . $e->getMessage());

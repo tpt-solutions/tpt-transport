@@ -85,6 +85,7 @@ class SupportAgentTrainingManager
                     learning_objectives, target_audience, is_active,
                     created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -100,7 +101,7 @@ class SupportAgentTrainingManager
                 $moduleData['is_active'] ?? true
             ]);
 
-            $moduleId = $this->db->lastInsertId();
+            $moduleId = $stmt->fetchColumn();
 
             $this->db->commit();
 
@@ -160,6 +161,7 @@ class SupportAgentTrainingManager
                     content_data, duration_minutes, order_index,
                     is_required, created_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -173,7 +175,7 @@ class SupportAgentTrainingManager
                 $contentData['is_required'] ?? true
             ]);
 
-            $contentId = $this->db->lastInsertId();
+            $contentId = $stmt->fetchColumn();
 
             $this->db->commit();
 
@@ -224,6 +226,7 @@ class SupportAgentTrainingManager
                     module_id, agent_id, assigned_by, due_date,
                     priority, notes, status, created_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -236,7 +239,7 @@ class SupportAgentTrainingManager
                 self::STATUS_NOT_STARTED
             ]);
 
-            $assignmentId = $this->db->lastInsertId();
+            $assignmentId = $stmt->fetchColumn();
 
             // Create progress tracking for each content item
             $stmt = $this->db->prepare("
@@ -440,6 +443,7 @@ class SupportAgentTrainingManager
                     time_limit_minutes, max_attempts, questions,
                     is_active, created_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -453,7 +457,7 @@ class SupportAgentTrainingManager
                 $assessmentData['is_active'] ?? true
             ]);
 
-            $assessmentId = $this->db->lastInsertId();
+            $assessmentId = $stmt->fetchColumn();
 
             $this->db->commit();
 
@@ -679,6 +683,7 @@ class SupportAgentTrainingManager
                     name, description, modules, estimated_duration_days,
                     is_active, created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, NOW(), NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -689,7 +694,7 @@ class SupportAgentTrainingManager
                 $pathData['is_active'] ?? true
             ]);
 
-            $pathId = $this->db->lastInsertId();
+            $pathId = $stmt->fetchColumn();
 
             $this->db->commit();
 
@@ -736,6 +741,7 @@ class SupportAgentTrainingManager
                     agent_id, path_id, status, progress_data,
                     started_at, created_at
                 ) VALUES (?, ?, ?, ?, NOW(), NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -745,7 +751,7 @@ class SupportAgentTrainingManager
                 json_encode(['current_module' => 0, 'completed_modules' => []])
             ]);
 
-            $assignmentId = $this->db->lastInsertId();
+            $assignmentId = $stmt->fetchColumn();
 
             // Assign all modules in the path
             $modules = json_decode($path['modules'], true);

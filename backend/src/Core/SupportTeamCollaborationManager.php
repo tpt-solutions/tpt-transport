@@ -65,10 +65,11 @@ class SupportTeamCollaborationManager
                 INSERT INTO support_internal_notes (
                     ticket_id, user_id, note, visibility, created_at
                 ) VALUES (?, ?, ?, ?, NOW())
+                RETURNING id
             ");
 
             $stmt->execute([$ticketId, $userId, $note, $visibility]);
-            $noteId = $this->db->lastInsertId();
+            $noteId = $stmt->fetchColumn();
 
             // Process mentions
             if (!empty($mentions)) {
@@ -179,10 +180,11 @@ class SupportTeamCollaborationManager
                 INSERT INTO support_team_messages (
                     sender_id, message, message_type, ticket_id, created_at
                 ) VALUES (?, ?, ?, ?, NOW())
+                RETURNING id
             ");
 
             $stmt->execute([$senderId, $message, $messageType, $ticketId]);
-            $messageId = $this->db->lastInsertId();
+            $messageId = $stmt->fetchColumn();
 
             // Add recipients
             if (!empty($recipients)) {
@@ -290,10 +292,11 @@ class SupportTeamCollaborationManager
                 INSERT INTO support_feedback_requests (
                     ticket_id, requestor_id, feedback_type, description, deadline, status, created_at
                 ) VALUES (?, ?, ?, ?, ?, 'pending', NOW())
+                RETURNING id
             ");
 
             $stmt->execute([$ticketId, $requestorId, $feedbackType, $description, $deadline]);
-            $requestId = $this->db->lastInsertId();
+            $requestId = $stmt->fetchColumn();
 
             // Add reviewers
             foreach ($reviewers as $reviewerId) {

@@ -156,6 +156,7 @@ class FileAttachmentManager
                     ticket_id, uploaded_by, original_filename, stored_filename,
                     file_path, file_size, mime_type, file_hash, created_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -169,7 +170,7 @@ class FileAttachmentManager
                 $fileHash
             ]);
 
-            $attachmentId = $this->db->lastInsertId();
+            $attachmentId = $stmt->fetchColumn();
 
             // Generate thumbnail for images
             $thumbnailPath = null;

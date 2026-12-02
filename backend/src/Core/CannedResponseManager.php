@@ -67,6 +67,7 @@ class CannedResponseManager
                     title, content, type, category, author_id, is_active,
                     created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -78,7 +79,7 @@ class CannedResponseManager
                 $responseData['is_active'] ?? true
             ]);
 
-            $responseId = $this->db->lastInsertId();
+            $responseId = $stmt->fetchColumn();
 
             // Add tags if provided
             if (!empty($responseData['tags'])) {
@@ -667,8 +668,8 @@ class CannedResponseManager
         }
 
         // Create new tag
-        $stmt = $this->db->prepare("INSERT INTO canned_response_tags (name) VALUES (?)");
+        $stmt = $this->db->prepare("INSERT INTO canned_response_tags (name) VALUES (?) RETURNING id");
         $stmt->execute([$tagName]);
-        return $this->db->lastInsertId();
+        return $stmt->fetchColumn();
     }
 }

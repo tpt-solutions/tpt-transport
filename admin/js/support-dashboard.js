@@ -776,6 +776,88 @@
         }, 5000);
     }
 
+    // Support routes the dashboard calls, mapped onto the real /api/supportadmin/{action} routes.
+    // Each entry: the dashboard path (match), the real path, a body transform (optional) and an
+    // adapter that turns the API response into the { data } shape the dashboard reads.
+    // Paths not listed here are sent as before (they 404 until their backend action exists).
+    const SUPPORT_ROUTES = [
+        {
+            match: /^\/support\/agents$/,
+            path: () => '/supportadmin/getAgents',
+            adapt: (r) => ({ data: r.agents || [] })
+        },
+        {
+            match: /^\/support\/tickets\?(.*)$/,
+            path: (m) => `/supportadmin/getAllTickets?${m[1]}`,
+            adapt: (r) => ({ data: { tickets: r.tickets || [], total: (r.pagination || {}).total || 0 } })
+        },
+        {
+            match: /^\/support\/tickets\/([^/]+)$/,
+            method: 'GET',
+            path: (m) => `/supportadmin/getTicket/${m[1]}`,
+            adapt: (r) => ({ data: { ...r.ticket, messages: r.messages || [], tags: r.tags || [] } })
+        },
+        {
+            match: /^\/support\/tickets\/([^/]+)\/messages$/,
+            method: 'GET',
+            path: (m) => `/supportadmin/getTicket/${m[1]}`,
+            adapt: (r) => ({ data: r.messages || [] })
+        },
+        {
+            match: /^\/support\/tickets\/([^/]+)\/messages$/,
+            method: 'POST',
+            path: (m) => `/supportadmin/addMessage/${m[1]}`,
+            body: (b) => ({ message: b.content, is_internal: false }),
+            adapt: (r) => ({ data: r })
+        },
+        {
+            match: /^\/support\/tickets\/([^/]+)\/priority$/,
+            method: 'PUT',
+            path: (m) => `/supportadmin/updatePriority/${m[1]}`,
+            body: (b) => ({ priority: b.priority }),
+            adapt: (r) => ({ data: r })
+        },
+        {
+            match: /^\/support\/tickets\/([^/]+)\/assign$/,
+            method: 'POST',
+            path: (m) => `/supportadmin/assignTicket/${m[1]}`,
+            // The dashboard passes the support_agents row id; the ticket stores the agent's user id
+            body: (b) => {
+                const agent = (state.agents || []).find((a) => a.id === b.agent_id);
+                return { agent_id: agent ? agent.user_id : b.agent_id, reason: b.note };
+            },
+            adapt: (r) => ({ data: r })
+        },
+        {
+            match: /^\/support\/dashboard\/metrics$/,
+            path: () => '/supportadmin/getAnalytics',
+            adapt: (r) => {
+                const o = r.overall || {};
+                const urgent = (r.priorities || []).find((p) => p.priority === 'urgent');
+                return {
+                    data: {
+                        totalTickets: o.total_tickets || 0,
+                        openTickets: o.open_tickets || 0,
+                        // Total resolved, not resolved today: the API does not split by day yet
+                        resolvedToday: o.resolved_tickets || 0,
+                        // The API reports hours; the dashboard formats minutes
+                        avgResponseTime: Math.round((o.avg_response_time_hours || 0) * 60),
+                        urgentTickets: urgent ? urgent.count : 0
+                    }
+                };
+            }
+        }
+    ];
+
+    function matchSupportRoute(endpoint, method) {
+        for (const route of SUPPORT_ROUTES) {
+            if (route.method && route.method !== method) continue;
+            const m = endpoint.match(route.match);
+            if (m) return { route, m };
+        }
+        return null;
+    }
+
     // API call helper
     async function apiCall(endpoint, options = {}) {
         const defaultOptions = {
@@ -785,12 +867,23 @@
             }
         };
 
-        const response = await fetch(CONFIG.API_BASE + endpoint, {
+        const method = (options.method || 'GET').toUpperCase();
+        const mapped = matchSupportRoute(endpoint, method);
+        let path = endpoint;
+        let callOptions = options;
+        if (mapped) {
+            path = mapped.route.path(mapped.m);
+            if (mapped.route.body && options.body) {
+                callOptions = { ...options, body: JSON.stringify(mapped.route.body(JSON.parse(options.body))) };
+            }
+        }
+
+        const response = await fetch(CONFIG.API_BASE + path, {
             ...defaultOptions,
-            ...options,
+            ...callOptions,
             headers: {
                 ...defaultOptions.headers,
-                ...options.headers
+                ...callOptions.headers
             }
         });
 
@@ -798,7 +891,8 @@
             throw new Error(`API call failed: ${response.status} ${response.statusText}`);
         }
 
-        return response.json();
+        const json = await response.json();
+        return mapped ? mapped.route.adapt(json) : json;
     }
 
     // WebSocket setup

@@ -205,7 +205,8 @@ class SupportAdminController
                     stm.*,
                     COALESCE(u.name, 'System') as author_name,
                     u.email as author_email,
-                    CASE WHEN stm.user_id = st.user_id THEN 'user' ELSE 'agent' END as author_type
+                    CASE WHEN stm.user_id = (SELECT st.user_id FROM support_tickets st WHERE st.id = stm.ticket_id)
+                         THEN 'user' ELSE 'agent' END as author_type
                 FROM support_ticket_messages stm
                 LEFT JOIN users u ON stm.user_id = u.id
                 WHERE stm.ticket_id = ?
@@ -295,7 +296,7 @@ class SupportAdminController
 
             // Validate input
             $validationRules = [
-                'agent_id' => 'required|numeric',
+                'agent_id' => 'required|uuid', // support_agents.user_id is a UUID
                 'reason' => 'max:500'
             ];
 
@@ -461,7 +462,7 @@ class SupportAdminController
                 $ticketId,
                 $userId,
                 $statusMessage,
-                isset($data['internal_notes']) ? true : false
+                isset($data['internal_notes']) ? 't' : 'f'
             ]);
 
             // Add internal notes if provided
@@ -536,7 +537,7 @@ class SupportAdminController
                 $ticketId,
                 $userId,
                 trim($data['message']),
-                $data['is_internal'] ?? false
+                !empty($data['is_internal']) ? 't' : 'f'
             ]);
 
             // Update ticket last activity
@@ -672,9 +673,10 @@ class SupportAdminController
                     // Create new tag
                     $insertTagStmt = $this->db->prepare("
                         INSERT INTO support_ticket_tags (name) VALUES (?)
+                        RETURNING id
                     ");
                     $insertTagStmt->execute([$tagName]);
-                    $tagId = $this->db->lastInsertId();
+                    $tagId = $insertTagStmt->fetchColumn();
                 } else {
                     $tagId = $tag['id'];
                 }

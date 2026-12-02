@@ -169,6 +169,7 @@ class SDK
                     user_id, start_location, end_location, distance,
                     fare_amount, transport_type, status, created_at
                 ) VALUES (?, ?, ?, ?, ?, ?, 'completed', NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -180,7 +181,7 @@ class SDK
                 $tripData['transport_type']
             ]);
 
-            $tripId = $this->db->lastInsertId();
+            $tripId = $stmt->fetchColumn();
 
             // Update user balance
             $this->updateUserBalance($tripData['user_id'], -$tripData['fare_amount']);

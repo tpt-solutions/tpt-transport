@@ -69,6 +69,7 @@ class SupportTicketCategorizationManager
                     name, description, parent_id, color, icon,
                     is_active, sort_order, auto_assign_rules, created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -82,7 +83,7 @@ class SupportTicketCategorizationManager
                 json_encode($categoryData['auto_assign_rules'] ?? [])
             ]);
 
-            $categoryId = $this->db->lastInsertId();
+            $categoryId = $stmt->fetchColumn();
 
             $this->db->commit();
 
@@ -138,6 +139,7 @@ class SupportTicketCategorizationManager
                     description = EXCLUDED.description,
                     color = EXCLUDED.color,
                     is_active = EXCLUDED.is_active
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -149,7 +151,7 @@ class SupportTicketCategorizationManager
                 $tagData['usage_count'] ?? 0
             ]);
 
-            $tagId = $this->db->lastInsertId();
+            $tagId = $stmt->fetchColumn();
 
             return [
                 'success' => true,

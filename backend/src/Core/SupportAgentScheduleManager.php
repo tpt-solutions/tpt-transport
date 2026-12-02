@@ -54,7 +54,7 @@ class SupportAgentScheduleManager
         try {
             // Validate schedule data
             $validationRules = [
-                'agent_id' => 'required|numeric',
+                'agent_id' => 'required|uuid',
                 'schedule_type' => 'required|in:fixed,flexible,rotating,on_call',
                 'start_date' => 'required|date',
                 'end_date' => 'required|date',
@@ -76,6 +76,7 @@ class SupportAgentScheduleManager
                     agent_id, schedule_type, start_date, end_date, timezone,
                     created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, NOW(), NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -86,7 +87,7 @@ class SupportAgentScheduleManager
                 $scheduleData['timezone'] ?? self::DEFAULT_TIMEZONE
             ]);
 
-            $scheduleId = $this->db->lastInsertId();
+            $scheduleId = $stmt->fetchColumn();
 
             // Add shifts if provided
             if (!empty($scheduleData['shifts'])) {
@@ -306,6 +307,7 @@ class SupportAgentScheduleManager
                     schedule_id, shift_type, start_time, end_time,
                     day_of_week, is_recurring, capacity, created_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -318,7 +320,7 @@ class SupportAgentScheduleManager
                 $shiftData['capacity'] ?? 1
             ]);
 
-            $shiftId = $this->db->lastInsertId();
+            $shiftId = $stmt->fetchColumn();
 
             return [
                 'success' => true,
@@ -577,11 +579,12 @@ class SupportAgentScheduleManager
                 INSERT INTO support_agent_time_off (
                     agent_id, start_date, end_date, reason, type, status, created_at
                 ) VALUES (?, ?, ?, ?, ?, 'pending', NOW())
+                RETURNING id
             ");
 
             $stmt->execute([$agentId, $startDate, $endDate, $reason, $type]);
 
-            $timeOffId = $this->db->lastInsertId();
+            $timeOffId = $stmt->fetchColumn();
 
             // Log time off request
             $this->logger && $this->logger->info('Time off scheduled', [

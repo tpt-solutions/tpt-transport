@@ -508,6 +508,7 @@ class FareDiscountEngine
                     discount_amount, conditions, valid_from, valid_until,
                     usage_limit, is_active, created_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+                RETURNING id
             ");
 
             $conditions = isset($discountData['conditions']) ?
@@ -527,7 +528,7 @@ class FareDiscountEngine
                 $discountData['is_active'] ?? true
             ]);
 
-            return (int) $this->db->lastInsertId();
+            return (int) $stmt->fetchColumn();
         } catch (\Exception $e) {
             error_log('Failed to create discount: ' . $e->getMessage());
             return null;

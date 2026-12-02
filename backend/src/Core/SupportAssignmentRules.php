@@ -67,6 +67,7 @@ class SupportAssignmentRules
                     name, description, rule_type, conditions, actions,
                     is_active, priority, created_by, updated_at
                 ) VALUES (?, ?, ?, ?::jsonb, ?::jsonb, ?, ?, NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -80,7 +81,7 @@ class SupportAssignmentRules
                 $ruleData['created_by'] ?? null
             ]);
 
-            $ruleId = $this->db->lastInsertId();
+            $ruleId = $stmt->fetchColumn();
 
             $this->db->commit();
 

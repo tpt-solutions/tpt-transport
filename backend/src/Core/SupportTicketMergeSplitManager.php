@@ -70,6 +70,7 @@ class SupportTicketMergeSplitManager
                     primary_ticket_id, merge_type, reason, status,
                     initiated_by, initiated_at, created_at
                 ) VALUES (?, ?, ?, ?, ?, NOW(), NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -80,7 +81,7 @@ class SupportTicketMergeSplitManager
                 $userId
             ]);
 
-            $mergeId = $this->db->lastInsertId();
+            $mergeId = $stmt->fetchColumn();
 
             // Add secondary tickets to merge
             foreach ($secondaryTicketIds as $secondaryId) {
@@ -262,6 +263,7 @@ class SupportTicketMergeSplitManager
                     original_ticket_id, split_type, reason, status,
                     initiated_by, initiated_at, created_at
                 ) VALUES (?, ?, ?, ?, ?, NOW(), NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -272,7 +274,7 @@ class SupportTicketMergeSplitManager
                 $userId
             ]);
 
-            $splitId = $this->db->lastInsertId();
+            $splitId = $stmt->fetchColumn();
 
             // Add split ticket data
             foreach ($splitData as $index => $ticketData) {
@@ -743,6 +745,7 @@ class SupportTicketMergeSplitManager
                 user_id, subject, description, status, priority, category_id,
                 created_at, updated_at
             ) VALUES (?, ?, ?, 'open', ?, ?, NOW(), NOW())
+            RETURNING id
         ");
 
         $stmt->execute([
@@ -753,7 +756,7 @@ class SupportTicketMergeSplitManager
             $ticketData['category_id'] ?? $originalData['category_id']
         ]);
 
-        $newTicketId = $this->db->lastInsertId();
+        $newTicketId = $stmt->fetchColumn();
 
         // Add split reference
         $stmt = $this->db->prepare("

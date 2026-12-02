@@ -549,9 +549,9 @@ class SupportBulkOperationsManager
         $tagId = $this->getTagId($tagName);
 
         if (!$tagId) {
-            $stmt = $this->db->prepare("INSERT INTO support_ticket_tags (name) VALUES (?)");
+            $stmt = $this->db->prepare("INSERT INTO support_ticket_tags (name) VALUES (?) RETURNING id");
             $stmt->execute([$tagName]);
-            $tagId = $this->db->lastInsertId();
+            $tagId = $stmt->fetchColumn();
         }
 
         return $tagId;

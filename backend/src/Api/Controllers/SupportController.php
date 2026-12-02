@@ -257,7 +257,7 @@ class SupportController
             $validationRules = [
                 'subject' => 'required|max:255',
                 'description' => 'required',
-                'category_id' => 'required|numeric',
+                'category_id' => 'required|uuid', // support_categories.id is a UUID
                 'priority' => 'in:low,medium,high,urgent'
             ];
 
@@ -296,6 +296,7 @@ class SupportController
                     ticket_number, user_id, category_id, subject, description,
                     status, priority, created_by, due_date, source, device_info
                 ) VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?, 'api', ?::jsonb)
+                RETURNING id
             ");
 
             $deviceInfo = [
@@ -316,7 +317,8 @@ class SupportController
                 json_encode($deviceInfo)
             ]);
 
-            $ticketId = $this->db->lastInsertId();
+            // UUID key: RETURNING, not lastInsertId() (PDO needs a sequence name on PostgreSQL)
+            $ticketId = $stmt->fetchColumn();
 
             // Create initial message
             $messageStmt = $this->db->prepare("
@@ -721,9 +723,10 @@ class SupportController
                 // Create new tag
                 $insertTagStmt = $this->db->prepare("
                     INSERT INTO support_ticket_tags (name) VALUES (?)
+                    RETURNING id
                 ");
                 $insertTagStmt->execute([$tagName]);
-                $tagId = $this->db->lastInsertId();
+                $tagId = $insertTagStmt->fetchColumn();
             } else {
                 $tagId = $tag['id'];
             }

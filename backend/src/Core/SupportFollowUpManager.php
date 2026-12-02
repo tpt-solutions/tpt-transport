@@ -81,6 +81,7 @@ class SupportFollowUpManager
                     delay_hours, max_attempts, is_active, conditions, template,
                     created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+                RETURNING id
             ");
 
             $stmt->execute([
@@ -95,7 +96,7 @@ class SupportFollowUpManager
                 json_encode($ruleData['template'] ?? [])
             ]);
 
-            $ruleId = $this->db->lastInsertId();
+            $ruleId = $stmt->fetchColumn();
 
             $this->db->commit();
 
