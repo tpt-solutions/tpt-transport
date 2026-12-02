@@ -163,8 +163,8 @@ class Validator
 
     private function validateMin($value, $params, $field)
     {
-        if (!isset($params[0])) return false;
-        $min = (int) $params[0];
+        if (!isset($params[0]) || !is_numeric($params[0])) return false;
+        $min = (float) $params[0]; // not (int): "min:0.01" must not become 0
 
         if (is_string($value)) {
             return strlen($value) >= $min;
@@ -179,8 +179,8 @@ class Validator
 
     private function validateMax($value, $params, $field)
     {
-        if (!isset($params[0])) return false;
-        $max = (int) $params[0];
+        if (!isset($params[0]) || !is_numeric($params[0])) return false;
+        $max = (float) $params[0];
 
         if (is_string($value)) {
             return strlen($value) <= $max;

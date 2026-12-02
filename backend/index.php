@@ -95,7 +95,13 @@ try {
     http_response_code(\TPT\Core\Response::getHttpStatus());
 
     // Output JSON response
-    echo is_string($response) ? $response : json_encode($response['data'] ?? $response);
+    // Paginated responses keep their pagination block; other responses send only their data
+    if (is_array($response) && array_key_exists('data', $response) && isset($response['pagination'])) {
+        $body = ['data' => $response['data'], 'pagination' => $response['pagination']];
+    } else {
+        $body = $response['data'] ?? $response;
+    }
+    echo is_string($response) ? $response : json_encode($body);
 
 } catch (Throwable $e) {
     // Log the detail server-side; never expose exception messages to clients
