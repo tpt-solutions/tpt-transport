@@ -592,9 +592,7 @@ class GPSSpoofingDetector
                 $this->db->execute("
                     INSERT INTO device_fingerprints (user_id, fingerprint, last_updated)
                     VALUES (?, ?, NOW())
-                    ON DUPLICATE KEY UPDATE
-                    fingerprint = VALUES(fingerprint),
-                    last_updated = NOW()
+                    ON CONFLICT (user_id, fingerprint) DO UPDATE SET last_updated = NOW()
                 ", [$userId, $fingerprint]);
             } catch (\Exception $e) {
                 $this->logger->error('Failed to update device fingerprint: ' . $e->getMessage());
