@@ -42,49 +42,6 @@ class AuthManager
     }
 
     /**
-     * User registration
-     */
-    public function register($userData, $context = [])
-    {
-        try {
-            // Validate registration data
-            $validation = $this->validateRegistrationData($userData);
-            if (!$validation['valid']) {
-                return ['success' => false, 'errors' => $validation['errors']];
-            }
-
-            // Check if user already exists
-            if ($this->userExists($userData['email'])) {
-                return ['success' => false, 'error' => 'User already exists'];
-            }
-
-            // Hash password
-            $passwordHash = password_hash($userData['password'], PASSWORD_ARGON2ID);
-
-            // Create user
-            $userId = $this->createUser($userData, $passwordHash);
-
-            // Send email verification if required
-            if ($this->config['email_verification_required']) {
-                $this->sendEmailVerification($userId, $userData['email']);
-            }
-
-            // Log registration
-            $this->logAuthEvent('registration', $userId, $context);
-
-            return [
-                'success' => true,
-                'user_id' => $userId,
-                'requires_email_verification' => $this->config['email_verification_required']
-            ];
-
-        } catch (\Exception $e) {
-            $this->logger->error('Registration failed: ' . $e->getMessage());
-            return ['success' => false, 'error' => 'Registration failed'];
-        }
-    }
-
-    /**
      * User login
      */
     public function login($credentials, $context = [])
@@ -461,39 +418,6 @@ class AuthManager
     }
 
     /**
-     * Validate registration data
-     */
-    private function validateRegistrationData($data)
-    {
-        $errors = [];
-
-        // Email validation
-        if (empty($data['email']) || !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
-            $errors[] = 'Valid email is required';
-        }
-
-        // Password validation
-        $passwordValidation = $this->validatePassword($data['password'] ?? '');
-        if (!$passwordValidation['valid']) {
-            $errors = array_merge($errors, $passwordValidation['errors']);
-        }
-
-        // Name validation
-        if (empty($data['first_name']) || strlen($data['first_name']) < 2) {
-            $errors[] = 'First name is required and must be at least 2 characters';
-        }
-
-        if (empty($data['last_name']) || strlen($data['last_name']) < 2) {
-            $errors[] = 'Last name is required and must be at least 2 characters';
-        }
-
-        return [
-            'valid' => empty($errors),
-            'errors' => $errors
-        ];
-    }
-
-    /**
      * Validate password strength
      */
     private function validatePassword($password)
@@ -524,36 +448,6 @@ class AuthManager
             'valid' => empty($errors),
             'errors' => $errors
         ];
-    }
-
-    /**
-     * Check if user exists
-     */
-    private function userExists($email)
-    {
-        $result = $this->db->fetchOne("SELECT COUNT(*) as count FROM users WHERE email = ?", [$email]);
-        return ($result['count'] ?? 0) > 0;
-    }
-
-    /**
-     * Create new user
-     */
-    private function createUser($userData, $passwordHash)
-    {
-        // Through the User model, so phone and date_of_birth are encrypted and the lookup hash is set.
-        // Writing the row here directly stored the phone in plain text.
-        $user = (new \TPT\Models\User())->create([
-            'email' => $userData['email'],
-            'password_hash' => $passwordHash,
-            'first_name' => $userData['first_name'],
-            'last_name' => $userData['last_name'],
-            'phone' => $userData['phone'] ?? null,
-            'date_of_birth' => $userData['date_of_birth'] ?? null,
-            'is_active' => !$this->config['email_verification_required'],
-            'email_verified' => false
-        ]);
-
-        return $user->toArray()['id'] ?? null;
     }
 
     /**
