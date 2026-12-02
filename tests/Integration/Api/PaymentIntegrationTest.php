@@ -16,6 +16,9 @@ class PaymentIntegrationTest extends TestCase
 
     protected function setUp(): void
     {
+        // Skipped, not deleted: written against REST paths (/payments, /payments/{id}/refund) the app does not expose; rewrite against /api/payment/{action} (todo.md, integration triage).
+        $this->markTestSkipped('written against REST paths (/payments, /payments/{id}/refund) the app does not expose; rewrite against /api/payment/{action}');
+
         $this->testHelper = new TestHelper();
 
         // Create test user

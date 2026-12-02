@@ -704,6 +704,49 @@ class SupportAdminController
     }
 
     /**
+     * Tickets that have missed a response or resolution SLA deadline, most overdue first
+     * GET /api/supportadmin/getSlaBreaches?limit=50
+     */
+    public function getSlaBreaches(Request $request)
+    {
+        try {
+            $limit = min(200, max(1, (int) ($request->getQuery('limit') ?? 50)));
+
+            $stmt = $this->db->prepare("
+                SELECT
+                    sla.ticket_id AS ticket_id,
+                    t.ticket_number,
+                    t.subject,
+                    t.status,
+                    t.priority,
+                    t.assigned_agent_id,
+                    sla.first_response_deadline,
+                    sla.resolution_deadline,
+                    sla.is_response_sla_breached,
+                    sla.is_resolution_sla_breached,
+                    sla.response_sla_breached_at,
+                    sla.resolution_sla_breached_at,
+                    p.name AS policy_name
+                FROM support_ticket_sla_tracking sla
+                JOIN support_tickets t ON t.id = sla.ticket_id
+                LEFT JOIN support_sla_policies p ON p.id = sla.sla_policy_id
+                WHERE (sla.is_response_sla_breached = true OR sla.is_resolution_sla_breached = true)
+                  AND t.status NOT IN ('resolved', 'closed')
+                ORDER BY COALESCE(sla.resolution_sla_breached_at, sla.response_sla_breached_at) ASC
+                LIMIT ?
+            ");
+            $stmt->execute([$limit]);
+            $breaches = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+            return $this->response->success(['breaches' => $breaches, 'count' => count($breaches)]);
+
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to get SLA breaches: ' . $e->getMessage());
+            return $this->response->error('Failed to retrieve SLA breaches', 500);
+        }
+    }
+
+    /**
      * Get support agents
      * GET /api/admin/support/agents
      */

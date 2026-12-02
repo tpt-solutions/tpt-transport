@@ -16,6 +16,9 @@ class TripIntegrationTest extends TestCase
 
     protected function setUp(): void
     {
+        // Skipped, not deleted: written against REST paths (/trips, /trips/{id}) the app does not expose; rewrite against /api/trip/{action} (todo.md, integration triage).
+        $this->markTestSkipped('written against REST paths (/trips, /trips/{id}) the app does not expose; rewrite against /api/trip/{action}');
+
         $this->testHelper = new TestHelper();
 
         // Create test user

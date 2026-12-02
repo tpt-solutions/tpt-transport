@@ -190,6 +190,10 @@ class AuthController
             ], 'User registered successfully');
 
         } catch (\Exception $e) {
+            // A taken email is a conflict with existing state, not a malformed request
+            if ($e->getMessage() === 'Email already exists') {
+                return Response::error('An account with this email already exists', 409);
+            }
             return Response::error('Registration failed: ' . $e->getMessage(), 400);
         }
     }

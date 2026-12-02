@@ -787,6 +787,18 @@
             adapt: (r) => ({ data: r.agents || [] })
         },
         {
+            match: /^\/support\/team\/members$/,
+            method: 'GET',
+            path: () => '/supportadmin/getAgents',
+            adapt: (r) => ({ data: r.agents || [] })
+        },
+        {
+            match: /^\/support\/sla\/breaches$/,
+            method: 'GET',
+            path: () => '/supportadmin/getSlaBreaches',
+            adapt: (r) => ({ data: r.breaches || [] })
+        },
+        {
             match: /^\/support\/tickets\?(.*)$/,
             path: (m) => `/supportadmin/getAllTickets?${m[1]}`,
             adapt: (r) => ({ data: { tickets: r.tickets || [], total: (r.pagination || {}).total || 0 } })

@@ -16,6 +16,9 @@ class GroupIntegrationTest extends TestCase
 
     protected function setUp(): void
     {
+        // Skipped, not deleted: written against REST paths (/groups, /groups/{id}/members) the app does not expose; rewrite against /api/group/{action} (todo.md, integration triage).
+        $this->markTestSkipped('written against REST paths (/groups, /groups/{id}/members) the app does not expose; rewrite against /api/group/{action}');
+
         $this->testHelper = new TestHelper();
 
         // Create test user

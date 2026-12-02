@@ -177,7 +177,7 @@ class TestHelper
     /**
      * Get authentication token for a test user
      */
-    public function getTestUserToken(int $userId): ?string
+    public function getTestUserToken($userId): ?string
     {
         return $this->testTokens[$userId] ?? null;
     }
@@ -273,7 +273,7 @@ class TestHelper
     /**
      * Create test trip
      */
-    public function createTestTrip(int $userId, array $overrides = []): array
+    public function createTestTrip($userId, array $overrides = []): array
     {
         $tripData = array_merge([
             'start_location' => [
@@ -297,7 +297,7 @@ class TestHelper
     /**
      * Create test group
      */
-    public function createTestGroup(int $userId, array $overrides = []): array
+    public function createTestGroup($userId, array $overrides = []): array
     {
         $groupData = array_merge([
             'name' => 'Test Group ' . time(),
@@ -318,7 +318,7 @@ class TestHelper
     /**
      * Create test payment
      */
-    public function createTestPayment(int $userId, float $amount, array $overrides = []): array
+    public function createTestPayment($userId, float $amount, array $overrides = []): array
     {
         $paymentData = array_merge([
             'amount' => $amount,
