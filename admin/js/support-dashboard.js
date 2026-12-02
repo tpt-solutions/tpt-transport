@@ -793,6 +793,18 @@
             adapt: (r) => ({ data: r.agents || [] })
         },
         {
+            match: /^\/support\/knowledge-base$/,
+            method: 'GET',
+            path: () => '/support/getKnowledgeBase',
+            adapt: (r) => ({
+                data: (r.articles || []).map((a) => ({
+                    ...a,
+                    // The table stores content only; the list shows a short summary
+                    summary: (a.content || '').slice(0, 200)
+                }))
+            })
+        },
+        {
             match: /^\/support\/team\/roles$/,
             method: 'GET',
             path: () => '/supportadmin/getTeamRoles',
@@ -862,8 +874,7 @@
                     data: {
                         totalTickets: o.total_tickets || 0,
                         openTickets: o.open_tickets || 0,
-                        // Total resolved, not resolved today: the API does not split by day yet
-                        resolvedToday: o.resolved_tickets || 0,
+                        resolvedToday: o.resolved_today || 0,
                         // The API reports hours; the dashboard formats minutes
                         avgResponseTime: Math.round((o.avg_response_time_hours || 0) * 60),
                         urgentTickets: urgent ? urgent.count : 0

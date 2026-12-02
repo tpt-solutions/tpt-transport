@@ -913,6 +913,7 @@ class SupportAdminController
                     COUNT(CASE WHEN status = 'open' THEN 1 END) as open_tickets,
                     COUNT(CASE WHEN status = 'in_progress' THEN 1 END) as in_progress_tickets,
                     COUNT(CASE WHEN status IN ('resolved', 'closed') THEN 1 END) as resolved_tickets,
+                    COUNT(CASE WHEN status IN ('resolved', 'closed') AND resolved_at >= CURRENT_DATE THEN 1 END) as resolved_today,
                     AVG(EXTRACT(EPOCH FROM (resolved_at - created_at))/3600) as avg_resolution_time_hours,
                     AVG(EXTRACT(EPOCH FROM (first_response_at - created_at))/3600) as avg_response_time_hours
                 FROM support_tickets
