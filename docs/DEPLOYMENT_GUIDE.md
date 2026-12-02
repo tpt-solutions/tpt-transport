@@ -2,6 +2,8 @@
 
 This guide provides comprehensive instructions for deploying the TPT Transport platform to various environments, from development to production.
 
+> **Status:** The Docker commands, migrations, seed and health check in this guide match the repository (`make up`, `make seed`, `database/migrate.php`). The server hosting sections (Ubuntu packages, nginx sites, Let's Encrypt, scaling) have not been run against a real host and may be out of date.
+
 ## Table of Contents
 
 1. [Prerequisites](#prerequisites)
@@ -52,7 +54,7 @@ sudo apt install -y \
     php8.4-mbstring php8.4-xml php8.4-zip php8.4-gd php8.4-bcmath \
     postgresql postgresql-contrib redis-server \
     nginx certbot python3-certbot-nginx \
-    git curl wget unzip supervisor
+    git curl wget unzip
 ```
 
 ## Local Development Setup
@@ -61,24 +63,24 @@ sudo apt install -y \
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/tpt-transport/tpt-transport.git
+   git clone https://github.com/tpt-solutions/tpt-transport.git
    cd tpt-transport
    ```
 
-2. **Start development environment:**
+2. **Start development environment** (builds the images and applies migrations):
    ```bash
-   docker-compose up -d
+   make up
    ```
 
-3. **Run database migrations:**
+3. **Load the demo seed data:**
    ```bash
-   docker-compose exec backend php setup.php
+   make seed
    ```
 
 4. **Access the applications:**
-   - Frontend: http://localhost:3000
-   - Backend API: http://localhost:8000
-   - Admin Panel: http://localhost:8080
+   - Backend API: http://localhost:8000/api/health
+   - Passenger app: http://localhost:8000/passenger/
+   - API docs (Swagger UI): http://localhost:8000/api-docs/
    - Database: localhost:5432
 
 ### Local Manual Setup
@@ -174,7 +176,7 @@ sudo apt install -y \
 
 1. **Clone repository:**
    ```bash
-   sudo -u deploy git clone https://github.com/tpt-transport/tpt-transport.git /var/www/tpt-transport
+   sudo -u deploy git clone https://github.com/tpt-solutions/tpt-transport.git /var/www/tpt-transport
    cd /var/www/tpt-transport
    ```
 
@@ -208,8 +210,8 @@ sudo apt install -y \
    sudo -u postgres psql -c "ALTER USER tpt_staging_user PASSWORD 'staging_password';"
    sudo -u postgres psql -c "GRANT ALL PRIVILEGES ON DATABASE tpt_transport_staging TO tpt_staging_user;"
 
-   # Run migrations
-   php backend/setup.php
+   # Run migrations (from the repository root, with .env in place)
+   php database/migrate.php
    ```
 
 5. **Configure web server:**
@@ -256,26 +258,14 @@ sudo apt install -y \
    }
    ```
 
-6. **Set up process manager:**
-   ```ini
-   # /etc/supervisor/conf.d/tpt-transport.conf
-   [program:tpt-transport-backend]
-   command=php /var/www/tpt-transport/backend/index.php
-   directory=/var/www/tpt-transport/backend
-   user=deploy
-   autostart=true
-   autorestart=true
-   stderr_logfile=/var/log/tpt-transport/backend.err.log
-   stdout_logfile=/var/log/tpt-transport/backend.out.log
-   ```
+6. **Backend process:** nginx hands PHP requests to PHP-FPM (the `pool.d` setup above). There is no
+   long-running backend process for the HTTP API, so no supervisor program is needed for it.
+   `backend/websocket.php` is a separate long-running process if you enable real-time features.
 
 7. **Start services:**
    ```bash
    sudo systemctl reload nginx
-   sudo systemctl enable supervisor
-   sudo systemctl start supervisor
-   sudo supervisorctl reread
-   sudo supervisorctl update
+   sudo systemctl restart php8.4-fpm
    ```
 
 ## Production Deployment
@@ -403,18 +393,12 @@ npm ci
 npm run build
 
 echo -e "${YELLOW}🗄️ Running database migrations...${NC}"
-cd ../../backend
-php artisan migrate --force
-
-echo -e "${YELLOW}🧹 Clearing caches...${NC}"
-php artisan cache:clear
-php artisan config:clear
-php artisan route:clear
-php artisan view:clear
+cd ../..
+php database/migrate.php
 
 echo -e "${YELLOW}🔄 Reloading services...${NC}"
 sudo systemctl reload nginx
-sudo supervisorctl restart tpt-transport-backend
+sudo systemctl restart php8.4-fpm
 
 echo -e "${YELLOW}🏥 Running health checks...${NC}"
 sleep 10
@@ -429,9 +413,10 @@ else
     echo -e "${YELLOW}🔄 Rolling back...${NC}"
     git reset --hard HEAD~1
     composer install --no-dev --optimize-autoloader
-    php artisan migrate:rollback
+    # The migrator has no rollback: restore the database taken before migrating
+    psql tpt_transport_prod < "$BACKUP_DIR/backup_$TIMESTAMP.sql"
     sudo systemctl reload nginx
-    sudo supervisorctl restart tpt-transport-backend
+    sudo systemctl restart php8.4-fpm
 
     echo -e "${RED}❌ Rollback completed${NC}"
     exit 1
@@ -868,7 +853,6 @@ tar -czf $BACKUP_DIR/app_backup_$TIMESTAMP.tar.gz \
 # Backup configuration files
 tar -czf $BACKUP_DIR/config_backup_$TIMESTAMP.tar.gz \
     /etc/nginx/sites-available/tpt-transport \
-    /etc/supervisor/conf.d/tpt-transport.conf \
     $APP_DIR/backend/config/config.php
 ```
 
@@ -879,14 +863,14 @@ tar -czf $BACKUP_DIR/config_backup_$TIMESTAMP.tar.gz \
 1. **Database Recovery:**
    ```bash
    # Stop application
-   sudo supervisorctl stop tpt-transport-backend
+   sudo systemctl stop nginx
 
    # Restore database
    gunzip /var/backups/tpt-transport/full_backup_20250115_120000.sql.gz
    psql -U tpt_prod_user -d tpt_transport_prod < /var/backups/tpt-transport/full_backup_20250115_120000.sql
 
    # Start application
-   sudo supervisorctl start tpt-transport-backend
+   sudo systemctl start nginx
    ```
 
 2. **Application Recovery:**
@@ -900,7 +884,7 @@ tar -czf $BACKUP_DIR/config_backup_$TIMESTAMP.tar.gz \
 
    # Restart services
    sudo systemctl reload nginx
-   sudo supervisorctl restart tpt-transport-backend
+   sudo systemctl restart php8.4-fpm
    ```
 
 ## Scaling
