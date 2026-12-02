@@ -6,472 +6,159 @@ use PHPUnit\Framework\TestCase;
 use Tests\Integration\TestHelper;
 
 /**
- * Integration tests for Payment API endpoints
+ * Credit balance, transfers and history over the real routes: /api/payment/{action}.
+ *
+ * Replaces the earlier REST-shaped version. Card, PayPal and refund-by-gateway flows are not
+ * tested here: no payment gateway is configured in the test environment. Gift and cash-payment
+ * flows are covered only for their access rules.
  */
 class PaymentIntegrationTest extends TestCase
 {
-    private $testHelper;
-    private $testUser;
-    private $testToken;
+    private TestHelper $testHelper;
+    private string $token;
+    private array $user;
 
     protected function setUp(): void
     {
-        // Skipped, not deleted: written against REST paths (/payments, /payments/{id}/refund) the app does not expose; rewrite against /api/payment/{action} (todo.md, integration triage).
-        $this->markTestSkipped('written against REST paths (/payments, /payments/{id}/refund) the app does not expose; rewrite against /api/payment/{action}');
-
         $this->testHelper = new TestHelper();
-
-        // Create test user
-        $this->testUser = $this->testHelper->createTestUser();
-        $this->testToken = $this->testUser['token'];
+        $created = $this->testHelper->createTestUser();
+        $this->token = $created['token'];
+        $this->user = $created['user'];
     }
 
-    protected function tearDown(): void
+    public function testAddCreditRaisesBalance(): void
     {
-        $this->testHelper->cleanup();
+        $add = $this->testHelper->makeRequest('POST', '/payment/addCredit', ['amount' => 25, 'currency' => 'USD'], $this->token);
+        $this->assertSame(200, $add['status']);
+
+        $balance = $this->testHelper->makeRequest('GET', '/payment/getBalance', [], $this->token);
+        $this->assertSame(200, $balance['status']);
+        $this->assertEqualsWithDelta(25.0, (float) $balance['data']['balance']['amount'], 0.001);
     }
 
-    /**
-     * Test adding funds to user balance
-     */
-    public function testAddFunds()
+    public function testAddCreditValidatesAmount(): void
     {
-        $paymentData = [
-            'amount' => 25.50,
-            'currency' => 'USD',
-            'payment_method' => 'credit_card',
-            'description' => 'Test payment'
-        ];
+        $response = $this->testHelper->makeRequest('POST', '/payment/addCredit', ['amount' => 0], $this->token);
 
-        $response = $this->testHelper->makeRequest('POST', '/payments', $paymentData, $this->testToken);
-
-        $this->assertEquals(201, $response['status']);
-        $this->assertArrayHasKey('payment', $response['data']);
-        $this->assertArrayHasKey('transaction_id', $response['data']['payment']);
-        $this->assertEquals($paymentData['amount'], $response['data']['payment']['amount']);
-        $this->assertEquals('pending', $response['data']['payment']['status']);
-    }
-
-    /**
-     * Test getting user balance
-     */
-    public function testGetUserBalance()
-    {
-        $response = $this->testHelper->makeRequest('GET', '/payments/balance', [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('balance', $response['data']);
-        $this->assertArrayHasKey('currency', $response['data']);
-        $this->assertArrayHasKey('available', $response['data']['balance']);
-        $this->assertArrayHasKey('pending', $response['data']['balance']);
-    }
-
-    /**
-     * Test getting payment history
-     */
-    public function testGetPaymentHistory()
-    {
-        // Create a test payment first
-        $this->testHelper->createTestPayment($this->testUser['user']['id'], 15.00);
-
-        $response = $this->testHelper->makeRequest('GET', '/payments/history', [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('payments', $response['data']);
-        $this->assertArrayHasKey('pagination', $response['data']);
-        $this->assertIsArray($response['data']['payments']);
-    }
-
-    /**
-     * Test payment validation
-     */
-    public function testPaymentValidation()
-    {
-        $invalidPaymentData = [
-            'amount' => -10.00, // Negative amount
-            'currency' => 'INVALID',
-            'payment_method' => 'invalid_method'
-        ];
-
-        $response = $this->testHelper->makeRequest('POST', '/payments', $invalidPaymentData, $this->testToken);
-
-        $this->assertEquals(422, $response['status']);
-        $this->assertArrayHasKey('errors', $response['data']);
-        $this->assertArrayHasKey('amount', $response['data']['errors']);
-        $this->assertArrayHasKey('currency', $response['data']['errors']);
-    }
-
-    /**
-     * Test payment method validation
-     */
-    public function testPaymentMethodValidation()
-    {
-        $paymentData = [
-            'amount' => 10.00,
-            'currency' => 'USD',
-            'payment_method' => 'invalid_method'
-        ];
-
-        $response = $this->testHelper->makeRequest('POST', '/payments', $paymentData, $this->testToken);
-
-        $this->assertEquals(422, $response['status']);
-        $this->assertArrayHasKey('errors', $response['data']);
-        $this->assertArrayHasKey('payment_method', $response['data']['errors']);
-    }
-
-    /**
-     * Test credit card payment processing
-     */
-    public function testCreditCardPayment()
-    {
-        $paymentData = [
-            'amount' => 20.00,
-            'currency' => 'USD',
-            'payment_method' => 'credit_card',
-            'card_details' => [
-                'number' => '4111111111111111',
-                'expiry_month' => '12',
-                'expiry_year' => '2025',
-                'cvv' => '123'
-            ]
-        ];
-
-        $response = $this->testHelper->makeRequest('POST', '/payments/credit-card', $paymentData, $this->testToken);
-
-        $this->assertEquals(201, $response['status']);
-        $this->assertArrayHasKey('payment', $response['data']);
-        $this->assertEquals('credit_card', $response['data']['payment']['payment_method']);
-    }
-
-    /**
-     * Test PayPal payment processing
-     */
-    public function testPayPalPayment()
-    {
-        $paymentData = [
-            'amount' => 15.00,
-            'currency' => 'USD',
-            'payment_method' => 'paypal',
-            'paypal_order_id' => 'PAYPAL_TEST_ORDER_' . time()
-        ];
-
-        $response = $this->testHelper->makeRequest('POST', '/payments/paypal', $paymentData, $this->testToken);
-
-        $this->assertEquals(201, $response['status']);
-        $this->assertArrayHasKey('payment', $response['data']);
-        $this->assertEquals('paypal', $response['data']['payment']['payment_method']);
-    }
-
-    /**
-     * Test QR code gift payment
-     */
-    public function testQRCodeGiftPayment()
-    {
-        $giftData = [
-            'amount' => 5.00,
-            'recipient_email' => 'recipient@example.com',
-            'message' => 'Happy birthday!'
-        ];
-
-        $response = $this->testHelper->makeRequest('POST', '/payments/gift', $giftData, $this->testToken);
-
-        $this->assertEquals(201, $response['status']);
-        $this->assertArrayHasKey('gift', $response['data']);
-        $this->assertArrayHasKey('qr_code', $response['data']);
-        $this->assertEquals(5.00, $response['data']['gift']['amount']);
-    }
-
-    /**
-     * Test QR code gift validation (amount limit)
-     */
-    public function testQRCodeGiftLimit()
-    {
-        $giftData = [
-            'amount' => 25.00, // Over limit
-            'recipient_email' => 'recipient@example.com'
-        ];
-
-        $response = $this->testHelper->makeRequest('POST', '/payments/gift', $giftData, $this->testToken);
-
-        $this->assertEquals(422, $response['status']);
-        $this->assertArrayHasKey('errors', $response['data']);
+        $this->assertSame(422, $response['status']);
         $this->assertArrayHasKey('amount', $response['data']['errors']);
     }
 
-    /**
-     * Test redeeming QR code gift
-     */
-    public function testRedeemQRCodeGift()
+    public function testBalanceSummaryIsReturned(): void
     {
-        // First create a gift
-        $giftData = [
-            'amount' => 5.00,
-            'recipient_email' => 'recipient@example.com'
-        ];
+        $response = $this->testHelper->makeRequest('GET', '/payment/getBalance', [], $this->token);
 
-        $giftResponse = $this->testHelper->makeRequest('POST', '/payments/gift', $giftData, $this->testToken);
-        $qrCode = $giftResponse['data']['qr_code'];
-
-        // Create another user to redeem the gift
-        $recipientUser = $this->testHelper->createTestUser([
-            'email' => 'recipient@example.com'
-        ]);
-
-        $redeemData = [
-            'qr_code' => $qrCode
-        ];
-
-        $response = $this->testHelper->makeRequest('POST', '/payments/redeem', $redeemData, $recipientUser['token']);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('redemption', $response['data']);
-        $this->assertEquals(5.00, $response['data']['redemption']['amount']);
+        $this->assertSame(200, $response['status']);
+        $this->assertArrayHasKey('summary', $response['data']);
     }
 
-    /**
-     * Test payment refund
-     */
-    public function testPaymentRefund()
+    public function testTransferMovesCreditToAnotherUser(): void
     {
-        // Create a payment first
-        $payment = $this->testHelper->createTestPayment($this->testUser['user']['id'], 10.00);
+        $recipient = $this->testHelper->createTestUser();
+        $this->testHelper->makeRequest('POST', '/payment/addCredit', ['amount' => 20], $this->token);
 
-        $refundData = [
-            'amount' => 5.00,
-            'reason' => 'Customer request'
-        ];
+        $transfer = $this->testHelper->makeRequest('POST', '/payment/transferCredit', [
+            'to_user_id' => $recipient['user']['id'],
+            'amount' => 7,
+            'currency' => 'USD',
+        ], $this->token);
+        $this->assertSame(200, $transfer['status']);
 
-        $response = $this->testHelper->makeRequest('POST', '/payments/' . $payment['payment']['id'] . '/refund', $refundData, $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('refund', $response['data']);
-        $this->assertEquals(5.00, $response['data']['refund']['amount']);
+        $recipientBalance = $this->testHelper->makeRequest('GET', '/payment/getBalance', [], $recipient['token']);
+        $this->assertEqualsWithDelta(7.0, (float) $recipientBalance['data']['balance']['amount'], 0.001);
     }
 
-    /**
-     * Test payment status update
-     */
-    public function testPaymentStatusUpdate()
+    public function testCannotTransferToYourself(): void
     {
-        // Create a payment first
-        $payment = $this->testHelper->createTestPayment($this->testUser['user']['id'], 10.00);
+        $this->testHelper->makeRequest('POST', '/payment/addCredit', ['amount' => 5], $this->token);
 
-        $statusData = [
-            'status' => 'completed',
-            'transaction_id' => 'TXN_' . time()
-        ];
+        $response = $this->testHelper->makeRequest('POST', '/payment/transferCredit', [
+            'to_user_id' => $this->user['id'],
+            'amount' => 1,
+        ], $this->token);
 
-        $response = $this->testHelper->makeRequest('PUT', '/payments/' . $payment['payment']['id'] . '/status', $statusData, $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('payment', $response['data']);
-        $this->assertEquals('completed', $response['data']['payment']['status']);
+        $this->assertSame(400, $response['status']);
     }
 
-    /**
-     * Test payment filtering
-     */
-    public function testPaymentFiltering()
+    public function testTransferWithoutFundsIsRefused(): void
     {
-        // Create payments with different statuses
-        $this->testHelper->createTestPayment($this->testUser['user']['id'], 10.00, ['status' => 'completed']);
-        $this->testHelper->createTestPayment($this->testUser['user']['id'], 15.00, ['status' => 'pending']);
+        $recipient = $this->testHelper->createTestUser();
 
-        $response = $this->testHelper->makeRequest('GET', '/payments/history?status=completed', [], $this->testToken);
+        $response = $this->testHelper->makeRequest('POST', '/payment/transferCredit', [
+            'to_user_id' => $recipient['user']['id'],
+            'amount' => 5,
+        ], $this->token);
 
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('payments', $response['data']);
-
-        // All returned payments should have status 'completed'
-        foreach ($response['data']['payments'] as $payment) {
-            $this->assertEquals('completed', $payment['status']);
-        }
+        $this->assertNotSame(200, $response['status'], 'A transfer above the balance must not succeed');
     }
 
-    /**
-     * Test payment pagination
-     */
-    public function testPaymentPagination()
+    public function testTransactionHistoryIsPaginated(): void
     {
-        // Create multiple payments
-        for ($i = 0; $i < 5; $i++) {
-            $this->testHelper->createTestPayment($this->testUser['user']['id'], 10.00 + $i);
-        }
+        $this->testHelper->makeRequest('POST', '/payment/addCredit', ['amount' => 3], $this->token);
 
-        $response = $this->testHelper->makeRequest('GET', '/payments/history?limit=2&page=1', [], $this->testToken);
+        $response = $this->testHelper->makeRequest('GET', '/payment/getTransactions?page=1&per_page=5', [], $this->token);
 
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('payments', $response['data']);
+        $this->assertSame(200, $response['status']);
         $this->assertArrayHasKey('pagination', $response['data']);
-        $this->assertCount(2, $response['data']['payments']);
+        $this->assertSame(5, $response['data']['pagination']['per_page']);
     }
 
-    /**
-     * Test payment export
-     */
-    public function testPaymentExport()
+    public function testGiftHistoryStartsEmpty(): void
     {
-        // Create some payments first
-        $this->testHelper->createTestPayment($this->testUser['user']['id'], 10.00);
-        $this->testHelper->createTestPayment($this->testUser['user']['id'], 15.00);
+        $response = $this->testHelper->makeRequest('GET', '/payment/getGiftHistory', [], $this->token);
 
-        $response = $this->testHelper->makeRequest('GET', '/payments/export?format=json', [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('payments', $response['data']);
-        $this->assertIsArray($response['data']['payments']);
-        $this->assertGreaterThan(0, count($response['data']['payments']));
+        $this->assertSame(200, $response['status']);
+        $this->assertSame([], $response['data']['gifts']);
     }
 
-    /**
-     * Test payment statistics
-     */
-    public function testPaymentStatistics()
+    public function testPaymentMethodsAreListed(): void
     {
-        // Create some payments
-        $this->testHelper->createTestPayment($this->testUser['user']['id'], 10.00, ['status' => 'completed']);
-        $this->testHelper->createTestPayment($this->testUser['user']['id'], 15.00, ['status' => 'completed']);
-        $this->testHelper->createTestPayment($this->testUser['user']['id'], 20.00, ['status' => 'pending']);
+        $response = $this->testHelper->makeRequest('GET', '/payment/getMethods', [], $this->token);
 
-        $response = $this->testHelper->makeRequest('GET', '/payments/statistics', [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('statistics', $response['data']);
-        $this->assertArrayHasKey('total_payments', $response['data']['statistics']);
-        $this->assertArrayHasKey('total_amount', $response['data']['statistics']);
-        $this->assertArrayHasKey('completed_payments', $response['data']['statistics']);
+        $this->assertSame(200, $response['status']);
+        $this->assertArrayHasKey('methods', $response['data']);
     }
 
-    /**
-     * Test insufficient balance for payment
-     */
-    public function testInsufficientBalance()
+    public function testStatsRequireAnalyticsPermission(): void
     {
-        $paymentData = [
-            'amount' => 1000.00, // Large amount
-            'currency' => 'USD',
-            'payment_method' => 'balance',
-            'description' => 'Test large payment'
-        ];
+        $response = $this->testHelper->makeRequest('GET', '/payment/getStats', [], $this->token);
 
-        $response = $this->testHelper->makeRequest('POST', '/payments', $paymentData, $this->testToken);
-
-        $this->assertEquals(402, $response['status']);
-        $this->assertArrayHasKey('error', $response['data']);
-        $this->assertStringContainsString('insufficient', strtolower($response['data']['error']));
+        $this->assertSame(403, $response['status']);
     }
 
-    /**
-     * Test payment webhook handling
-     */
-    public function testPaymentWebhook()
+    public function testRefundRequiresSystemAdmin(): void
     {
-        $webhookData = [
-            'event_type' => 'payment.completed',
-            'payment_id' => 'test_payment_' . time(),
-            'amount' => 25.00,
-            'currency' => 'USD',
-            'status' => 'completed',
-            'signature' => 'test_signature'
-        ];
+        $response = $this->testHelper->makeRequest('POST', '/payment/processRefund', [
+            'transaction_id' => '00000000-0000-0000-0000-000000000000',
+            'amount' => 1,
+        ], $this->token);
 
-        $response = $this->testHelper->makeRequest('POST', '/payments/webhook/stripe', $webhookData);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('message', $response['data']);
+        $this->assertSame(403, $response['status']);
     }
 
-    /**
-     * Test payment dispute handling
-     */
-    public function testPaymentDispute()
+    public function testCashPaymentsAreForDrivers(): void
     {
-        // Create a payment first
-        $payment = $this->testHelper->createTestPayment($this->testUser['user']['id'], 10.00);
+        $response = $this->testHelper->makeRequest('POST', '/payment/processCashPayment', [
+            'user_id' => $this->user['id'],
+            'amount' => 4,
+            'trip_id' => '00000000-0000-0000-0000-000000000000',
+            'id_photo' => 'aGVsbG8=',
+        ], $this->token);
 
-        $disputeData = [
-            'reason' => 'Product not received',
-            'description' => 'I did not receive the service'
-        ];
-
-        $response = $this->testHelper->makeRequest('POST', '/payments/' . $payment['payment']['id'] . '/dispute', $disputeData, $this->testToken);
-
-        $this->assertEquals(201, $response['status']);
-        $this->assertArrayHasKey('dispute', $response['data']);
-        $this->assertEquals('Product not received', $response['data']['dispute']['reason']);
+        $this->assertSame(403, $response['status']);
     }
 
-    /**
-     * Test payment method management
-     */
-    public function testPaymentMethodManagement()
+    public function testCashQueueRequiresReconcilePermission(): void
     {
-        $methodData = [
-            'type' => 'credit_card',
-            'card_number' => '4111111111111111',
-            'expiry_month' => '12',
-            'expiry_year' => '2025',
-            'cvv' => '123',
-            'cardholder_name' => 'Test User'
-        ];
+        $response = $this->testHelper->makeRequest('GET', '/payment/getCashPaymentQueue', [], $this->token);
 
-        $response = $this->testHelper->makeRequest('POST', '/payments/methods', $methodData, $this->testToken);
-
-        $this->assertEquals(201, $response['status']);
-        $this->assertArrayHasKey('payment_method', $response['data']);
-        $this->assertEquals('credit_card', $response['data']['payment_method']['type']);
+        $this->assertSame(403, $response['status']);
     }
 
-    /**
-     * Test getting saved payment methods
-     */
-    public function testGetPaymentMethods()
+    public function testPaymentRoutesNeedAToken(): void
     {
-        $response = $this->testHelper->makeRequest('GET', '/payments/methods', [], $this->testToken);
+        $response = $this->testHelper->makeRequest('GET', '/payment/getBalance');
 
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('payment_methods', $response['data']);
-        $this->assertIsArray($response['data']['payment_methods']);
-    }
-
-    /**
-     * Test deleting payment method
-     */
-    public function testDeletePaymentMethod()
-    {
-        // First create a payment method
-        $methodData = [
-            'type' => 'credit_card',
-            'card_number' => '4111111111111111',
-            'expiry_month' => '12',
-            'expiry_year' => '2025',
-            'cvv' => '123',
-            'cardholder_name' => 'Test User'
-        ];
-
-        $createResponse = $this->testHelper->makeRequest('POST', '/payments/methods', $methodData, $this->testToken);
-        $methodId = $createResponse['data']['payment_method']['id'];
-
-        // Now delete it
-        $response = $this->testHelper->makeRequest('DELETE', '/payments/methods/' . $methodId, [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('message', $response['data']);
-    }
-
-    /**
-     * Test payment receipt generation
-     */
-    public function testPaymentReceipt()
-    {
-        // Create a payment first
-        $payment = $this->testHelper->createTestPayment($this->testUser['user']['id'], 10.00);
-
-        $response = $this->testHelper->makeRequest('GET', '/payments/' . $payment['payment']['id'] . '/receipt', [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('receipt', $response['data']);
-        $this->assertArrayHasKey('payment', $response['data']['receipt']);
-        $this->assertArrayHasKey('user', $response['data']['receipt']);
+        $this->assertSame(401, $response['status']);
     }
 }

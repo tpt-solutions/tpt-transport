@@ -6,448 +6,161 @@ use PHPUnit\Framework\TestCase;
 use Tests\Integration\TestHelper;
 
 /**
- * Integration tests for Group API endpoints
+ * Group lifecycle over the real routes: /api/group/{action}.
+ *
+ * Replaces the earlier REST-shaped version. Features with no backend yet (join by invite code,
+ * search, export, spending limits, notifications) were removed, not skipped; todo.md lists them.
+ * Creating a group needs the groups.create permission, granted to passengers by migration
+ * 2025_10_03.
  */
 class GroupIntegrationTest extends TestCase
 {
-    private $testHelper;
-    private $testUser;
-    private $testToken;
+    private TestHelper $testHelper;
+    private string $ownerToken;
+    private string $memberToken;
+    private array $member;
 
     protected function setUp(): void
     {
-        // Skipped, not deleted: written against REST paths (/groups, /groups/{id}/members) the app does not expose; rewrite against /api/group/{action} (todo.md, integration triage).
-        $this->markTestSkipped('written against REST paths (/groups, /groups/{id}/members) the app does not expose; rewrite against /api/group/{action}');
-
         $this->testHelper = new TestHelper();
-
-        // Create test user
-        $this->testUser = $this->testHelper->createTestUser();
-        $this->testToken = $this->testUser['token'];
+        $this->ownerToken = $this->testHelper->createTestUser()['token'];
+        $created = $this->testHelper->createTestUser();
+        $this->memberToken = $created['token'];
+        $this->member = $created['user'];
     }
 
-    protected function tearDown(): void
+    public function testCreateGroup(): void
     {
-        $this->testHelper->cleanup();
+        $response = $this->createGroup($this->ownerToken, 'Family Trip');
+
+        $this->assertSame(201, $response['status']);
+        $this->assertSame('Family Trip', $response['data']['group']['name']);
+        $this->assertSame(1, $response['data']['group']['member_count']);
     }
 
-    /**
-     * Test creating a new group
-     */
-    public function testCreateGroup()
+    public function testCreateGroupValidatesName(): void
     {
-        $groupData = [
-            'name' => 'Test Family Group',
-            'description' => 'A test group for family members',
-            'max_members' => 5
-        ];
+        $response = $this->testHelper->makeRequest('POST', '/group/create', ['name' => 'x', 'type' => 'family'], $this->ownerToken);
 
-        $response = $this->testHelper->makeRequest('POST', '/groups', $groupData, $this->testToken);
-
-        $this->assertEquals(201, $response['status']);
-        $this->assertArrayHasKey('group', $response['data']);
-        $this->assertEquals($groupData['name'], $response['data']['group']['name']);
-        $this->assertEquals($this->testUser['user']['id'], $response['data']['group']['owner_id']);
-        $this->assertArrayHasKey('invite_code', $response['data']);
-    }
-
-    /**
-     * Test getting user groups
-     */
-    public function testGetUserGroups()
-    {
-        // Create a test group first
-        $this->testHelper->createTestGroup($this->testUser['user']['id']);
-
-        $response = $this->testHelper->makeRequest('GET', '/groups', [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('groups', $response['data']);
-        $this->assertIsArray($response['data']['groups']);
-        $this->assertGreaterThan(0, count($response['data']['groups']));
-    }
-
-    /**
-     * Test getting specific group by ID
-     */
-    public function testGetGroupById()
-    {
-        // Create a test group first
-        $group = $this->testHelper->createTestGroup($this->testUser['user']['id']);
-
-        $response = $this->testHelper->makeRequest('GET', '/groups/' . $group['group']['id'], [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('group', $response['data']);
-        $this->assertEquals($group['group']['id'], $response['data']['group']['id']);
-        $this->assertArrayHasKey('members', $response['data']['group']);
-    }
-
-    /**
-     * Test updating group
-     */
-    public function testUpdateGroup()
-    {
-        // Create a test group first
-        $group = $this->testHelper->createTestGroup($this->testUser['user']['id']);
-
-        $updateData = [
-            'name' => 'Updated Group Name',
-            'description' => 'Updated description',
-            'max_members' => 10
-        ];
-
-        $response = $this->testHelper->makeRequest('PUT', '/groups/' . $group['group']['id'], $updateData, $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('group', $response['data']);
-        $this->assertEquals('Updated Group Name', $response['data']['group']['name']);
-        $this->assertEquals('Updated description', $response['data']['group']['description']);
-    }
-
-    /**
-     * Test deleting group
-     */
-    public function testDeleteGroup()
-    {
-        // Create a test group first
-        $group = $this->testHelper->createTestGroup($this->testUser['user']['id']);
-
-        $response = $this->testHelper->makeRequest('DELETE', '/groups/' . $group['group']['id'], [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('message', $response['data']);
-
-        // Verify group is deleted
-        $getResponse = $this->testHelper->makeRequest('GET', '/groups/' . $group['group']['id'], [], $this->testToken);
-        $this->assertEquals(404, $getResponse['status']);
-    }
-
-    /**
-     * Test group validation
-     */
-    public function testGroupValidation()
-    {
-        $invalidGroupData = [
-            'name' => '', // Empty name
-            'description' => 'Valid description',
-            'max_members' => 0 // Invalid max members
-        ];
-
-        $response = $this->testHelper->makeRequest('POST', '/groups', $invalidGroupData, $this->testToken);
-
-        $this->assertEquals(422, $response['status']);
-        $this->assertArrayHasKey('errors', $response['data']);
+        $this->assertSame(422, $response['status']);
         $this->assertArrayHasKey('name', $response['data']['errors']);
-        $this->assertArrayHasKey('max_members', $response['data']['errors']);
     }
 
-    /**
-     * Test joining group with invite code
-     */
-    public function testJoinGroupWithInviteCode()
+    public function testMyGroupsListsCreatedGroup(): void
     {
-        // Create a group first
-        $group = $this->testHelper->createTestGroup($this->testUser['user']['id']);
-        $inviteCode = $group['invite_code'];
+        $group = $this->createGroup($this->ownerToken, 'Listed')['data']['group'];
 
-        // Create another user to join the group
-        $otherUser = $this->testHelper->createTestUser([
-            'email' => 'joiner.test.' . time() . '@example.com'
-        ]);
+        $response = $this->testHelper->makeRequest('GET', '/group/myGroups', [], $this->ownerToken);
 
-        $joinData = [
-            'invite_code' => $inviteCode
-        ];
-
-        $response = $this->testHelper->makeRequest('POST', '/groups/join', $joinData, $otherUser['token']);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('group', $response['data']);
-        $this->assertArrayHasKey('member', $response['data']);
+        $this->assertSame(200, $response['status']);
+        $ids = array_column($response['data']['groups'], 'id');
+        $this->assertContains($group['id'], $ids);
     }
 
-    /**
-     * Test invalid invite code
-     */
-    public function testInvalidInviteCode()
+    public function testShowGroup(): void
     {
-        $joinData = [
-            'invite_code' => 'INVALID_CODE_123'
-        ];
+        $group = $this->createGroup($this->ownerToken, 'Shown')['data']['group'];
 
-        $response = $this->testHelper->makeRequest('POST', '/groups/join', $joinData, $this->testToken);
+        $response = $this->testHelper->makeRequest('GET', '/group/show/' . $group['id'], [], $this->ownerToken);
 
-        $this->assertEquals(404, $response['status']);
-        $this->assertArrayHasKey('error', $response['data']);
-        $this->assertStringContainsString('Invalid invite code', $response['data']['error']);
+        $this->assertSame(200, $response['status']);
+        $this->assertSame($group['id'], $response['data']['group']['id'] ?? $response['data']['id']);
     }
 
-    /**
-     * Test leaving group
-     */
-    public function testLeaveGroup()
+    public function testOwnerUpdatesGroup(): void
     {
-        // Create a group and join it with another user
-        $group = $this->testHelper->createTestGroup($this->testUser['user']['id']);
-        $inviteCode = $group['invite_code'];
+        $group = $this->createGroup($this->ownerToken, 'Before')['data']['group'];
 
-        $otherUser = $this->testHelper->createTestUser([
-            'email' => 'leaver.test.' . time() . '@example.com'
-        ]);
+        $update = $this->testHelper->makeRequest('POST', '/group/update/' . $group['id'], ['name' => 'After'], $this->ownerToken);
+        $this->assertSame(200, $update['status']);
 
-        $this->testHelper->makeRequest('POST', '/groups/join', ['invite_code' => $inviteCode], $otherUser['token']);
-
-        // Now leave the group
-        $response = $this->testHelper->makeRequest('POST', '/groups/' . $group['group']['id'] . '/leave', [], $otherUser['token']);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('message', $response['data']);
+        $show = $this->testHelper->makeRequest('GET', '/group/show/' . $group['id'], [], $this->ownerToken);
+        $this->assertSame('After', $show['data']['group']['name'] ?? $show['data']['name']);
     }
 
-    /**
-     * Test removing member from group (owner only)
-     */
-    public function testRemoveGroupMember()
+    public function testOwnerInvitesMember(): void
     {
-        // Create a group and join it with another user
-        $group = $this->testHelper->createTestGroup($this->testUser['user']['id']);
-        $inviteCode = $group['invite_code'];
+        $group = $this->createGroup($this->ownerToken, 'Invites')['data']['group'];
 
-        $memberUser = $this->testHelper->createTestUser([
-            'email' => 'member.test.' . time() . '@example.com'
-        ]);
+        $response = $this->testHelper->makeRequest('POST', '/group/invite/' . $group['id'],
+            ['email' => $this->member['email'], 'role' => 'member'], $this->ownerToken);
 
-        $this->testHelper->makeRequest('POST', '/groups/join', ['invite_code' => $inviteCode], $memberUser['token']);
-
-        // Remove member as owner
-        $removeData = [
-            'user_id' => $memberUser['user']['id']
-        ];
-
-        $response = $this->testHelper->makeRequest('DELETE', '/groups/' . $group['group']['id'] . '/members', $removeData, $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('message', $response['data']);
+        $this->assertContains($response['status'], [200, 201], 'Owner should be able to invite a registered user');
     }
 
-    /**
-     * Test non-owner trying to remove member (should fail)
-     */
-    public function testNonOwnerRemoveMember()
+    public function testNonMemberCannotInvite(): void
     {
-        // Create a group and join it with two users
-        $group = $this->testHelper->createTestGroup($this->testUser['user']['id']);
-        $inviteCode = $group['invite_code'];
+        $group = $this->createGroup($this->ownerToken, 'Closed')['data']['group'];
 
-        $member1 = $this->testHelper->createTestUser([
-            'email' => 'member1.test.' . time() . '@example.com'
-        ]);
+        $response = $this->testHelper->makeRequest('POST', '/group/invite/' . $group['id'],
+            ['email' => $this->member['email']], $this->memberToken);
 
-        $member2 = $this->testHelper->createTestUser([
-            'email' => 'member2.test.' . time() . '@example.com'
-        ]);
-
-        $this->testHelper->makeRequest('POST', '/groups/join', ['invite_code' => $inviteCode], $member1['token']);
-        $this->testHelper->makeRequest('POST', '/groups/join', ['invite_code' => $inviteCode], $member2['token']);
-
-        // Try to remove member2 as member1 (should fail)
-        $removeData = [
-            'user_id' => $member2['user']['id']
-        ];
-
-        $response = $this->testHelper->makeRequest('DELETE', '/groups/' . $group['group']['id'] . '/members', $removeData, $member1['token']);
-
-        $this->assertEquals(403, $response['status']);
-        $this->assertArrayHasKey('error', $response['data']);
+        $this->assertSame(403, $response['status']);
     }
 
-    /**
-     * Test group balance sharing
-     */
-    public function testGroupBalanceSharing()
+    public function testFundsAndBalance(): void
     {
-        // Create a group
-        $group = $this->testHelper->createTestGroup($this->testUser['user']['id']);
-        $inviteCode = $group['invite_code'];
+        $group = $this->createGroup($this->ownerToken, 'Wallet')['data']['group'];
 
-        // Join with another user
-        $memberUser = $this->testHelper->createTestUser([
-            'email' => 'balance.test.' . time() . '@example.com'
-        ]);
+        $add = $this->testHelper->makeRequest('POST', '/group/addFunds/' . $group['id'],
+            ['amount' => 25.50, 'currency' => 'USD'], $this->ownerToken);
+        $this->assertSame(200, $add['status']);
 
-        $this->testHelper->makeRequest('POST', '/groups/join', ['invite_code' => $inviteCode], $memberUser['token']);
-
-        // Add funds to group balance
-        $balanceData = [
-            'amount' => 50.00,
-            'description' => 'Group contribution'
-        ];
-
-        $response = $this->testHelper->makeRequest('POST', '/groups/' . $group['group']['id'] . '/balance', $balanceData, $this->testToken);
-
-        $this->assertEquals(201, $response['status']);
-        $this->assertArrayHasKey('transaction', $response['data']);
-        $this->assertEquals(50.00, $response['data']['transaction']['amount']);
+        $balance = $this->testHelper->makeRequest('GET', '/group/balance/' . $group['id'], [], $this->ownerToken);
+        $this->assertSame(200, $balance['status']);
+        $this->assertArrayHasKey('balance', $balance['data']);
     }
 
-    /**
-     * Test group balance retrieval
-     */
-    public function testGetGroupBalance()
+    public function testOwnerRemovesMember(): void
     {
-        // Create a group
-        $group = $this->testHelper->createTestGroup($this->testUser['user']['id']);
+        $group = $this->createGroup($this->ownerToken, 'Removals')['data']['group'];
+        $this->testHelper->makeRequest('POST', '/group/invite/' . $group['id'],
+            ['email' => $this->member['email']], $this->ownerToken);
 
-        $response = $this->testHelper->makeRequest('GET', '/groups/' . $group['group']['id'] . '/balance', [], $this->testToken);
+        $response = $this->testHelper->makeRequest('POST',
+            '/group/removeMember/' . $group['id'] . '/' . $this->member['id'], [], $this->ownerToken);
 
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('balance', $response['data']);
-        $this->assertArrayHasKey('transactions', $response['data']);
-        $this->assertIsArray($response['data']['transactions']);
+        $this->assertContains($response['status'], [200, 204]);
     }
 
-    /**
-     * Test group spending limits
-     */
-    public function testGroupSpendingLimits()
+    public function testAnalyticsForOwner(): void
     {
-        // Create a group with spending limits
-        $groupData = [
-            'name' => 'Limited Group',
-            'description' => 'Group with spending limits',
-            'max_members' => 5,
-            'spending_limit' => 100.00,
-            'spending_limit_period' => 'monthly'
-        ];
+        $group = $this->createGroup($this->ownerToken, 'Stats')['data']['group'];
 
-        $group = $this->testHelper->createTestGroup($this->testUser['user']['id'], $groupData);
+        $response = $this->testHelper->makeRequest('GET', '/group/analytics/' . $group['id'], [], $this->ownerToken);
 
-        $response = $this->testHelper->makeRequest('GET', '/groups/' . $group['group']['id'], [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('group', $response['data']);
-        $this->assertEquals(100.00, $response['data']['group']['spending_limit']);
-        $this->assertEquals('monthly', $response['data']['group']['spending_limit_period']);
+        $this->assertSame(200, $response['status']);
     }
 
-    /**
-     * Test group analytics
-     */
-    public function testGroupAnalytics()
+    public function testNonOwnerCannotDeleteGroup(): void
     {
-        // Create a group and add some activity
-        $group = $this->testHelper->createTestGroup($this->testUser['user']['id']);
+        $group = $this->createGroup($this->ownerToken, 'Protected')['data']['group'];
 
-        // Add funds to create some activity
-        $balanceData = [
-            'amount' => 25.00,
-            'description' => 'Test contribution'
-        ];
+        $response = $this->testHelper->makeRequest('POST', '/group/delete/' . $group['id'], [], $this->memberToken);
 
-        $this->testHelper->makeRequest('POST', '/groups/' . $group['group']['id'] . '/balance', $balanceData, $this->testToken);
-
-        $response = $this->testHelper->makeRequest('GET', '/groups/' . $group['group']['id'] . '/analytics', [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('analytics', $response['data']);
-        $this->assertArrayHasKey('total_balance', $response['data']['analytics']);
-        $this->assertArrayHasKey('total_contributions', $response['data']['analytics']);
-        $this->assertArrayHasKey('member_count', $response['data']['analytics']);
+        $this->assertSame(403, $response['status']);
     }
 
-    /**
-     * Test group notifications
-     */
-    public function testGroupNotifications()
+    public function testOwnerDeletesGroup(): void
     {
-        // Create a group
-        $group = $this->testHelper->createTestGroup($this->testUser['user']['id']);
+        $group = $this->createGroup($this->ownerToken, 'Gone')['data']['group'];
 
-        $response = $this->testHelper->makeRequest('GET', '/groups/' . $group['group']['id'] . '/notifications', [], $this->testToken);
+        $response = $this->testHelper->makeRequest('POST', '/group/delete/' . $group['id'], [], $this->ownerToken);
+        $this->assertSame(200, $response['status']);
 
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('notifications', $response['data']);
-        $this->assertIsArray($response['data']['notifications']);
+        $after = $this->testHelper->makeRequest('GET', '/group/show/' . $group['id'], [], $this->ownerToken);
+        $this->assertNotSame(200, $after['status']);
     }
 
-    /**
-     * Test group settings update
-     */
-    public function testGroupSettingsUpdate()
+    public function testGroupRoutesNeedAToken(): void
     {
-        // Create a group
-        $group = $this->testHelper->createTestGroup($this->testUser['user']['id']);
+        $response = $this->testHelper->makeRequest('GET', '/group/myGroups');
 
-        $settingsData = [
-            'allow_member_invites' => false,
-            'require_approval_for_large_purchases' => true,
-            'large_purchase_threshold' => 50.00
-        ];
-
-        $response = $this->testHelper->makeRequest('PUT', '/groups/' . $group['group']['id'] . '/settings', $settingsData, $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('settings', $response['data']);
-        $this->assertEquals(false, $response['data']['settings']['allow_member_invites']);
-        $this->assertEquals(true, $response['data']['settings']['require_approval_for_large_purchases']);
+        $this->assertSame(401, $response['status']);
     }
 
-    /**
-     * Test group member permissions
-     */
-    public function testGroupMemberPermissions()
+    private function createGroup(string $token, string $name): array
     {
-        // Create a group
-        $group = $this->testHelper->createTestGroup($this->testUser['user']['id']);
-        $inviteCode = $group['invite_code'];
-
-        // Join with another user
-        $memberUser = $this->testHelper->createTestUser([
-            'email' => 'permissions.test.' . time() . '@example.com'
-        ]);
-
-        $this->testHelper->makeRequest('POST', '/groups/join', ['invite_code' => $inviteCode], $memberUser['token']);
-
-        // Check member permissions
-        $response = $this->testHelper->makeRequest('GET', '/groups/' . $group['group']['id'] . '/permissions', [], $memberUser['token']);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('permissions', $response['data']);
-        $this->assertIsArray($response['data']['permissions']);
-    }
-
-    /**
-     * Test group export functionality
-     */
-    public function testGroupExport()
-    {
-        // Create a group with some activity
-        $group = $this->testHelper->createTestGroup($this->testUser['user']['id']);
-
-        $response = $this->testHelper->makeRequest('GET', '/groups/' . $group['group']['id'] . '/export?format=json', [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('group', $response['data']);
-        $this->assertArrayHasKey('members', $response['data']);
-        $this->assertArrayHasKey('transactions', $response['data']);
-    }
-
-    /**
-     * Test group search functionality
-     */
-    public function testGroupSearch()
-    {
-        // Create multiple groups
-        $this->testHelper->createTestGroup($this->testUser['user']['id'], ['name' => 'Family Group']);
-        $this->testHelper->createTestGroup($this->testUser['user']['id'], ['name' => 'Work Team']);
-        $this->testHelper->createTestGroup($this->testUser['user']['id'], ['name' => 'Friends Circle']);
-
-        $response = $this->testHelper->makeRequest('GET', '/groups/search?q=Family', [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('groups', $response['data']);
-        $this->assertCount(1, $response['data']['groups']);
-        $this->assertEquals('Family Group', $response['data']['groups'][0]['name']);
+        return $this->testHelper->makeRequest('POST', '/group/create', ['name' => $name, 'type' => 'family'], $token);
     }
 }
