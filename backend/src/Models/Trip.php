@@ -46,7 +46,7 @@ class Trip extends Model
         $data['start_time'] = date('c');
         $data['checkin_method'] = $data['checkin_method'] ?? 'manual';
 
-        return self::create($data);
+        return (new static())->create($data);
     }
 
     /**
@@ -61,7 +61,7 @@ class Trip extends Model
         ];
 
         if ($endLocation) {
-            $updateData['end_location'] = json_encode($endLocation);
+            $updateData['end_location'] = \TPT\Core\Geo::point($endLocation);
         }
 
         // Calculate distance if both locations are available
@@ -76,11 +76,39 @@ class Trip extends Model
     /**
      * Calculate distance between two points using Haversine formula
      */
+    /**
+     * [lat, lng] from ['lat','lng'], ['latitude','longitude'], a GeoJSON array or its JSON text.
+     * Returns null when no point can be read.
+     */
+    private static function toLatLng($value): ?array
+    {
+        if (is_string($value)) {
+            $value = json_decode($value, true);
+        }
+        if (!is_array($value)) {
+            return null;
+        }
+        if (isset($value['coordinates']) && is_array($value['coordinates'])) {
+            [$lng, $lat] = $value['coordinates'] + [null, null];
+        } else {
+            $lat = $value['lat'] ?? $value['latitude'] ?? null;
+            $lng = $value['lng'] ?? $value['longitude'] ?? null;
+        }
+        if (!is_numeric($lat) || !is_numeric($lng)) {
+            return null;
+        }
+        return [(float) $lat, (float) $lng];
+    }
+
     private function calculateDistance($start, $end)
     {
-        if (!is_array($start) || !is_array($end)) {
+        $start = self::toLatLng($start);
+        $end = self::toLatLng($end);
+        if ($start === null || $end === null) {
             return 0;
         }
+        $start = ['lat' => $start[0], 'lng' => $start[1]];
+        $end = ['lat' => $end[0], 'lng' => $end[1]];
 
         $lat1 = deg2rad($start['lat'] ?? $start[1]);
         $lon1 = deg2rad($start['lng'] ?? $start[0]);
@@ -108,7 +136,7 @@ class Trip extends Model
     {
         $locationData = [
             'trip_id' => $this->id,
-            'location' => json_encode($location),
+            'location' => \TPT\Core\Geo::point($location),
             'accuracy' => $accuracy,
             'speed' => $speed,
             'heading' => $heading,
@@ -132,6 +160,14 @@ class Trip extends Model
     }
 
     /**
+     * Read geometry columns as GeoJSON, not raw PostGIS hex (see Core\Geo for writes)
+     */
+    protected function selectList()
+    {
+        return '*, ST_AsGeoJSON(start_location) AS start_location, ST_AsGeoJSON(end_location) AS end_location';
+    }
+
+    /**
      * Get user's active trip
      */
     public static function getActiveTrip($userId)
@@ -147,7 +183,7 @@ class Trip extends Model
     {
         $instance = new static();
         $rows = $instance->db->fetchAll(
-            "SELECT * FROM {$instance->getTable()} WHERE user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?",
+            "SELECT {$instance->selectList()} FROM {$instance->getTable()} WHERE user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?",
             [$userId, (int) $limit, (int) $offset]
         );
         return array_map([$instance, 'hydrate'], $rows);

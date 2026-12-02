@@ -51,9 +51,14 @@ class TripController
             return Response::validationError($request->errors());
         }
 
+        $startPoint = \TPT\Core\Geo::point($request->input('start_location'));
+        if ($startPoint === null) {
+            return Response::validationError(['start_location' => ['start_location needs numeric lat and lng']]);
+        }
+
         try {
             $tripData = [
-                'start_location' => json_encode($request->input('start_location')),
+                'start_location' => $startPoint,
                 'route_id' => $request->input('route_id'),
                 'group_id' => $request->input('group_id'),
                 'checkin_method' => $request->input('checkin_method', 'manual'),
@@ -484,7 +489,7 @@ class TripController
         try {
             // Start trip automatically
             $tripData = [
-                'start_location' => json_encode($location),
+                'start_location' => \TPT\Core\Geo::point($location),
                 'checkin_method' => 'auto',
                 'device_info' => $request->input('device_info')
             ];

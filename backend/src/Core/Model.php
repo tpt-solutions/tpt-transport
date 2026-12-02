@@ -51,9 +51,18 @@ abstract class Model
     /**
      * Find record by ID
      */
+    /**
+     * Columns to read. Models with geometry columns override this to add GeoJSON versions
+     * (see Models\Trip). Later duplicate column names win in PDO, so the override replaces the raw value.
+     */
+    protected function selectList()
+    {
+        return '*';
+    }
+
     public function find($id)
     {
-        $sql = "SELECT * FROM {$this->getTable()} WHERE {$this->primaryKey} = ?";
+        $sql = "SELECT {$this->selectList()} FROM {$this->getTable()} WHERE {$this->primaryKey} = ?";
         $result = $this->db->fetchOne($sql, [$id]);
 
         if ($result) {
@@ -69,7 +78,7 @@ abstract class Model
     public function findBy($conditions, $params = [])
     {
         $whereClause = $this->buildWhereClause($conditions);
-        $sql = "SELECT * FROM {$this->getTable()} WHERE {$whereClause}";
+        $sql = "SELECT {$this->selectList()} FROM {$this->getTable()} WHERE {$whereClause}";
 
         $results = $this->db->fetchAll($sql, $params ?: $this->bindingsFor($conditions));
         return array_map([$this, 'hydrate'], $results);
@@ -81,7 +90,7 @@ abstract class Model
     public function findOneBy($conditions, $params = [])
     {
         $whereClause = $this->buildWhereClause($conditions);
-        $sql = "SELECT * FROM {$this->getTable()} WHERE {$whereClause} LIMIT 1";
+        $sql = "SELECT {$this->selectList()} FROM {$this->getTable()} WHERE {$whereClause} LIMIT 1";
 
         $result = $this->db->fetchOne($sql, $params ?: $this->bindingsFor($conditions));
 
@@ -144,7 +153,7 @@ abstract class Model
      */
     public function all()
     {
-        $sql = "SELECT * FROM {$this->getTable()} ORDER BY {$this->primaryKey}";
+        $sql = "SELECT {$this->selectList()} FROM {$this->getTable()} ORDER BY {$this->primaryKey}";
         $results = $this->db->fetchAll($sql);
         return array_map([$this, 'hydrate'], $results);
     }

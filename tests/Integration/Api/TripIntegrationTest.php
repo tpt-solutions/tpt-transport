@@ -6,355 +6,163 @@ use PHPUnit\Framework\TestCase;
 use Tests\Integration\TestHelper;
 
 /**
- * Integration tests for Trip API endpoints
+ * Trip lifecycle over the real routes: /api/trip/{action}.
+ *
+ * Replaces the earlier REST-shaped version (/trips, /trips/{id}/complete), which the app never
+ * exposed. Each test starts from a clean state: a user may have only one active trip.
  */
 class TripIntegrationTest extends TestCase
 {
-    private $testHelper;
-    private $testUser;
-    private $testToken;
+    private TestHelper $testHelper;
+    private array $user;
+    private string $token;
+
+    private const START = ['lat' => 40.7128, 'lng' => -74.0060];
+    private const END = ['lat' => 40.7580, 'lng' => -73.9855];
 
     protected function setUp(): void
     {
-        // Skipped, not deleted: written against REST paths (/trips, /trips/{id}) the app does not expose; rewrite against /api/trip/{action} (todo.md, integration triage).
-        $this->markTestSkipped('written against REST paths (/trips, /trips/{id}) the app does not expose; rewrite against /api/trip/{action}');
-
         $this->testHelper = new TestHelper();
-
-        // Create test user
-        $this->testUser = $this->testHelper->createTestUser();
-        $this->testToken = $this->testUser['token'];
+        $created = $this->testHelper->createTestUser();
+        $this->user = $created['user'];
+        $this->token = $created['token'];
     }
 
-    protected function tearDown(): void
+    public function testStartTripCreatesActiveTrip(): void
     {
-        $this->testHelper->cleanup();
-    }
+        $response = $this->startTrip($this->token);
 
-    /**
-     * Test creating a new trip
-     */
-    public function testCreateTrip()
-    {
-        $tripData = [
-            'start_location' => [
-                'lat' => 40.7128,
-                'lng' => -74.0060
-            ],
-            'route_id' => 1,
-            'transport_type' => 'bus'
-        ];
-
-        $response = $this->testHelper->makeRequest('POST', '/trips', $tripData, $this->testToken);
-
-        $this->assertEquals(201, $response['status']);
+        $this->assertSame(201, $response['status']);
         $this->assertArrayHasKey('trip', $response['data']);
-        $this->assertEquals($this->testUser['user']['id'], $response['data']['trip']['user_id']);
-        $this->assertEquals('active', $response['data']['trip']['status']);
-        $this->assertArrayHasKey('qr_code', $response['data']);
+        $this->assertNotEmpty($response['data']['trip']['id']);
     }
 
-    /**
-     * Test getting user trips
-     */
-    public function testGetUserTrips()
+    public function testUserCannotStartSecondActiveTrip(): void
     {
-        // Create a test trip first
-        $this->testHelper->createTestTrip($this->testUser['user']['id']);
+        $this->assertSame(201, $this->startTrip($this->token)['status']);
 
-        $response = $this->testHelper->makeRequest('GET', '/trips', [], $this->testToken);
+        $second = $this->startTrip($this->token);
 
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('trips', $response['data']);
-        $this->assertIsArray($response['data']['trips']);
-        $this->assertGreaterThan(0, count($response['data']['trips']));
+        $this->assertSame(400, $second['status']);
+        $this->assertStringContainsString('active trip', $second['data']['message']);
     }
 
-    /**
-     * Test getting specific trip by ID
-     */
-    public function testGetTripById()
+    public function testStartRequiresStartLocation(): void
     {
-        // Create a test trip first
-        $trip = $this->testHelper->createTestTrip($this->testUser['user']['id']);
+        $response = $this->testHelper->makeRequest('POST', '/trip/start', [], $this->token);
 
-        $response = $this->testHelper->makeRequest('GET', '/trips/' . $trip['trip']['id'], [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('trip', $response['data']);
-        $this->assertEquals($trip['trip']['id'], $response['data']['trip']['id']);
+        $this->assertSame(422, $response['status']);
+        $this->assertArrayHasKey('start_location', $response['data']['errors']);
     }
 
-    /**
-     * Test completing a trip
-     */
-    public function testCompleteTrip()
+    public function testCurrentTripReturnsActiveTrip(): void
     {
-        // Create a test trip first
-        $trip = $this->testHelper->createTestTrip($this->testUser['user']['id']);
+        $started = $this->startTrip($this->token)['data']['trip'];
 
-        $completionData = [
-            'end_location' => [
-                'lat' => 40.7589,
-                'lng' => -73.9851
-            ],
-            'checkout_method' => 'qr_code'
-        ];
+        $response = $this->testHelper->makeRequest('GET', '/trip/current', [], $this->token);
 
-        $response = $this->testHelper->makeRequest('PUT', '/trips/' . $trip['trip']['id'] . '/complete', $completionData, $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('trip', $response['data']);
-        $this->assertEquals('completed', $response['data']['trip']['status']);
-        $this->assertArrayHasKey('fare_amount', $response['data']['trip']);
+        $this->assertSame(200, $response['status']);
+        $this->assertSame($started['id'], $response['data']['trip']['id']);
     }
 
-    /**
-     * Test trip validation
-     */
-    public function testTripValidation()
+    public function testUpdateLocationDuringTrip(): void
     {
-        $invalidTripData = [
-            'start_location' => [
-                'lat' => 91, // Invalid latitude
-                'lng' => -74.0060
-            ],
-            'route_id' => 1,
-            'transport_type' => 'invalid_type'
-        ];
+        $this->startTrip($this->token);
 
-        $response = $this->testHelper->makeRequest('POST', '/trips', $invalidTripData, $this->testToken);
+        $response = $this->testHelper->makeRequest('POST', '/trip/updateLocation', [
+            'location' => ['lat' => 40.72, 'lng' => -74.00],
+            'speed' => 22.5,
+            'heading' => 90,
+        ], $this->token);
 
-        $this->assertEquals(422, $response['status']);
-        $this->assertArrayHasKey('errors', $response['data']);
+        $this->assertContains($response['status'], [200, 201], 'Location update should be accepted');
     }
 
-    /**
-     * Test accessing another user's trip (should fail)
-     */
-    public function testAccessAnotherUserTrip()
+    public function testEndTripCompletesAndPricesIt(): void
     {
-        // Create another user
-        $otherUser = $this->testHelper->createTestUser([
-            'email' => 'other.user.' . time() . '@example.com'
-        ]);
+        $started = $this->startTrip($this->token)['data']['trip'];
 
-        // Create trip for other user
-        $trip = $this->testHelper->createTestTrip($otherUser['user']['id']);
+        $response = $this->testHelper->makeRequest('POST', '/trip/end', [
+            'end_location' => self::END,
+            'checkout_method' => 'manual',
+        ], $this->token);
 
-        // Try to access it with our test user's token
-        $response = $this->testHelper->makeRequest('GET', '/trips/' . $trip['trip']['id'], [], $this->testToken);
-
-        $this->assertEquals(403, $response['status']);
-        $this->assertArrayHasKey('error', $response['data']);
-    }
-
-    /**
-     * Test trip filtering by status
-     */
-    public function testTripFiltering()
-    {
-        // Create multiple trips with different statuses
-        $this->testHelper->createTestTrip($this->testUser['user']['id']);
-
-        $response = $this->testHelper->makeRequest('GET', '/trips?status=active', [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('trips', $response['data']);
-
-        // All returned trips should have status 'active'
-        foreach ($response['data']['trips'] as $trip) {
-            $this->assertEquals('active', $trip['status']);
-        }
-    }
-
-    /**
-     * Test trip pagination
-     */
-    public function testTripPagination()
-    {
-        // Create multiple trips
-        for ($i = 0; $i < 5; $i++) {
-            $this->testHelper->createTestTrip($this->testUser['user']['id']);
-        }
-
-        $response = $this->testHelper->makeRequest('GET', '/trips?limit=2&page=1', [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('trips', $response['data']);
-        $this->assertArrayHasKey('pagination', $response['data']);
-        $this->assertCount(2, $response['data']['trips']);
-    }
-
-    /**
-     * Test trip location update
-     */
-    public function testTripLocationUpdate()
-    {
-        // Create a test trip first
-        $trip = $this->testHelper->createTestTrip($this->testUser['user']['id']);
-
-        $locationData = [
-            'location' => [
-                'lat' => 40.7505,
-                'lng' => -73.9934
-            ],
-            'accuracy' => 10.5
-        ];
-
-        $response = $this->testHelper->makeRequest('PUT', '/trips/' . $trip['trip']['id'] . '/location', $locationData, $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('message', $response['data']);
-    }
-
-    /**
-     * Test trip QR code generation
-     */
-    public function testTripQRCodeGeneration()
-    {
-        // Create a test trip first
-        $trip = $this->testHelper->createTestTrip($this->testUser['user']['id']);
-
-        $response = $this->testHelper->makeRequest('GET', '/trips/' . $trip['trip']['id'] . '/qr', [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('qr_code', $response['data']);
-        $this->assertArrayHasKey('expires_at', $response['data']);
-    }
-
-    /**
-     * Test trip cancellation
-     */
-    public function testTripCancellation()
-    {
-        // Create a test trip first
-        $trip = $this->testHelper->createTestTrip($this->testUser['user']['id']);
-
-        $cancellationData = [
-            'reason' => 'Changed my mind'
-        ];
-
-        $response = $this->testHelper->makeRequest('PUT', '/trips/' . $trip['trip']['id'] . '/cancel', $cancellationData, $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('trip', $response['data']);
-        $this->assertEquals('cancelled', $response['data']['trip']['status']);
-    }
-
-    /**
-     * Test trip fare calculation
-     */
-    public function testTripFareCalculation()
-    {
-        // Create a test trip first
-        $trip = $this->testHelper->createTestTrip($this->testUser['user']['id']);
-
-        $response = $this->testHelper->makeRequest('GET', '/trips/' . $trip['trip']['id'] . '/fare', [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
+        $this->assertSame(200, $response['status']);
+        $this->assertSame($started['id'], $response['data']['trip']['id']);
         $this->assertArrayHasKey('fare', $response['data']);
-        $this->assertArrayHasKey('breakdown', $response['data']);
-        $this->assertIsNumeric($response['data']['fare']['total']);
     }
 
-    /**
-     * Test trip route validation
-     */
-    public function testTripRouteValidation()
+    public function testEndWithoutActiveTripIsNotFound(): void
     {
-        $tripData = [
-            'start_location' => [
-                'lat' => 40.7128,
-                'lng' => -74.0060
-            ],
-            'route_id' => 999, // Non-existent route
-            'transport_type' => 'bus'
-        ];
+        $response = $this->testHelper->makeRequest('POST', '/trip/end', [
+            'end_location' => self::END,
+        ], $this->token);
 
-        $response = $this->testHelper->makeRequest('POST', '/trips', $tripData, $this->testToken);
-
-        $this->assertEquals(422, $response['status']);
-        $this->assertArrayHasKey('errors', $response['data']);
-        $this->assertArrayHasKey('route_id', $response['data']['errors']);
+        $this->assertSame(404, $response['status']);
     }
 
-    /**
-     * Test concurrent trip creation (user should only have one active trip)
-     */
-    public function testConcurrentTripCreation()
+    public function testCancelActiveTrip(): void
     {
-        // Create first trip
-        $this->testHelper->createTestTrip($this->testUser['user']['id']);
+        $this->startTrip($this->token);
 
-        // Try to create second trip
-        $tripData = [
-            'start_location' => [
-                'lat' => 40.7128,
-                'lng' => -74.0060
-            ],
-            'route_id' => 1,
-            'transport_type' => 'bus'
-        ];
+        $response = $this->testHelper->makeRequest('POST', '/trip/cancel', [], $this->token);
 
-        $response = $this->testHelper->makeRequest('POST', '/trips', $tripData, $this->testToken);
-
-        $this->assertEquals(409, $response['status']);
-        $this->assertArrayHasKey('error', $response['data']);
-        $this->assertStringContainsString('active trip', $response['data']['error']);
+        $this->assertSame(200, $response['status']);
+        // "No active trip" is a successful answer with a null trip, not a 404
+        $after = $this->testHelper->makeRequest('GET', '/trip/current', [], $this->token);
+        $this->assertSame(200, $after['status']);
+        $this->assertNull($after['data']['trip'], 'No trip should be active after cancelling');
     }
 
-    /**
-     * Test trip data export
-     */
-    public function testTripDataExport()
+    public function testHistoryListsFinishedTrips(): void
     {
-        // Create a completed trip first
-        $trip = $this->testHelper->createTestTrip($this->testUser['user']['id']);
+        $this->startTrip($this->token);
+        $this->testHelper->makeRequest('POST', '/trip/end', ['end_location' => self::END], $this->token);
 
-        // Complete the trip
-        $completionData = [
-            'end_location' => [
-                'lat' => 40.7589,
-                'lng' => -73.9851
-            ],
-            'checkout_method' => 'qr_code'
-        ];
+        $response = $this->testHelper->makeRequest('GET', '/trip/history?limit=10', [], $this->token);
 
-        $this->testHelper->makeRequest('PUT', '/trips/' . $trip['trip']['id'] . '/complete', $completionData, $this->testToken);
-
-        // Export trip data
-        $response = $this->testHelper->makeRequest('GET', '/trips/export?format=json', [], $this->testToken);
-
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('trips', $response['data']);
-        $this->assertIsArray($response['data']['trips']);
+        $this->assertSame(200, $response['status']);
+        $this->assertNotEmpty($response['data']['data'] ?? $response['data']);
     }
 
-    /**
-     * Test trip statistics
-     */
-    public function testTripStatistics()
+    public function testShowOwnTrip(): void
     {
-        // Create and complete a few trips
-        for ($i = 0; $i < 3; $i++) {
-            $trip = $this->testHelper->createTestTrip($this->testUser['user']['id']);
-            $completionData = [
-                'end_location' => [
-                    'lat' => 40.7589 + ($i * 0.01),
-                    'lng' => -73.9851 + ($i * 0.01)
-                ],
-                'checkout_method' => 'qr_code'
-            ];
-            $this->testHelper->makeRequest('PUT', '/trips/' . $trip['trip']['id'] . '/complete', $completionData, $this->testToken);
-        }
+        $started = $this->startTrip($this->token)['data']['trip'];
 
-        $response = $this->testHelper->makeRequest('GET', '/trips/statistics', [], $this->testToken);
+        $response = $this->testHelper->makeRequest('GET', '/trip/show/' . $started['id'], [], $this->token);
 
-        $this->assertEquals(200, $response['status']);
-        $this->assertArrayHasKey('statistics', $response['data']);
-        $this->assertArrayHasKey('total_trips', $response['data']['statistics']);
-        $this->assertArrayHasKey('total_distance', $response['data']['statistics']);
-        $this->assertArrayHasKey('total_fare', $response['data']['statistics']);
+        $this->assertSame(200, $response['status']);
+    }
+
+    public function testAnotherUsersTripIsNotShown(): void
+    {
+        $owner = $this->startTrip($this->token)['data']['trip'];
+        $other = $this->testHelper->createTestUser();
+
+        $response = $this->testHelper->makeRequest('GET', '/trip/show/' . $owner['id'], [], $other['token']);
+
+        $this->assertNotSame(200, $response['status'], 'Users must not read each other\'s trips');
+    }
+
+    public function testStatsAreForStaffOnly(): void
+    {
+        $response = $this->testHelper->makeRequest('GET', '/trip/stats', [], $this->token);
+
+        $this->assertSame(403, $response['status']);
+    }
+
+    public function testTripRoutesNeedAToken(): void
+    {
+        $response = $this->testHelper->makeRequest('GET', '/trip/history');
+
+        $this->assertSame(401, $response['status']);
+    }
+
+    private function startTrip(string $token): array
+    {
+        return $this->testHelper->makeRequest('POST', '/trip/start', [
+            'start_location' => self::START,
+            'checkin_method' => 'manual',
+        ], $token);
     }
 }
