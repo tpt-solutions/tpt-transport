@@ -403,6 +403,13 @@ class AdminController
     {
         $action = $params[0] ?? null;
         // Tickets and agents: the support dashboard's own actions, which check support.ticket.view_all themselves
+        // Replying to a ticket: the support dashboard's addMessage, which checks its own permission
+        if ($action === 'tickets' && isset($params[1]) && ($params[2] ?? null) === 'messages') {
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+                return Response::error('Method not allowed', 405);
+            }
+            return (new SupportAdminController())->addMessage($request, $params[1]);
+        }
         if (in_array($action, ['tickets', 'agents'], true) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
             $support = new SupportAdminController();
             if ($action === 'agents' && ($params[1] ?? null) === null) {
@@ -642,8 +649,22 @@ class AdminController
                  WHERE status = 'completed' AND end_time >= NOW() - INTERVAL '14 days'
                  GROUP BY 1 ORDER BY 1"
             );
+            $byProvider = $this->db->fetchAll(
+                "SELECT p.name, p.code, COUNT(t.id) AS trips, COALESCE(SUM(t.fare_amount), 0) AS fares
+                 FROM transport_providers p
+                 LEFT JOIN routes r ON r.provider_id = p.id
+                 LEFT JOIN trips t ON t.route_id = r.id AND t.status = 'completed'
+                   AND t.end_time >= NOW() - INTERVAL '30 days'
+                 GROUP BY p.id, p.name, p.code
+                 ORDER BY trips DESC, p.name
+                 LIMIT 50"
+            );
             return Response::success([
                 'period' => '30 days',
+                'providers_breakdown' => array_map(fn ($r) => [
+                    'name' => $r['name'], 'code' => $r['code'],
+                    'trips' => (int) $r['trips'], 'fares' => round((float) $r['fares'], 2),
+                ], $byProvider),
                 'trips_by_day' => array_map(fn ($r) => [
                     'day' => $r['day'], 'trips' => (int) $r['trips'], 'fares' => round((float) $r['fares'], 2),
                 ], $byDay),

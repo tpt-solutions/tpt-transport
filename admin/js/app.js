@@ -868,6 +868,13 @@ class TPTAdminApp {
             set('an-revenue', `$${Number(a.revenue.trip_fares).toFixed(2)}`);
             set('an-providers', String(a.providers.active));
             set('an-drivers', String(a.drivers.applications_pending));
+            const provTbody = document.querySelector('#an-providers-table tbody');
+            if (provTbody) {
+                const rows = a.providers_breakdown || [];
+                provTbody.innerHTML = rows.length
+                    ? rows.map((p) => `<tr><td>${escapeHtml(p.name)} (${escapeHtml(p.code)})</td><td>${escapeHtml(p.trips)}</td><td>$${escapeHtml(Number(p.fares).toFixed(2))}</td></tr>`).join('')
+                    : '<tr><td colspan="3" class="loading-cell">No providers</td></tr>';
+            }
             const tbody = document.querySelector('#an-days-table tbody');
             if (tbody) {
                 const days = a.trips_by_day || [];
@@ -1639,6 +1646,29 @@ class TPTAdminApp {
                 `assigned to ${escapeHtml(t.assigned_agent_name || 'nobody')} · opened ${when(t.created_at)}` +
                 (t.is_overdue ? ' · <strong>overdue</strong>' : '');
             document.getElementById('std-description').textContent = t.description || '';
+            document.getElementById('std-ticket-id').value = t.id;
+            const replyForm = document.getElementById('std-reply-form');
+            if (replyForm && !replyForm.dataset.bound) {
+                replyForm.dataset.bound = '1';
+                replyForm.addEventListener('submit', async (event) => {
+                    event.preventDefault();
+                    const ticketId = document.getElementById('std-ticket-id').value;
+                    const text = document.getElementById('std-reply-text').value.trim();
+                    if (!text) return;
+                    try {
+                        await apiClient.request('POST', `/admin/support/tickets/${encodeURIComponent(ticketId)}/messages`, {
+                            message: text,
+                            is_internal: document.getElementById('std-reply-internal').checked,
+                        });
+                        document.getElementById('std-reply-text').value = '';
+                        document.getElementById('std-reply-internal').checked = false;
+                        this.showNotification('Reply sent', 'success');
+                        await this.loadSupportTicketDetail(ticketId);
+                    } catch (error) {
+                        this.showNotification(error.message || 'Could not send the reply', 'error');
+                    }
+                });
+            }
             document.getElementById('std-messages').innerHTML = messages.length
                 ? messages.map((m) => `
                     <div class="ticket-message${m.is_internal ? ' internal' : ''}">
