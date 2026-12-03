@@ -164,7 +164,7 @@ class TPTAdminApiClient {
 
     async getUser(userId) {
         const result = await this.request('GET', `/admin/users/${userId}`);
-        return result.data.user;
+        return result.data;
     }
 
     async createUser(userData) {

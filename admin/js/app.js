@@ -499,6 +499,7 @@ class TPTAdminApp {
      */
     updateUsersTable(users) {
         const tbody = document.querySelector('#users-table tbody');
+        if (!tbody) return;
         tbody.innerHTML = '';
 
         if (!users || users.length === 0) {
@@ -508,23 +509,54 @@ class TPTAdminApp {
 
         users.forEach(user => {
             const row = document.createElement('tr');
+            const id = escapeAttr(user.id);
+            const statusButton = user.status === 'suspended'
+                ? `<button class="btn primary small" data-user-action="reactivate" data-id="${id}">Reactivate</button>`
+                : `<button class="btn secondary small" data-user-action="suspend" data-id="${id}">Suspend</button>`;
 
             row.innerHTML = `
-                <td>${user.id}</td>
-                <td>${user.first_name} ${user.last_name}</td>
-                <td>${user.email}</td>
-                <td><span class="status-badge ${user.role}">${user.role}</span></td>
-                <td><span class="status-badge ${user.status}">${user.status}</span></td>
-                <td>$${user.balance?.toFixed(2) || '0.00'}</td>
-                <td>${user.last_login ? new Date(user.last_login).toLocaleDateString() : 'Never'}</td>
+                <td>${escapeHtml(user.id)}</td>
+                <td>${escapeHtml(user.first_name)} ${escapeHtml(user.last_name)}</td>
+                <td>${escapeHtml(user.email)}</td>
+                <td><span class="status-badge ${escapeAttr(user.role)}">${escapeHtml(user.role)}</span></td>
+                <td><span class="status-badge ${escapeAttr(user.status)}">${escapeHtml(user.status)}</span></td>
+                <td>$${escapeHtml(Number(user.balance || 0).toFixed(2))}</td>
+                <td>${user.last_login ? escapeHtml(new Date(user.last_login).toLocaleDateString()) : 'Never'}</td>
                 <td class="action-buttons">
-                    <button class="btn secondary small" onclick="adminApp.viewUser(${user.id})">View</button>
-                    <button class="btn primary small" onclick="adminApp.editUser(${user.id})">Edit</button>
+                    <button class="btn secondary small" data-user-action="view" data-id="${id}">View</button>
+                    ${statusButton}
                 </td>
             `;
-
             tbody.appendChild(row);
         });
+
+        tbody.onclick = (event) => {
+            const button = event.target.closest('[data-user-action]');
+            if (!button) return;
+            this.userAction(button.dataset.userAction, button.dataset.id);
+        };
+    }
+
+    /**
+     * View a user, or suspend or reactivate one. Suspension asks for a reason and ends the user's sessions.
+     */
+    async userAction(action, userId) {
+        try {
+            if (action === 'view') {
+                return this.viewUser(userId);
+            }
+            if (action === 'reactivate') {
+                await apiClient.reactivateUser(userId);
+            } else {
+                const reason = (window.prompt('Reason for suspending this account (the user will be signed out):') || '').trim();
+                if (!reason) return;
+                await apiClient.suspendUser(userId, reason);
+            }
+            this.showNotification('User updated', 'success');
+            await this.loadUsers();
+        } catch (error) {
+            this.showNotification(error.message || 'Could not update the user', 'error');
+        }
     }
 
     /**

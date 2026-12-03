@@ -56,7 +56,36 @@ class AdminController
     /**
      * Get user management data
      */
+    /**
+     * Users, under /admin/users:
+     *   GET    /admin/users                      list (?search=, ?status=active|suspended, ?page=, ?limit=)
+     *   GET    /admin/users/{id}                 one user with roles and USD balance (no phone number)
+     *   PUT    /admin/users/{id}                 update flags (updateUser)
+     *   POST   /admin/users/{id}/suspend         deactivate and end the user's refresh-token sessions; reason required
+     *   POST   /admin/users/{id}/reactivate     reactivate
+     */
     public function users(Request $request, $params)
+    {
+        $id = $params[0] ?? null;
+        $action = $params[1] ?? null;
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+        if ($id === null) {
+            return $this->listUsers($request);
+        }
+        if ($action === 'suspend' || $action === 'reactivate') {
+            return $this->setUserActive($request, $id, $action, $method);
+        }
+        if ($action !== null) {
+            return Response::error('Action not found', 404);
+        }
+        if ($method === 'PUT') {
+            return $this->updateUser($request, [$id]);
+        }
+        return $this->userDetail($request, $id);
+    }
+
+    private function listUsers(Request $request)
     {
         if (!$this->auth->hasPermission($request, 'admin.users.view')) {
             return Response::error('Unauthorized', 403);
@@ -85,14 +114,25 @@ class AdminController
                 $params[] = $status === 'active';
             }
 
+            // No phone number: it is stored encrypted and is not needed to list accounts
             $users = $this->db->fetchAll("
-                SELECT id, email, first_name, last_name, phone, is_active,
-                       email_verified, phone_verified, created_at, last_login_at
-                FROM users
+                SELECT u.id, u.email, u.first_name, u.last_name, u.is_active,
+                       u.email_verified, u.phone_verified, u.created_at, u.last_login_at AS last_login,
+                       (SELECT r.name FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+                         WHERE ur.user_id = u.id ORDER BY r.hierarchy_level DESC NULLS LAST LIMIT 1) AS role,
+                       (SELECT COALESCE(SUM(b.amount), 0) FROM balances b
+                         WHERE b.user_id = u.id AND b.currency = 'USD') AS balance
+                FROM users u
                 WHERE 1=1 {$whereClause}
-                ORDER BY created_at DESC
+                ORDER BY u.created_at DESC
                 LIMIT ? OFFSET ?
             ", array_merge($params, [$limit, $offset]));
+            foreach ($users as &$user) {
+                $user['status'] = $user['is_active'] ? 'active' : 'suspended';
+                $user['role'] = $user['role'] ?? 'passenger';
+                $user['balance'] = (float) $user['balance'];
+            }
+            unset($user);
 
             $total = $this->db->fetchOne("
                 SELECT COUNT(*) as count FROM users WHERE 1=1 {$whereClause}
@@ -104,12 +144,83 @@ class AdminController
                     'page' => $page,
                     'limit' => $limit,
                     'total' => $total,
-                    'pages' => ceil($total / $limit)
+                    'total_pages' => max(1, (int) ceil($total / $limit))
                 ]
             ]);
         } catch (\Exception $e) {
             $this->logger->error('Users list error: ' . $e->getMessage());
             return Response::error('Failed to load users', 500);
+        }
+    }
+
+    private function userDetail(Request $request, $userId)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.users.view')) {
+            return Response::error('Unauthorized', 403);
+        }
+        $user = $this->db->fetchOne(
+            "SELECT id, email, first_name, last_name, is_active, email_verified, phone_verified,
+                    created_at, last_login_at AS last_login
+             FROM users WHERE id = ?",
+            [$userId]
+        );
+        if (!$user) {
+            return Response::error('User not found', 404);
+        }
+        $user['roles'] = array_column($this->db->fetchAll(
+            'SELECT r.name FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? ORDER BY r.name',
+            [$userId]
+        ), 'name');
+        $user['status'] = $user['is_active'] ? 'active' : 'suspended';
+        $balance = $this->db->fetchOne("SELECT COALESCE(SUM(amount), 0) AS b FROM balances WHERE user_id = ? AND currency = 'USD'", [$userId]);
+        $user['balance'] = (float) $balance['b'];
+        return Response::success($user);
+    }
+
+    private function setUserActive(Request $request, $userId, $action, $method)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.users.update')) {
+            return Response::error('Unauthorized', 403);
+        }
+        if ($method !== 'POST') {
+            return Response::error('Method not allowed', 405);
+        }
+        if ($userId === $request->user['id']) {
+            return Response::error('You cannot suspend or reactivate your own account', 409);
+        }
+
+        $suspend = $action === 'suspend';
+        $reason = trim((string) $request->input('reason', ''));
+        if ($suspend && $reason === '') {
+            return Response::error('A reason is required', 422);
+        }
+
+        try {
+            $this->db->beginTransaction();
+            $updated = $this->db->fetchOne(
+                'UPDATE users SET is_active = ? WHERE id = ? RETURNING id',
+                [!$suspend, $userId]
+            );
+            if (!$updated) {
+                $this->db->rollback();
+                return Response::error('User not found', 404);
+            }
+            if ($suspend) {
+                // Access tokens are short-lived JWTs; ending the refresh sessions stops renewal
+                $this->db->execute(
+                    "UPDATE refresh_tokens SET is_valid = false, revoked_at = CURRENT_TIMESTAMP,
+                            revoked_reason = ? WHERE user_id = ? AND is_valid = true",
+                    ['account suspended: ' . substr($reason, 0, 200), $userId]
+                );
+            }
+            $this->db->commit();
+            $this->logger->info("User {$userId} " . ($suspend ? 'suspended' : 'reactivated') . " by " . $request->user['id']);
+            return Response::success(['id' => $userId, 'status' => $suspend ? 'suspended' : 'active'],
+                $suspend ? 'User suspended' : 'User reactivated');
+        } catch (\Exception $e) {
+            $this->db->rollback();
+            $this->logger->error('User status error: ' . $e->getMessage());
+            return Response::error('Failed to update user', 500);
         }
     }
 
