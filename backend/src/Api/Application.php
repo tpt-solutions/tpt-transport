@@ -217,7 +217,8 @@ class Application
         $segments = explode('/', $uri);
 
         $controller = $segments[0] ?? 'index';
-        $action = $segments[1] ?? 'index';
+        // Kebab-case URLs (/admin/fare-schemes) name camelCase actions (fareSchemes). Dashes never matched a method before.
+        $action = lcfirst(str_replace(' ', '', ucwords(str_replace('-', ' ', $segments[1] ?? 'index'))));
         $params = array_slice($segments, 2);
 
         return [
