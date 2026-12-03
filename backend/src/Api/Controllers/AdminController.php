@@ -5,6 +5,7 @@ use TPT\Core\Database;
 use TPT\Core\Auth;
 use TPT\Core\Request;
 use TPT\Core\Response;
+use TPT\Core\CityTemplateValidator;
 use TPT\Core\DriverManager;
 use TPT\Core\RouteAdmin;
 use TPT\Core\Validator;
@@ -410,6 +411,29 @@ class AdminController
             }
             return (new SupportAdminController())->addMessage($request, $params[1]);
         }
+        // One agent: their record and open tickets (read only)
+        if ($action === 'agents' && isset($params[1]) && ($params[2] ?? null) === null && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+            if (!(new \TPT\Core\RBAC($this->db))->hasPermission($request->user['id'] ?? '', 'support.ticket.view_all')) {
+                return Response::error('Unauthorized', 403);
+            }
+            $agent = $this->db->fetchOne(
+                "SELECT sa.id, sa.user_id, sa.is_active, sa.max_concurrent_tickets, sa.current_ticket_count,
+                        sa.total_tickets_handled, sa.average_response_time, sa.average_resolution_time,
+                        sa.satisfaction_rating, u.name, u.email
+                 FROM support_agents sa JOIN users u ON u.id = sa.user_id WHERE sa.id = ?",
+                [$params[1]]
+            );
+            if (!$agent) {
+                return Response::error('Agent not found', 404);
+            }
+            $agent['open_tickets'] = $this->db->fetchAll(
+                "SELECT ticket_number, subject, status, priority, created_at FROM support_tickets
+                 WHERE assigned_agent_id = ? AND status NOT IN ('resolved', 'closed')
+                 ORDER BY created_at DESC LIMIT 20",
+                [$agent['user_id']]
+            );
+            return Response::success($agent);
+        }
         if (in_array($action, ['tickets', 'agents'], true) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
             $support = new SupportAdminController();
             if ($action === 'agents' && ($params[1] ?? null) === null) {
@@ -561,22 +585,34 @@ class AdminController
     }
 
     /**
-     * Cities, under /admin/cities (admin.cities.view). Read only: adding cities is done with the starter template
-     * and backend/scripts/validate-city.php. Writes return 501.
-     *   GET /admin/cities          one page (?search=, ?status=active|inactive, ?page=, ?limit=)
-     *   GET /admin/cities/{id}     one city
+     * Cities, under /admin/cities:
+     *   GET  /admin/cities          one page (admin.cities.view) (?search=, ?status=active|inactive, ?page=, ?limit=)
+     *   GET  /admin/cities/{id}     one city (admin.cities.view)
+     *   POST /admin/cities          add a city from a template body (admin.cities.update). Validated with
+     *                               CityTemplateValidator, the same rules as validate-city.php. Code must be new.
+     *   PUT  /admin/cities/{id}     change name, country, state, timezone, currency, population, area or active
+     *                               flag (admin.cities.update). The merged city must still pass validation.
+     * The city code cannot be changed: it is how the city is referred to elsewhere.
      */
     public function cities(Request $request, $params)
     {
-        if (!$this->auth->hasPermission($request, 'admin.cities.view')) {
+        $cityId = $params[0] ?? null;
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+        $write = $method !== 'GET';
+        if (!$this->auth->hasPermission($request, $write ? 'admin.cities.update' : 'admin.cities.view')) {
             return Response::error('Unauthorized', 403);
         }
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
-            return Response::error('Cities cannot be changed from this screen yet: use the starter template and validate-city script', 501);
+        if ($method === 'POST' && $cityId === null) {
+            return $this->createCity($request);
+        }
+        if ($method === 'PUT' && $cityId !== null) {
+            return $this->updateCity($request, $cityId);
+        }
+        if ($write) {
+            return Response::error('Method not allowed', 405);
         }
 
-        $cityId = $params[0] ?? null;
-        $cols = 'id, code, name, country, state_province, timezone, population, currency, is_active, created_at';
+        $cols = 'id, code, name, country, state_province, timezone, population, area_sq_km, currency, is_active, created_at';
         try {
             if ($cityId !== null) {
                 $city = $this->db->fetchOne("SELECT {$cols} FROM cities WHERE id = ?", [$cityId]);
@@ -616,6 +652,76 @@ class AdminController
         } catch (\Exception $e) {
             $this->logger->error('Cities list error: ' . $e->getMessage());
             return Response::error('Failed to load cities', 500);
+        }
+    }
+
+    private function createCity(Request $request)
+    {
+        $template = (array) $request->getBody();
+        $errors = (new CityTemplateValidator())->validate($template);
+        if ($errors) {
+            return Response::error('The city is not valid', 422, $errors);
+        }
+        try {
+            if ($this->db->fetchOne('SELECT id FROM cities WHERE code = ?', [$template['code']])) {
+                return Response::error("A city with code {$template['code']} already exists", 409);
+            }
+            $row = $this->db->fetchOne(
+                'INSERT INTO cities (code, name, country, state_province, timezone, currency, population, area_sq_km, is_active)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 RETURNING id',
+                [
+                    $template['code'], $template['name'], $template['country'], $template['state_province'] ?? null,
+                    $template['timezone'], $template['currency'], $template['population'] ?? null,
+                    $template['area_sq_km'] ?? null, $template['is_active'] ?? true,
+                ]
+            );
+            $this->logger->info("City {$template['code']} added by " . $request->user['id']);
+            return Response::success($this->db->fetchOne(
+                'SELECT id, code, name, country, state_province, timezone, population, area_sq_km, currency, is_active FROM cities WHERE id = ?',
+                [$row['id']]
+            ), 'City added', 201);
+        } catch (\Exception $e) {
+            $this->logger->error('City create error: ' . $e->getMessage());
+            return Response::error('Failed to add the city', 500);
+        }
+    }
+
+    private function updateCity(Request $request, $cityId)
+    {
+        $editable = ['name', 'country', 'state_province', 'timezone', 'currency', 'population', 'area_sq_km', 'is_active'];
+        $changes = array_intersect_key((array) $request->getBody(), array_flip($editable));
+        if ($changes === []) {
+            return Response::error('Nothing to change', 422);
+        }
+        try {
+            $current = $this->db->fetchOne(
+                'SELECT id, code, name, country, state_province, timezone, population, area_sq_km, currency, is_active
+                 FROM cities WHERE id = ?',
+                [$cityId]
+            );
+            if (!$current) {
+                return Response::error('City not found', 404);
+            }
+            // The stored row reads booleans as 't'/'f': compare in PHP terms before validating the merged city
+            $merged = array_merge($current, $changes);
+            unset($merged['id']); // the template has no id: the validator refuses unknown fields
+            $merged['is_active'] = array_key_exists('is_active', $changes)
+                ? (bool) $changes['is_active']
+                : ($current['is_active'] === true || $current['is_active'] === 't');
+            $errors = (new CityTemplateValidator())->validate($merged);
+            if ($errors) {
+                return Response::error('The change leaves the city invalid', 422, $errors);
+            }
+            $this->db->update('cities', $changes, 'id = ?', [$cityId]);
+            $this->logger->info("City {$current['code']} changed by " . $request->user['id'] . ': ' . implode(',', array_keys($changes)));
+            return Response::success($this->db->fetchOne(
+                'SELECT id, code, name, country, state_province, timezone, population, area_sq_km, currency, is_active FROM cities WHERE id = ?',
+                [$cityId]
+            ), 'City updated');
+        } catch (\Exception $e) {
+            $this->logger->error('City update error: ' . $e->getMessage());
+            return Response::error('Failed to update the city', 500);
         }
     }
 
@@ -659,8 +765,23 @@ class AdminController
                  ORDER BY trips DESC, p.name
                  LIMIT 50"
             );
+            $byRoute = $this->db->fetchAll(
+                "SELECT r.route_code, r.name, p.code AS provider_code, COUNT(t.id) AS trips,
+                        COALESCE(SUM(t.fare_amount), 0) AS fares
+                 FROM routes r
+                 JOIN transport_providers p ON p.id = r.provider_id
+                 JOIN trips t ON t.route_id = r.id AND t.status = 'completed'
+                   AND t.end_time >= NOW() - INTERVAL '30 days'
+                 GROUP BY r.id, r.route_code, r.name, p.code
+                 ORDER BY trips DESC, r.route_code
+                 LIMIT 20"
+            );
             return Response::success([
                 'period' => '30 days',
+                'routes_breakdown' => array_map(fn ($r) => [
+                    'route_code' => $r['route_code'], 'name' => $r['name'], 'provider_code' => $r['provider_code'],
+                    'trips' => (int) $r['trips'], 'fares' => round((float) $r['fares'], 2),
+                ], $byRoute),
                 'providers_breakdown' => array_map(fn ($r) => [
                     'name' => $r['name'], 'code' => $r['code'],
                     'trips' => (int) $r['trips'], 'fares' => round((float) $r['fares'], 2),

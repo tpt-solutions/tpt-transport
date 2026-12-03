@@ -807,11 +807,44 @@ class TPTAdminApp {
     }
 
     /**
+     * Add a city from a pasted city file. The server checks it with the same rules as validate-city.php.
+     */
+    bindCityForm() {
+        const addBtn = document.getElementById('add-city-btn');
+        const panel = document.getElementById('city-form-panel');
+        const form = document.getElementById('city-form');
+        if (!addBtn || !panel || !form || form.dataset.bound) return;
+        form.dataset.bound = '1';
+        addBtn.onclick = () => { panel.hidden = !panel.hidden; };
+        document.getElementById('city-form-cancel').onclick = () => { panel.hidden = true; };
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            let body;
+            try {
+                body = JSON.parse(document.getElementById('city-json').value);
+            } catch (error) {
+                this.showNotification('The city file is not valid JSON', 'error');
+                return;
+            }
+            try {
+                await apiClient.request('POST', '/admin/cities', body);
+                this.showNotification('City added', 'success');
+                document.getElementById('city-json').value = '';
+                panel.hidden = true;
+                await this.loadCities();
+            } catch (error) {
+                this.showNotification(error.message || 'Could not add the city', 'error');
+            }
+        });
+    }
+
+    /**
      * Cities, read only. Adding cities is done with the starter template and validate-city script.
      */
     async loadCities() {
         const tbody = document.querySelector('#cities-table tbody');
         if (!tbody) return;
+        this.bindCityForm();
         const params = { page: this.citiesPage || 1, limit: 25 };
         const search = document.getElementById('city-search')?.value.trim();
         const status = document.getElementById('city-status-filter')?.value;
@@ -835,9 +868,21 @@ class TPTAdminApp {
                     <td>${escapeHtml(c.population ?? '')}</td>
                     <td>${escapeHtml(c.currency || '')}</td>
                     <td><span class="status-badge ${c.is_active ? 'active' : 'suspended'}">${c.is_active ? 'active' : 'inactive'}</span></td>
-                    <td class="action-buttons"></td>`;
+                    <td class="action-buttons"><button class="btn secondary small" data-city-action="${c.is_active ? 'deactivate' : 'activate'}" data-id="${escapeAttr(c.id)}">${c.is_active ? 'Deactivate' : 'Activate'}</button></td>`;
                 tbody.appendChild(row);
             });
+            tbody.onclick = async (event) => {
+                const button = event.target.closest('[data-city-action]');
+                if (!button) return;
+                try {
+                    await apiClient.request('PUT', `/admin/cities/${encodeURIComponent(button.dataset.id)}`,
+                        { is_active: button.dataset.cityAction === 'activate' });
+                    this.showNotification('City updated', 'success');
+                    await this.loadCities();
+                } catch (error) {
+                    this.showNotification(error.message || 'Could not update the city', 'error');
+                }
+            };
             const p = result.data.pagination;
             this.citiesPage = p.page;
             const info = document.getElementById('cities-page-info');
@@ -868,6 +913,13 @@ class TPTAdminApp {
             set('an-revenue', `$${Number(a.revenue.trip_fares).toFixed(2)}`);
             set('an-providers', String(a.providers.active));
             set('an-drivers', String(a.drivers.applications_pending));
+            const routeTbody = document.querySelector('#an-routes-table tbody');
+            if (routeTbody) {
+                const routes = a.routes_breakdown || [];
+                routeTbody.innerHTML = routes.length
+                    ? routes.map((r) => `<tr><td>${escapeHtml(r.route_code)} ${escapeHtml(r.name)}</td><td>${escapeHtml(r.provider_code)}</td><td>${escapeHtml(r.trips)}</td><td>$${escapeHtml(Number(r.fares).toFixed(2))}</td></tr>`).join('')
+                    : '<tr><td colspan="4" class="loading-cell">No completed trips on routes in the last 30 days</td></tr>';
+            }
             const provTbody = document.querySelector('#an-providers-table tbody');
             if (provTbody) {
                 const rows = a.providers_breakdown || [];
@@ -1767,6 +1819,8 @@ class TPTAdminApp {
             const rating = agent.satisfaction_rating === null || agent.satisfaction_rating === undefined
                 ? 'not measured'
                 : `${escapeHtml(agent.satisfaction_rating)} / 5`;
+            row.dataset.agentId = agent.id;
+            row.classList.add('clickable');
             row.innerHTML = `
                 <td>${escapeHtml(agent.id)}</td>
                 <td>${escapeHtml(agent.name)}</td>
@@ -1779,6 +1833,34 @@ class TPTAdminApp {
                 <td class="action-buttons"></td>`;
             tbody.appendChild(row);
         });
+        tbody.onclick = (event) => {
+            const row = event.target.closest('tr[data-agent-id]');
+            if (row) this.loadSupportAgentDetail(row.dataset.agentId);
+        };
+    }
+
+    /**
+     * One support agent, read only: their record and open tickets.
+     */
+    async loadSupportAgentDetail(agentId) {
+        const panel = document.getElementById('support-agent-detail');
+        if (!panel) return;
+        try {
+            const result = await apiClient.request('GET', `/admin/support/agents/${encodeURIComponent(agentId)}`);
+            const a = result.data;
+            document.getElementById('sad-title').textContent = a.name || a.email || 'Agent';
+            document.getElementById('sad-meta').textContent =
+                `${a.email || ''} · ${a.is_active ? 'active' : 'inactive'} · ${a.current_ticket_count ?? 0} of ${a.max_concurrent_tickets ?? '-'} tickets · ` +
+                `${a.total_tickets_handled ?? 0} handled · satisfaction ${a.satisfaction_rating ?? 'not measured'}`;
+            const tickets = a.open_tickets || [];
+            document.getElementById('sad-tickets').innerHTML = tickets.length
+                ? '<ul>' + tickets.map((t) => `<li>${escapeHtml(t.ticket_number)} · ${escapeHtml(t.subject)} · ${escapeHtml(t.status)} · ${escapeHtml(t.priority)}</li>`).join('') + '</ul>'
+                : '<p class="hint">No open tickets.</p>';
+            panel.hidden = false;
+            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (error) {
+            this.showNotification(error.message || 'Could not load the agent', 'error');
+        }
     }
 
     /**
