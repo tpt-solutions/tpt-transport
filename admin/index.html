@@ -649,6 +649,78 @@
                 </div>
             </div>
 
+            <div id="roles-page" class="page">
+                <div class="page-header">
+                    <h2>Roles</h2>
+                </div>
+
+                <p class="hint">Read only. Changing roles changes who can do what, so it is not available yet.</p>
+
+                <div class="data-table-container">
+                    <table id="roles-table" class="data-table">
+                        <thead>
+                            <tr><th>Role</th><th>Description</th><th>Permissions</th><th>Users</th><th>Level</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="5" class="loading-cell">
+                                    <div class="spinner small"></div>
+                                    Loading...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="groups-page" class="page">
+                <div class="page-header">
+                    <h2>Groups</h2>
+                </div>
+
+                <p class="hint">Read only. Showing the 50 most recent groups.</p>
+
+                <div class="data-table-container">
+                    <table id="groups-table" class="data-table">
+                        <thead>
+                            <tr><th>Name</th><th>Type</th><th>Owner</th><th>Members</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="5" class="loading-cell">
+                                    <div class="spinner small"></div>
+                                    Loading...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="backup-page" class="page">
+                <div class="page-header">
+                    <h2>Backup</h2>
+                </div>
+
+                <p class="hint">No backup mechanism is configured, so nothing is listed. Back up the database with your host tooling. Creating or restoring backups from this screen is not available yet.</p>
+
+                <div class="data-table-container">
+                    <table id="backup-table" class="data-table">
+                        <thead>
+                            <tr><th>Backup</th><th>Created</th><th>Size</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="4" class="loading-cell">
+                                    <div class="spinner small"></div>
+                                    Loading...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             <div id="trips-page" class="page">
                 <div class="page-header">
                     <h2>Trip Management</h2>
@@ -1047,6 +1119,7 @@
                     <!-- Key Performance Indicators -->
                     <div class="kpi-section">
                         <h3>Key Performance Indicators</h3>
+                        <p id="support-sla-line" class="hint"></p>
                         <div class="kpi-grid">
                             <div class="kpi-card">
                                 <div class="kpi-value" id="avg-response-time">0m</div>

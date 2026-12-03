@@ -265,6 +265,15 @@ class TPTAdminApp {
             case 'providers':
                 await this.loadProviders();
                 break;
+            case 'roles':
+                await this.loadRoles();
+                break;
+            case 'groups':
+                await this.loadGroups();
+                break;
+            case 'backup':
+                await this.loadBackup();
+                break;
             case 'payments':
                 await this.loadLedger('payments');
                 break;
@@ -733,6 +742,61 @@ class TPTAdminApp {
         } catch (error) {
             tbody.innerHTML = '<tr><td colspan="8" class="loading-cell">Could not load providers</td></tr>';
             this.showNotification(error.message || 'Could not load providers', 'error');
+        }
+    }
+
+    /**
+     * Read-only admin screens: roles, groups and backup. Writes are not offered; the server refuses them.
+     */
+    async loadRoles() {
+        await this.fillReadOnlyTable('#roles-table', 5, async () => {
+            const result = await apiClient.request('GET', '/admin/roles');
+            return (result.data.roles || []).map((r) => [
+                escapeHtml(r.name), escapeHtml(r.description || ''), escapeHtml(r.permissions_count),
+                escapeHtml(r.users_count), escapeHtml(r.hierarchy_level ?? '-'),
+            ]);
+        }, 'No roles found');
+    }
+
+    async loadGroups() {
+        await this.fillReadOnlyTable('#groups-table', 5, async () => {
+            const result = await apiClient.request('GET', '/admin/groups', { limit: 50 });
+            return (result.data.groups || []).map((g) => [
+                escapeHtml(g.name), escapeHtml(g.type || ''), escapeHtml(g.owner_email || ''),
+                escapeHtml(`${g.members_count ?? 0} / ${g.max_members ?? '-'}`),
+                escapeHtml(g.is_active ? 'active' : 'inactive'),
+            ]);
+        }, 'No groups found');
+    }
+
+    async loadBackup() {
+        await this.fillReadOnlyTable('#backup-table', 4, async () => {
+            const result = await apiClient.request('GET', '/admin/backup');
+            return (result.data.backups || []).map((b) => [
+                escapeHtml(b.name || ''), escapeHtml(b.created_at || ''), escapeHtml(b.size || ''), escapeHtml(b.status || ''),
+            ]);
+        }, 'No backups are configured');
+    }
+
+    /** Fill a read-only table with rows of pre-escaped cells. */
+    async fillReadOnlyTable(selector, columns, buildRows, emptyText) {
+        const tbody = document.querySelector(`${selector} tbody`);
+        if (!tbody) return;
+        try {
+            const rows = await buildRows();
+            tbody.innerHTML = '';
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${columns}" class="loading-cell">${escapeHtml(emptyText)}</td></tr>`;
+                return;
+            }
+            rows.forEach((cells) => {
+                const row = document.createElement('tr');
+                row.innerHTML = cells.map((c) => `<td>${c}</td>`).join('');
+                tbody.appendChild(row);
+            });
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="${columns}" class="loading-cell">Could not load this list</td></tr>`;
+            this.showNotification(error.message || 'Could not load this list', 'error');
         }
     }
 
@@ -1652,29 +1716,30 @@ class TPTAdminApp {
         try {
             const timeframe = document.getElementById('analytics-timeframe')?.value || '30d';
             const analytics = await apiClient.getSupportAnalytics({ timeframe });
-
             this.updateSupportAnalytics(analytics);
-
         } catch (error) {
-            console.error('Failed to load support analytics:', error);
+            this.showNotification(error.message || 'Could not load support analytics', 'error');
         }
     }
 
     /**
-     * Update support analytics
+     * Support KPIs. A value the data cannot give is shown as "not measured", not as zero.
+     * Trends and charts are not drawn yet: the server returns null for them.
      */
     updateSupportAnalytics(analytics) {
-        // Update KPI cards
-        document.getElementById('avg-response-time').textContent = `${analytics.avg_response_time || 0}m`;
-        document.getElementById('avg-resolution-time').textContent = `${analytics.avg_resolution_time || 0}h`;
-        document.getElementById('first-contact-resolution').textContent = `${analytics.first_contact_resolution || 0}%`;
-        document.getElementById('customer-satisfaction').textContent = `${analytics.customer_satisfaction || 0}%`;
-
-        // Update trend indicators
-        this.updateTrendIndicators(analytics.trends);
-
-        // Update charts
-        this.updateSupportCharts(analytics.charts);
+        const show = (value, unit) => (value === null || value === undefined ? 'not measured' : `${value}${unit}`);
+        document.getElementById('avg-response-time').textContent = show(analytics.avg_response_time, ' min');
+        document.getElementById('avg-resolution-time').textContent = show(analytics.avg_resolution_time, ' h');
+        document.getElementById('first-contact-resolution').textContent = show(analytics.first_contact_resolution, '%');
+        document.getElementById('customer-satisfaction').textContent = show(analytics.customer_satisfaction, '%');
+        ['response-time-trend', 'resolution-time-trend', 'fcr-trend', 'csat-trend'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = 'no history yet';
+        });
+        const sla = document.getElementById('support-sla-line');
+        if (sla) {
+            sla.textContent = `SLA met: ${show(analytics.sla_compliance, '%')} · Opened: ${analytics.opened} · Resolved: ${analytics.resolved} · Open now: ${analytics.open_now} (overdue: ${analytics.overdue_now})`;
+        }
     }
 
     /**

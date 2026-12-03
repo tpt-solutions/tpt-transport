@@ -269,6 +269,197 @@ class AdminController
     }
 
     /**
+     * Roles, under /admin/roles (admin.roles.view). Read only: changing roles changes who can do what, so that
+     * needs a review step first. Writes return 501.
+     *   GET /admin/roles          all roles with permission and user counts
+     *   GET /admin/roles/{id}     one role with its permission names
+     */
+    public function roles(Request $request, $params)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.roles.view')) {
+            return Response::error('Unauthorized', 403);
+        }
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+            return Response::error('Role changes are not available yet: they change who can do what and need a review step', 501);
+        }
+
+        $roleId = $params[0] ?? null;
+        try {
+            if ($roleId !== null) {
+                $role = $this->db->fetchOne(
+                    'SELECT id, name, description, is_system_role, hierarchy_level FROM roles WHERE id = ?',
+                    [$roleId]
+                );
+                if (!$role) {
+                    return Response::error('Role not found', 404);
+                }
+                $role['permissions'] = array_column($this->db->fetchAll(
+                    'SELECT p.name FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id
+                     WHERE rp.role_id = ? ORDER BY p.name',
+                    [$roleId]
+                ), 'name');
+                return Response::success($role);
+            }
+
+            $rows = $this->db->fetchAll(
+                "SELECT r.id, r.name, r.description, r.is_system_role, r.hierarchy_level,
+                        (SELECT COUNT(*) FROM role_permissions rp WHERE rp.role_id = r.id) AS permissions_count,
+                        (SELECT COUNT(*) FROM user_roles ur WHERE ur.role_id = r.id) AS users_count
+                 FROM roles r ORDER BY r.hierarchy_level DESC NULLS LAST, r.name"
+            );
+            return Response::success(['roles' => $rows]);
+        } catch (\Exception $e) {
+            $this->logger->error('Roles error: ' . $e->getMessage());
+            return Response::error('Failed to load roles', 500);
+        }
+    }
+
+    /**
+     * Groups, under /admin/groups (admin.groups.view). Read only; members show name and email, never a phone number.
+     *   GET /admin/groups         one page
+     *   GET /admin/groups/{id}    one group with its members
+     */
+    public function groups(Request $request, $params)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.groups.view')) {
+            return Response::error('Unauthorized', 403);
+        }
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+            return Response::error('Group changes are not available here: use the group owner tools', 501);
+        }
+
+        $groupId = $params[0] ?? null;
+        try {
+            if ($groupId !== null) {
+                $group = $this->db->fetchOne(
+                    "SELECT g.id, g.name, g.type, g.description, g.max_members, g.is_active, g.created_at,
+                            o.email AS owner_email
+                     FROM groups g LEFT JOIN users o ON o.id = g.owner_id WHERE g.id = ?",
+                    [$groupId]
+                );
+                if (!$group) {
+                    return Response::error('Group not found', 404);
+                }
+                $group['members'] = $this->db->fetchAll(
+                    "SELECT gm.role, gm.joined_at, gm.is_active, u.first_name, u.last_name, u.email
+                     FROM group_members gm JOIN users u ON u.id = gm.user_id
+                     WHERE gm.group_id = ? ORDER BY gm.joined_at",
+                    [$groupId]
+                );
+                return Response::success($group);
+            }
+
+            $page = max(1, (int) ($request->getQuery('page') ?? 1));
+            $limit = min(100, max(1, (int) ($request->getQuery('limit') ?? 50)));
+            $total = (int) $this->db->fetchOne('SELECT COUNT(*) AS c FROM groups')['c'];
+            $rows = $this->db->fetchAll(
+                "SELECT g.id, g.name, g.type, g.max_members, g.is_active, g.created_at, o.email AS owner_email,
+                        (SELECT COUNT(*) FROM group_members gm WHERE gm.group_id = g.id AND gm.is_active) AS members_count
+                 FROM groups g LEFT JOIN users o ON o.id = g.owner_id
+                 ORDER BY g.created_at DESC LIMIT ? OFFSET ?",
+                [$limit, ($page - 1) * $limit]
+            );
+            return Response::success([
+                'groups' => $rows,
+                'pagination' => [
+                    'page' => $page,
+                    'limit' => $limit,
+                    'total' => $total,
+                    'total_pages' => max(1, (int) ceil($total / $limit)),
+                ],
+            ]);
+        } catch (\Exception $e) {
+            $this->logger->error('Groups error: ' . $e->getMessage());
+            return Response::error('Failed to load groups', 500);
+        }
+    }
+
+    /**
+     * Backups, under /admin/backup (admin.backup.view). The platform has no backup mechanism yet, so this reports
+     * that and lists nothing. Creating, restoring and deleting backups return 501 rather than pretending to work.
+     */
+    public function backup(Request $request, $params)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.backup.view')) {
+            return Response::error('Unauthorized', 403);
+        }
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+            return Response::error('Backups are not available yet: no backup mechanism is configured', 501);
+        }
+        return Response::success([
+            'configured' => false,
+            'backups' => [],
+            'note' => 'No backup mechanism is configured. Back up the PostgreSQL database with your host tooling (for example pg_dump on a schedule). The admin screen cannot create or restore backups yet.',
+        ]);
+    }
+
+    /**
+     * Support analytics, under /admin/support/analytics (support.ticket.view_all). Measured from the tickets:
+     *   timeframe: 7d | 30d | 90d (default 30d)
+     * Values that the data cannot give are null, not zero: first-contact resolution is not recorded, and
+     * satisfaction ratings have no table yet.
+     */
+    public function support($request, $params)
+    {
+        $action = $params[0] ?? null;
+        if ($action !== 'analytics' || ($params[1] ?? null) !== null) {
+            return Response::error('Action not found', 404);
+        }
+        if (!(new \TPT\Core\RBAC($this->db))->hasPermission($request->user['id'] ?? '', 'support.ticket.view_all')) {
+            return Response::error('Unauthorized', 403);
+        }
+
+        $days = ['7d' => 7, '30d' => 30, '90d' => 90][$request->getQuery('timeframe') ?? '30d'] ?? null;
+        if ($days === null) {
+            return Response::error('timeframe must be 7d, 30d or 90d', 422);
+        }
+
+        try {
+            $window = "created_at >= NOW() - INTERVAL '{$days} days'";
+            $kpi = $this->db->fetchOne(
+                "SELECT
+                    COUNT(*) AS opened,
+                    COUNT(*) FILTER (WHERE resolved_at IS NOT NULL AND resolved_at >= NOW() - INTERVAL '{$days} days') AS resolved_in_window,
+                    AVG(EXTRACT(EPOCH FROM (first_response_at - created_at)) / 60) FILTER (WHERE first_response_at IS NOT NULL) AS avg_response_minutes,
+                    AVG(EXTRACT(EPOCH FROM (resolved_at - created_at)) / 3600) FILTER (WHERE resolved_at IS NOT NULL) AS avg_resolution_hours,
+                    COUNT(*) FILTER (WHERE resolved_at IS NOT NULL AND due_date IS NOT NULL AND resolved_at <= due_date) AS resolved_within_sla,
+                    COUNT(*) FILTER (WHERE resolved_at IS NOT NULL AND due_date IS NOT NULL) AS resolved_with_due_date,
+                    COUNT(*) FILTER (WHERE status IN ('open', 'in_progress', 'waiting_for_user', 'waiting_for_admin', 'escalated')) AS open_now,
+                    COUNT(*) FILTER (WHERE status IN ('open', 'in_progress', 'waiting_for_user', 'waiting_for_admin', 'escalated')
+                                       AND due_date < NOW()) AS overdue_now
+                 FROM support_tickets WHERE {$window}"
+            );
+            $byCategory = $this->db->fetchAll(
+                "SELECT c.name, COUNT(*) AS tickets
+                 FROM support_tickets t LEFT JOIN support_categories c ON c.id = t.category_id
+                 WHERE t.{$window}
+                 GROUP BY c.name ORDER BY tickets DESC LIMIT 10"
+            );
+
+            $round = fn ($v, $p = 1) => $v === null ? null : round((float) $v, $p);
+            $slaDenominator = (int) $kpi['resolved_with_due_date'];
+            return Response::success([
+                'timeframe' => $request->getQuery('timeframe') ?? '30d',
+                'avg_response_time' => $round($kpi['avg_response_minutes']),
+                'avg_resolution_time' => $round($kpi['avg_resolution_hours']),
+                'first_contact_resolution' => null,
+                'customer_satisfaction' => null,
+                'sla_compliance' => $slaDenominator > 0 ? round(100 * (int) $kpi['resolved_within_sla'] / $slaDenominator, 1) : null,
+                'opened' => (int) $kpi['opened'],
+                'resolved' => (int) $kpi['resolved_in_window'],
+                'open_now' => (int) $kpi['open_now'],
+                'overdue_now' => (int) $kpi['overdue_now'],
+                'by_category' => $byCategory,
+                'trends' => null,
+                'charts' => null,
+            ]);
+        } catch (\Exception $e) {
+            $this->logger->error('Support analytics error: ' . $e->getMessage());
+            return Response::error('Failed to load support analytics', 500);
+        }
+    }
+
+    /**
      * Routes, under /admin/routes (admin.routes.view to read, admin.routes.update to change):
      *   GET    /admin/routes          one page
      *   GET    /admin/routes/{id}     one route

@@ -64,7 +64,7 @@ class TPTAdminApiClient {
             }
 
             if (!response.ok) {
-                throw new Error(result.error?.message || `HTTP ${response.status}`);
+                throw new Error(result.error?.message || result.message || `HTTP ${response.status}`);
             }
 
             return result;
