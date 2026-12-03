@@ -1623,6 +1623,38 @@ class TPTAdminApp {
      * Update support tickets table
      */
     /**
+     * One support ticket, read only: its details and every message, internal notes marked.
+     */
+    async loadSupportTicketDetail(ticketId) {
+        const panel = document.getElementById('support-ticket-detail');
+        if (!panel) return;
+        try {
+            const result = await apiClient.request('GET', `/admin/support/tickets/${encodeURIComponent(ticketId)}`);
+            const t = result.data.ticket;
+            const messages = result.data.messages || [];
+            const when = (v) => (v ? escapeHtml(new Date(v).toLocaleString()) : '-');
+            document.getElementById('std-title').textContent = `${t.ticket_number}: ${t.subject}`;
+            document.getElementById('std-meta').innerHTML =
+                `${escapeHtml(t.user_name || t.user_email || '')} · ${escapeHtml(t.status)} · ${escapeHtml(t.priority)} · ` +
+                `assigned to ${escapeHtml(t.assigned_agent_name || 'nobody')} · opened ${when(t.created_at)}` +
+                (t.is_overdue ? ' · <strong>overdue</strong>' : '');
+            document.getElementById('std-description').textContent = t.description || '';
+            document.getElementById('std-messages').innerHTML = messages.length
+                ? messages.map((m) => `
+                    <div class="ticket-message${m.is_internal ? ' internal' : ''}">
+                        <div class="ticket-message-head">${escapeHtml(m.author_name || m.author_email || m.author_type || 'unknown')}
+                            ${m.is_internal ? '<em>(internal note)</em>' : ''} · ${when(m.created_at)}</div>
+                        <div>${escapeHtml(m.message || '')}</div>
+                    </div>`).join('')
+                : '<p class="hint">No messages.</p>';
+            panel.hidden = false;
+            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (error) {
+            this.showNotification(error.message || 'Could not load the ticket', 'error');
+        }
+    }
+
+    /**
      * Support tickets, read only. Fields are the ones the support list returns; everything is escaped.
      */
     updateSupportTicketsTable(tickets) {
@@ -1638,6 +1670,8 @@ class TPTAdminApp {
         const day = (v) => (v ? escapeHtml(new Date(v).toLocaleDateString()) : '-');
         tickets.forEach(ticket => {
             const row = document.createElement('tr');
+            row.dataset.ticketId = ticket.id;
+            row.classList.add('clickable');
             row.innerHTML = `
                 <td>${escapeHtml(ticket.ticket_number || ticket.id)}</td>
                 <td>${escapeHtml(ticket.subject)}</td>
@@ -1651,6 +1685,10 @@ class TPTAdminApp {
                 <td class="action-buttons">${ticket.is_overdue ? '<span class="status-badge escalated">overdue</span>' : ''}</td>`;
             tbody.appendChild(row);
         });
+        tbody.onclick = (event) => {
+            const row = event.target.closest('tr[data-ticket-id]');
+            if (row) this.loadSupportTicketDetail(row.dataset.ticketId);
+        };
     }
 
     /**
