@@ -459,7 +459,8 @@ class PrivacyController
             'anonymization_required' => $request->input('anonymization_required', false),
             'anonymization_method' => $request->input('anonymization_method'),
             'legal_basis' => $request->input('legal_basis'),
-            'applicable_regions' => $request->input('applicable_regions', []),
+            // TEXT column; arrays must be encoded before binding
+            'applicable_regions' => json_encode($request->input('applicable_regions') ?? []),
             'created_by' => $userId,
             'updated_at' => date('c')
         ];

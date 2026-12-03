@@ -360,7 +360,8 @@ class GDPRController
             $exportLogId = $this->db->insert('data_export_logs', [
                 'user_id' => $targetUserId,
                 'export_format' => $exportFormat,
-                'data_categories' => explode(',', $dataCategories),
+                // TEXT column; Database::insert binds arrays as the string "Array", so encode first
+                'data_categories' => json_encode(explode(',', $dataCategories)),
                 'file_path' => $exportData['file_path'],
                 'file_size_bytes' => $exportData['file_size'],
                 'checksum' => $exportData['checksum'],
@@ -1045,7 +1046,7 @@ class GDPRController
                 SELECT * FROM location_privacy_settings
                 WHERE user_id = ?
             ", [$userId]);
-            $settings = $this->decodeSettings($settings);
+            $privacySettings = $this->decodeSettings($privacySettings);
 
             return Response::success([
                 'consent_summary' => $consentSummary,

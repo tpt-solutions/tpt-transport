@@ -73,6 +73,12 @@ class TrafficController
                 }
             }
 
+            // The city must exist. cities.id is a UUID, so reject other shapes before querying.
+            if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', (string) $cityId)
+                || !\TPT\Core\Database::getInstance()->fetchOne('SELECT id FROM cities WHERE id = ?', [$cityId])) {
+                return Response::json(['success' => false, 'error' => 'City not found'], 404);
+            }
+
             $routes = TrafficAwareRoute::findOptimalRoutes(
                 $cityId,
                 $originLat,

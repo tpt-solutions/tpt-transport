@@ -407,6 +407,16 @@ class ProviderIntegrationController
             return ['status' => 'error', 'reason' => 'Missing required fields'];
         }
 
+        // Providers retry events. A repeat of a trip already stored is acknowledged, not stored twice
+        // (provider_trip_data has a unique key on provider_id + provider_trip_id).
+        $existing = $this->db->fetchOne(
+            "SELECT id FROM provider_trip_data WHERE provider_id = ? AND provider_trip_id = ?",
+            [$providerId, $data['trip_id']]
+        );
+        if ($existing) {
+            return ['status' => 'duplicate', 'trip_id' => $data['trip_id']];
+        }
+
         // Store trip data
         $tripData = [
             'provider_trip_id' => $data['trip_id'],
