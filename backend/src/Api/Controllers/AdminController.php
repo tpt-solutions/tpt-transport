@@ -5,6 +5,7 @@ use TPT\Core\Database;
 use TPT\Core\Auth;
 use TPT\Core\Request;
 use TPT\Core\Response;
+use TPT\Core\DriverManager;
 use TPT\Core\Validator;
 use TPT\Core\Logger;
 
@@ -563,6 +564,71 @@ class AdminController
             'active_connections' => 1250, // Would be tracked in real-time
             'last_backup' => date('Y-m-d H:i:s', strtotime('-2 hours')) // Would be tracked
         ];
+    }
+
+    /**
+     * Driver applications, under /admin/drivers:
+     *   GET  /admin/drivers                 list (optional ?status=, ?page=, ?limit=)
+     *   GET  /admin/drivers/{id}            one driver
+     *   POST /admin/drivers/{id}/approve    approve (or reinstate a suspended driver)
+     *   POST /admin/drivers/{id}/reject     reject a pending application; reason required
+     *   POST /admin/drivers/{id}/suspend    suspend an approved driver; reason required
+     * Rules are in TPT\Core\DriverManager.
+     */
+    public function drivers(Request $request, $params)
+    {
+        $driverId = $params[0] ?? null;
+        $action = $params[1] ?? null;
+        $write = in_array($action, ['approve', 'reject', 'suspend'], true);
+
+        if (!$this->auth->hasPermission($request, $write ? 'admin.drivers.update' : 'admin.drivers.view')) {
+            return Response::error('Unauthorized', 403);
+        }
+
+        try {
+            if ($driverId === null) {
+                $result = DriverManager::list(
+                    $this->db,
+                    $request->getQuery('status'),
+                    (int) ($request->getQuery('page') ?? 1),
+                    (int) ($request->getQuery('limit') ?? 50)
+                );
+                return Response::success($result);
+            }
+
+            if (!$write) {
+                if ($action !== null) {
+                    return Response::error('Action not found', 404);
+                }
+                $driver = DriverManager::detail($this->db, $driverId);
+                return $driver ? Response::success($driver) : Response::error('Driver not found', 404);
+            }
+
+            if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+                return Response::error('Method not allowed', 405);
+            }
+            $reviewerId = $request->user['id'];
+            $reason = trim((string) $request->input('reason', ''));
+
+            $driver = match ($action) {
+                'approve' => DriverManager::approve($this->db, $driverId, $reviewerId),
+                'reject' => $reason === '' ? null : DriverManager::reject($this->db, $driverId, $reviewerId, $reason),
+                'suspend' => $reason === '' ? null : DriverManager::suspend($this->db, $driverId, $reviewerId, $reason),
+            };
+            if ($driver === null) {
+                return Response::error('A reason is required', 422);
+            }
+            $this->logger->info("Driver {$action}: {$driverId} by {$reviewerId}");
+            return Response::success($driver, 'Driver ' . $action . 'd');
+
+        } catch (\DomainException $e) {
+            return Response::error($e->getMessage(), 409);
+        } catch (\InvalidArgumentException $e) {
+            return Response::error($e->getMessage(), 422);
+        } catch (\Exception $e) {
+            $this->logger->error('Driver management error: ' . $e->getMessage());
+            return Response::error('Failed to update driver', 500);
+        }
     }
 }
 ?>
