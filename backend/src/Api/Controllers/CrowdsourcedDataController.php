@@ -3,6 +3,7 @@ namespace TPT\Api\Controllers;
 
 use TPT\Core\Request;
 use TPT\Core\Response;
+use TPT\Core\SqlExpr;
 use TPT\Core\Database;
 
 /**
@@ -344,19 +345,56 @@ class CrowdsourcedDataController
             return Response::validationError($request->errors());
         }
 
+        // Points are {lat, lng} in order. The table stores a LineString, so build it here and reject bad input.
+        $points = $request->input('trajectory');
+        if (!is_array($points) || count($points) < 2) {
+            return Response::error('A trajectory needs at least two {lat, lng} points', 422);
+        }
+        $coords = [];
+        foreach ($points as $point) {
+            $lat = $point['lat'] ?? null;
+            $lng = $point['lng'] ?? null;
+            if (!is_numeric($lat) || !is_numeric($lng) || abs((float) $lat) > 90 || abs((float) $lng) > 180) {
+                return Response::error('Every trajectory point needs numeric lat (-90..90) and lng (-180..180)', 422);
+            }
+            $coords[] = [(float) $lng, (float) $lat];
+        }
+
+        $startTs = strtotime((string) $request->input('start_time'));
+        $endTs = strtotime((string) $request->input('end_time'));
+        if (!$startTs || !$endTs || $endTs <= $startTs) {
+            return Response::error('end_time must be after start_time', 422);
+        }
+        $routeId = $request->input('route_id');
+        if ($routeId !== null && !$this->db->fetchOne('SELECT id FROM routes WHERE id = ?', [$routeId])) {
+            return Response::error('Unknown route_id', 422);
+        }
+
         try {
+            $distanceKm = $this->calculateTrajectoryDistance($points);
             $trajectoryData = [
                 'user_id' => $userId,
-                'trajectory' => json_encode($request->input('trajectory')),
-                'start_time' => $request->input('start_time'),
-                'end_time' => $request->input('end_time'),
+                'trajectory' => json_encode($points),
+                'start_time' => date('c', $startTs),
+                'end_time' => date('c', $endTs),
                 'transport_mode' => $request->input('transport_mode'),
-                'route_id' => $request->input('route_id'),
+                'route_id' => $routeId,
                 'is_anonymized' => true,
                 'submitted_at' => date('c')
             ];
 
-            $trajectoryId = $this->db->insert('crowdsourced_trajectories', $trajectoryData);
+            $trajectoryId = $this->db->insert('crowdsourced_trajectories', [
+                'user_id' => $userId,
+                'trajectory' => SqlExpr::geometry(json_encode(['type' => 'LineString', 'coordinates' => $coords])),
+                'start_time' => $trajectoryData['start_time'],
+                'end_time' => $trajectoryData['end_time'],
+                'duration_seconds' => $endTs - $startTs,
+                'distance_km' => round($distanceKm, 3),
+                'transport_mode' => $trajectoryData['transport_mode'],
+                'route_id' => $routeId,
+                'is_anonymized' => true,
+                'submitted_at' => $trajectoryData['submitted_at'],
+            ]);
 
             // Validate trajectory against known routes
             $validation = $this->validateTrajectory($trajectoryData);

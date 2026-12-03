@@ -171,6 +171,14 @@ jobs:
           timeout 30 bash -c 'until curl -f http://localhost:8000/api/health; do sleep 1; done'
 
       - name: Run Integration Tests
+        env:
+          APP_ENV: testing
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_USER: postgres
+          DB_PASS: postgres
+          DB_NAME: tpt_integration
+          API_BASE_URL: http://localhost:8000/api
         run: backend/vendor/bin/phpunit --configuration phpunit.xml --testsuite="Integration Tests" --log-junit=integration-results.xml
 
       - name: Upload integration test results
@@ -192,6 +200,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
+          cache-dependency-path: frontend/passenger/package-lock.json
 
       - name: Install frontend dependencies
         run: |
@@ -272,6 +281,14 @@ jobs:
           timeout 30 bash -c 'until curl -f http://localhost:8000/api/health; do sleep 1; done'
 
       - name: Run E2E Tests
+        env:
+          APP_ENV: testing
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_USER: postgres
+          DB_PASS: postgres
+          DB_NAME: tpt_e2e
+          API_BASE_URL: http://localhost:8000/api
         run: backend/vendor/bin/phpunit --configuration phpunit.xml --testsuite="E2E Tests" --log-junit=e2e-results.xml
 
       - name: Upload E2E test results
@@ -337,6 +354,14 @@ jobs:
           timeout 30 bash -c 'until curl -f http://localhost:8000/api/health; do sleep 1; done'
 
       - name: Run Load Tests
+        env:
+          APP_ENV: testing
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_USER: postgres
+          DB_PASS: postgres
+          DB_NAME: tpt_load
+          API_BASE_URL: http://localhost:8000/api
         run: backend/vendor/bin/phpunit --configuration phpunit.xml --testsuite="Load Tests" --log-junit=load-results.xml
 
       - name: Upload load test results
@@ -402,6 +427,14 @@ jobs:
           timeout 30 bash -c 'until curl -f http://localhost:8000/api/health; do sleep 1; done'
 
       - name: Run Security Tests
+        env:
+          APP_ENV: testing
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_USER: postgres
+          DB_PASS: postgres
+          DB_NAME: tpt_security
+          API_BASE_URL: http://localhost:8000/api
         run: backend/vendor/bin/phpunit --configuration phpunit.xml --testsuite="Security Tests" --log-junit=security-results.xml
 
       - name: Upload security test results
@@ -467,6 +500,14 @@ jobs:
           timeout 30 bash -c 'until curl -f http://localhost:8000/api/health; do sleep 1; done'
 
       - name: Run GPS Tests
+        env:
+          APP_ENV: testing
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_USER: postgres
+          DB_PASS: postgres
+          DB_NAME: tpt_gps
+          API_BASE_URL: http://localhost:8000/api
         run: backend/vendor/bin/phpunit --configuration phpunit.xml --testsuite="GPS Tests" --log-junit=gps-results.xml
 
       - name: Upload GPS test results
@@ -532,6 +573,14 @@ jobs:
           timeout 30 bash -c 'until curl -f http://localhost:8000/api/health; do sleep 1; done'
 
       - name: Run Performance Tests
+        env:
+          APP_ENV: testing
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_USER: postgres
+          DB_PASS: postgres
+          DB_NAME: tpt_performance
+          API_BASE_URL: http://localhost:8000/api
         run: backend/vendor/bin/phpunit --configuration phpunit.xml --testsuite="Performance Tests" --log-junit=performance-results.xml
 
       - name: Upload performance test results

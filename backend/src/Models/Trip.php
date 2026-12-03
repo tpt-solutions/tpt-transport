@@ -246,7 +246,7 @@ class Trip extends Model
      */
     public static function getTripStats($userId = null, $dateFrom = null, $dateTo = null)
     {
-        $instance = new static();
+        $instance = new self();
         $params = [];
         $whereClause = "1=1";
 

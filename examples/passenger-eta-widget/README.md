@@ -15,6 +15,12 @@ No token is needed (GET routes are public). The response is a JSON array of rout
 
 ## What the number means
 
+When at least two devices have travelled this journey recently and agree on the speed (see `backend/src/Core/CrowdsourcedEta.php`), the response has `source: "crowdsourced_observed"`, and the ETA uses the observed speed. Otherwise it is the distance-based estimate below. The script prints which one it is.
+
+Pass `transport_mode` (`bus` by default) to choose which trips count.
+
+The distance-based estimate:
+
 The platform does not have live traffic data yet. The figure is a great-circle distance times a road
 factor of 1.3, at an assumed 30 km/h. The response says so (`traffic_aware: false`,
 `is_estimate: true`), and this script prints that label next to the ETA. Show the same label in any

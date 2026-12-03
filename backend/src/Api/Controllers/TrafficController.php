@@ -87,6 +87,26 @@ class TrafficController
                 $destinationLng
             );
 
+            // Where enough devices agree on this journey's speed, use the observed speed for the ETA.
+            // Otherwise keep the distance-based estimate. Either way the source is stated.
+            $mode = $query['transport_mode'] ?? 'bus';
+            if (!in_array($mode, \TPT\Core\CrowdsourcedEta::MODES, true)) {
+                return Response::json(['success' => false, 'error' => 'transport_mode is not recognised'], 422);
+            }
+            $db = \TPT\Core\Database::getInstance();
+            foreach ($routes as $i => $route) {
+                $routes[$i]['source'] = 'estimate';
+                $observed = \TPT\Core\CrowdsourcedEta::observedSpeed(
+                    $db, (float) $originLat, (float) $originLng, (float) $destinationLat, (float) $destinationLng, $mode
+                );
+                if ($observed !== null && (float) $route['distance_km'] > 0) {
+                    $routes[$i]['estimated_duration_minutes'] = round((float) $route['distance_km'] / $observed['speed_kmh'] * 60, 1);
+                    $routes[$i]['is_estimate'] = false;
+                    $routes[$i]['source'] = 'crowdsourced_observed';
+                    $routes[$i]['observed'] = $observed + ['transport_mode' => $mode];
+                }
+            }
+
             return Response::json([
                 'success' => true,
                 'data' => $routes,

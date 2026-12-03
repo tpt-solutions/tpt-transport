@@ -43,7 +43,11 @@ const minutes = Math.round(route.estimated_duration_minutes);
 
 // The platform's figure is a distance-based estimate, not live traffic. Say so in the output
 // so a passenger-facing widget can label it the same way.
-const label = route.traffic_aware ? 'live traffic' : 'estimate, no live traffic data';
+let label = 'estimate, no live traffic data';
+if (route.source === 'crowdsourced_observed') {
+  // Observed history from several devices agreeing. Not live traffic.
+  label = `observed from ${route.observed.users} devices (${route.observed.transport_mode}), not live traffic`;
+}
 
 console.log(`Distance: ${route.distance_km} km`);
 console.log(`ETA: about ${minutes} min (${label})`);

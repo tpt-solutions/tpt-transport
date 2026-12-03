@@ -109,6 +109,7 @@ class TripController
 
             // End the trip
             $updatedTrip = $trip->endTrip($endLocation, $checkoutMethod);
+            self::queueWebhook($trip->id);
 
             if (!$updatedTrip) {
                 return Response::error('Failed to end trip', 500);
@@ -216,6 +217,7 @@ class TripController
             // Check if trip should auto-end
             if ($trip->shouldEndTrip($location)) {
                 $trip->endTrip($location, 'auto');
+                self::queueWebhook($trip->id);
             }
 
             return Response::success([
@@ -607,6 +609,19 @@ class TripController
         } catch (\Exception $e) {
             // Log error but don't fail the request
             error_log('Failed to store location history: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Queue the operator webhook for a completed trip. Never fails the request: the trip has already ended,
+     * and a webhook problem is logged for the operator to see.
+     */
+    private static function queueWebhook($tripId)
+    {
+        try {
+            \TPT\Core\WebhookDispatcher::enqueueTripCompleted(Database::getInstance(), (string) $tripId);
+        } catch (\Throwable $e) {
+            error_log('[TPT] Could not queue trip.completed webhook: ' . $e->getMessage());
         }
     }
 }
