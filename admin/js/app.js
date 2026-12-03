@@ -262,6 +262,9 @@ class TPTAdminApp {
             case 'drivers':
                 await this.loadDrivers();
                 break;
+            case 'providers':
+                await this.loadProviders();
+                break;
             case 'payments':
                 await this.loadLedger('payments');
                 break;
@@ -682,6 +685,54 @@ class TPTAdminApp {
         } catch (error) {
             tbody.innerHTML = '<tr><td colspan="7" class="loading-cell">Could not load transactions</td></tr>';
             this.showNotification(error.message || 'Could not load transactions', 'error');
+        }
+    }
+
+    /**
+     * Transport providers: list, and activate or deactivate. Secrets are never sent to the page.
+     */
+    async loadProviders() {
+        const tbody = document.querySelector('#providers-table tbody');
+        if (!tbody) return;
+        try {
+            const result = await apiClient.getProviders({});
+            const providers = result.providers || [];
+            tbody.innerHTML = '';
+            if (providers.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="loading-cell">No providers found</td></tr>';
+                return;
+            }
+            providers.forEach((p) => {
+                const row = document.createElement('tr');
+                const id = escapeAttr(p.id);
+                const toggle = p.is_active
+                    ? `<button class="btn secondary small" data-provider-action="deactivate" data-id="${id}">Deactivate</button>`
+                    : `<button class="btn primary small" data-provider-action="activate" data-id="${id}">Activate</button>`;
+                row.innerHTML = `
+                    <td>${escapeHtml(p.code)}</td>
+                    <td>${escapeHtml(p.name)}</td>
+                    <td>${escapeHtml(p.type || '')}</td>
+                    <td>${escapeHtml(p.routes_count ?? 0)}</td>
+                    <td>${escapeHtml(p.trips_count ?? 0)}</td>
+                    <td>${p.webhook_configured ? 'Configured' : 'Not set'}</td>
+                    <td><span class="status-badge ${p.is_active ? 'active' : 'suspended'}">${p.is_active ? 'active' : 'inactive'}</span></td>
+                    <td class="action-buttons">${toggle}</td>`;
+                tbody.appendChild(row);
+            });
+            tbody.onclick = async (event) => {
+                const button = event.target.closest('[data-provider-action]');
+                if (!button) return;
+                try {
+                    await apiClient.updateProvider(button.dataset.id, { is_active: button.dataset.providerAction === 'activate' });
+                    this.showNotification('Provider updated', 'success');
+                    await this.loadProviders();
+                } catch (error) {
+                    this.showNotification(error.message || 'Could not update the provider', 'error');
+                }
+            };
+        } catch (error) {
+            tbody.innerHTML = '<tr><td colspan="8" class="loading-cell">Could not load providers</td></tr>';
+            this.showNotification(error.message || 'Could not load providers', 'error');
         }
     }
 

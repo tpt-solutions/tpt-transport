@@ -447,7 +447,10 @@ class AdminController
     }
 
     /**
-     * Manage transport providers
+     * Transport providers, under /admin/providers (admin.providers.view):
+     *   GET /admin/providers       list with route and completed-trip counts
+     *   GET /admin/providers/{id}  one provider
+     * Secrets are never returned: the API key hash and the webhook signing secret stay in the database.
      */
     public function providers(Request $request, $params)
     {
@@ -455,20 +458,30 @@ class AdminController
             return Response::error('Unauthorized', 403);
         }
 
-        try {
-            $providers = $this->db->fetchAll("
-                SELECT
-                    p.*,
-                    COUNT(r.id) as routes_count,
-                    COUNT(DISTINCT t.id) as trips_count,
-                    SUM(t.fare_amount) as total_revenue
-                FROM transport_providers p
-                LEFT JOIN routes r ON p.id = r.provider_id
-                LEFT JOIN trips t ON r.id = t.route_id AND t.status = 'completed'
-                GROUP BY p.id
-                ORDER BY p.created_at DESC
-            ");
+        $providerId = $params[0] ?? null;
+        if ($providerId !== null && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'PUT') {
+            return $this->updateProvider($request, [$providerId]);
+        }
+        $select = "
+            SELECT p.id, p.code, p.name, p.type, p.website, p.contact_email, p.contact_phone,
+                   p.is_active, p.webhook_url, (p.webhook_secret_encrypted IS NOT NULL) AS webhook_configured,
+                   p.created_at,
+                   (SELECT COUNT(*) FROM routes r WHERE r.provider_id = p.id) AS routes_count,
+                   (SELECT COUNT(*) FROM trips t JOIN routes r ON r.id = t.route_id
+                     WHERE r.provider_id = p.id AND t.status = 'completed') AS trips_count
+            FROM transport_providers p
+        ";
 
+        try {
+            if ($providerId !== null) {
+                if (($params[1] ?? null) !== null) {
+                    return Response::error('Action not found', 404);
+                }
+                $provider = $this->db->fetchOne($select . ' WHERE p.id = ?', [$providerId]);
+                return $provider ? Response::success($provider) : Response::error('Provider not found', 404);
+            }
+
+            $providers = $this->db->fetchAll($select . ' ORDER BY p.created_at DESC LIMIT 200');
             return Response::success(['providers' => $providers]);
         } catch (\Exception $e) {
             $this->logger->error('Providers list error: ' . $e->getMessage());

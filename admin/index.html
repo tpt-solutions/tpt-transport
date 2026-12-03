@@ -581,6 +581,41 @@
                 </div>
             </div>
 
+            <div id="providers-page" class="page">
+                <div class="page-header">
+                    <h2>Transport Providers</h2>
+                </div>
+
+                <div class="filters-bar">
+                    <p class="hint">Showing the 200 most recent providers. Secrets are never shown here.</p>
+                </div>
+
+                <div class="data-table-container">
+                    <table id="providers-table" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Name</th>
+                                <th>Type</th>
+                                <th>Routes</th>
+                                <th>Completed trips</th>
+                                <th>Webhook</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="8" class="loading-cell">
+                                    <div class="spinner small"></div>
+                                    Loading providers...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             <div id="trips-page" class="page">
                 <div class="page-header">
                     <h2>Trip Management</h2>
