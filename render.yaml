@@ -1,0 +1,64 @@
+# Render Blueprint: one web service (nginx + php-fpm, deploy/render/Dockerfile) and one Postgres database.
+# Apply with "New > Blueprint" in the Render dashboard. See deploy/render/README.md before the first deploy.
+#
+# Notes:
+# - PostGIS must be enabled on the database. Render supports it on PostgreSQL 13+ (not on the free
+#   plan). The migrations run CREATE EXTENSION, so the database user needs permission to create it.
+#   Check the first pre-deploy log.
+# - Sessions use files (SESSION_DRIVER=file). The image has no phpredis extension, so Redis is not used.
+#   A file session store is per container, so a second instance would not share sessions. Keep one instance,
+#   or add Redis and the phpredis extension first.
+
+services:
+  - type: web
+    name: tpt-transport
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./deploy/render/Dockerfile
+    plan: starter
+    region: oregon
+    healthCheckPath: /api/health
+    # Runs in a new instance of the image before each deploy switches traffic over
+    preDeployCommand: php /var/www/database/migrate.php
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DB_HOST
+        fromDatabase:
+          name: tpt-transport-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: tpt-transport-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: tpt-transport-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: tpt-transport-db
+          property: user
+      - key: DB_PASS
+        fromDatabase:
+          name: tpt-transport-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENCRYPTION_MASTER_KEY
+        generateValue: true
+      - key: SESSION_DRIVER
+        value: file
+      # Set to the public URL of this service (and any front end that calls the API)
+      - key: ALLOWED_ORIGINS
+        sync: false
+      # Mail is not configured, so verification stays off (see .env.example)
+      - key: EMAIL_VERIFICATION_REQUIRED
+        value: "false"
+      - key: MAIL_DRIVER
+        value: log
+
+databases:
+  - name: tpt-transport-db
+    plan: basic-256mb
+    postgresMajorVersion: "16"
