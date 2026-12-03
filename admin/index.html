@@ -709,106 +709,26 @@
             <div id="settings-page" class="page">
                 <div class="page-header">
                     <h2>System Settings</h2>
-                    <button id="save-settings-btn" class="btn primary">Save Changes</button>
                 </div>
 
-                <div class="settings-grid">
-                    <div class="settings-section">
-                        <h3>General Settings</h3>
-                        <div class="setting-item">
-                            <label for="system-name">System Name</label>
-                            <input type="text" id="system-name" class="form-input" value="TPT Transport">
-                        </div>
+                <p class="hint">Read-only. Settings come from the server environment. This page shows whether each part is configured. It never shows values or secrets. To change a setting, edit the environment and restart the app.</p>
 
-                        <div class="setting-item">
-                            <label for="default-currency">Default Currency</label>
-                            <select id="default-currency" class="form-input">
-                                <option value="USD">USD ($)</option>
-                                <option value="EUR">EUR (€)</option>
-                                <option value="GBP">GBP (£)</option>
-                            </select>
-                        </div>
-
-                        <div class="setting-item">
-                            <label for="timezone">System Timezone</label>
-                            <select id="timezone" class="form-input">
-                                <option value="UTC">UTC</option>
-                                <option value="America/New_York">Eastern Time</option>
-                                <option value="Europe/London">London</option>
-                                <option value="Pacific/Auckland">Auckland</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="settings-section">
-                        <h3>Fare Settings</h3>
-                        <div class="setting-item">
-                            <label for="base-fare">Base Fare ($)</label>
-                            <input type="number" id="base-fare" class="form-input" step="0.01" value="2.50">
-                        </div>
-
-                        <div class="setting-item">
-                            <label for="per-km-rate">Per Kilometer Rate ($)</label>
-                            <input type="number" id="per-km-rate" class="form-input" step="0.01" value="1.50">
-                        </div>
-
-                        <div class="setting-item">
-                            <label for="night-surcharge">Night Surcharge (%)</label>
-                            <input type="number" id="night-surcharge" class="form-input" step="1" value="20">
-                        </div>
-                    </div>
-
-                    <div class="settings-section">
-                        <h3>Security Settings</h3>
-                        <div class="setting-item">
-                            <label class="checkbox-label">
-                                <input type="checkbox" id="two-factor-auth" checked>
-                                Require 2FA for admins
-                            </label>
-                        </div>
-
-                        <div class="setting-item">
-                            <label class="checkbox-label">
-                                <input type="checkbox" id="session-timeout" checked>
-                                Enable session timeout
-                            </label>
-                        </div>
-
-                        <div class="setting-item">
-                            <label for="password-policy">Password Policy</label>
-                            <select id="password-policy" class="form-input">
-                                <option value="basic">Basic (8+ chars)</option>
-                                <option value="strong">Strong (12+ chars, mixed case)</option>
-                                <option value="complex">Complex (16+ chars, symbols)</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="settings-section">
-                        <h3>API Settings</h3>
-                        <div class="setting-item">
-                            <label for="api-rate-limit">API Rate Limit (requests/minute)</label>
-                            <input type="number" id="api-rate-limit" class="form-input" value="1000">
-                        </div>
-
-                        <div class="setting-item">
-                            <label class="checkbox-label">
-                                <input type="checkbox" id="api-logging" checked>
-                                Enable API logging
-                            </label>
-                        </div>
-
-                        <div class="setting-item">
-                            <label for="cors-origins">CORS Origins</label>
-                            <textarea id="cors-origins" class="form-input" rows="3" placeholder="One origin per line">http://localhost:3000
-https://passenger.tpt-transport.com
-https://driver.tpt-transport.com</textarea>
-                        </div>
-                    </div>
+                <div class="data-table-container">
+                    <table id="settings-table" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Setting</th>
+                                <th>Value</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="2" class="loading-cell">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
-
-            <!-- Support Dashboard Page -->
             <div id="support-dashboard-page" class="page">
                 <div class="page-header">
                     <h2>Support Dashboard</h2>

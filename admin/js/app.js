@@ -918,30 +918,34 @@ class TPTAdminApp {
      * Load system settings
      */
     async loadSystemSettings() {
+        const tbody = document.querySelector('#settings-table tbody');
+        if (!tbody) return;
         try {
             const settings = await apiClient.getSystemSettings();
             this.updateSystemSettingsForm(settings);
-
         } catch (error) {
-            console.error('Failed to load system settings:', error);
+            tbody.innerHTML = '<tr><td colspan="2" class="loading-cell">Could not load settings</td></tr>';
+            this.showNotification(error.message || 'Could not load settings', 'error');
         }
     }
 
     /**
-     * Update system settings form
+     * Show each configured or missing setting as a row. Values are shown only where they are not secret.
      */
     updateSystemSettingsForm(settings) {
-        // Update form fields with current settings
-        Object.keys(settings).forEach(key => {
-            const element = document.getElementById(key);
-            if (element) {
-                if (element.type === 'checkbox') {
-                    element.checked = settings[key];
-                } else {
-                    element.value = settings[key];
-                }
-            }
+        const tbody = document.querySelector('#settings-table tbody');
+        if (!tbody) return;
+        const label = (key) => key.replace(/_/g, ' ');
+        const show = (value) => (typeof value === 'boolean' ? (value ? 'yes' : 'no') : String(value));
+        const rows = [];
+        Object.entries(settings || {}).forEach(([section, values]) => {
+            Object.entries(values || {}).forEach(([key, value]) => {
+                rows.push(`<tr><td>${escapeHtml(section)}: ${escapeHtml(label(key))}</td><td>${escapeHtml(show(value))}</td></tr>`);
+            });
         });
+        tbody.innerHTML = rows.length
+            ? rows.join('')
+            : '<tr><td colspan="2" class="loading-cell">No settings to show</td></tr>';
     }
 
     /**

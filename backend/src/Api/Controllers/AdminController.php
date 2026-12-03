@@ -625,35 +625,44 @@ class AdminController
     /**
      * Get system configuration
      */
+    /**
+     * Configuration status (admin.config.view), read from the server environment. Shows whether each part is
+     * configured, never the values, and never a secret. Settings are changed in the environment and the app
+     * restarted: nothing here is stored or enforced in the database.
+     */
     public function config(Request $request, $params)
     {
         if (!$this->auth->hasPermission($request, 'admin.config.view')) {
             return Response::error('Unauthorized', 403);
         }
 
+        $set = fn (string $name) => (string) getenv($name) !== '';
         try {
-            // Get current configuration from database or config file
-            $config = [
-                'system' => [
-                    'maintenance_mode' => false,
-                    'registration_enabled' => true,
-                    'max_trip_distance' => 100,
-                    'default_currency' => 'USD'
-                ],
-                'payment' => [
-                    'stripe_enabled' => true,
-                    'paypal_enabled' => true,
-                    'credit_enabled' => true,
-                    'cash_enabled' => true
-                ],
-                'features' => [
-                    'websockets_enabled' => true,
-                    'crowdsourcing_enabled' => true,
-                    'offline_mode_enabled' => true
-                ]
-            ];
+            $webhookProviders = (int) $this->db->fetchOne(
+                'SELECT COUNT(*) AS c FROM transport_providers WHERE webhook_secret_encrypted IS NOT NULL'
+            )['c'];
 
-            return Response::success($config);
+            return Response::success([
+                'app' => [
+                    'environment' => getenv('APP_ENV') ?: 'development',
+                    'session_driver' => getenv('SESSION_DRIVER') ?: 'redis',
+                    'log_level' => getenv('LOG_LEVEL') ?: 'default',
+                ],
+                'email' => [
+                    'driver' => getenv('MAIL_DRIVER') ?: 'log',
+                    'smtp_host_set' => $set('SMTP_HOST'),
+                    'verification_required' => strtolower((string) getenv('EMAIL_VERIFICATION_REQUIRED')) === 'true',
+                ],
+                'payments' => [
+                    'stripe_configured' => $set('STRIPE_SECRET_KEY'),
+                    'paypal_configured' => $set('PAYPAL_CLIENT_ID') && $set('PAYPAL_CLIENT_SECRET'),
+                ],
+                'channels' => [
+                    'sms_inbound_configured' => $set('SMS_WEBHOOK_URL') && $set('SMS_WEBHOOK_AUTH_TOKEN'),
+                    'qr_tickets_configured' => $set('QR_TICKET_SIGNING_KEY'),
+                    'providers_with_webhook' => $webhookProviders,
+                ],
+            ]);
         } catch (\Exception $e) {
             $this->logger->error('Config error: ' . $e->getMessage());
             return Response::error('Failed to load configuration', 500);
@@ -663,23 +672,28 @@ class AdminController
     /**
      * Update system configuration
      */
+    /**
+     * Settings cannot be changed from the admin screens: they live in the server environment. Refused with 501,
+     * so nothing claims to have been saved.
+     */
     public function updateConfig(Request $request, $params)
     {
         if (!$this->auth->hasPermission($request, 'admin.config.update')) {
             return Response::error('Unauthorized', 403);
         }
+        return Response::error('Settings are read-only here: change the server environment and restart the app', 501);
+    }
 
-        $data = $request->getBody();
-
-        try {
-            // In a real implementation, this would update a configuration table
-            // For now, we'll just validate and return success
-            $this->logger->info('Configuration updated by admin', $data);
-            return Response::success(['message' => 'Configuration updated successfully']);
-        } catch (\Exception $e) {
-            $this->logger->error('Config update error: ' . $e->getMessage());
-            return Response::error('Failed to update configuration', 500);
+    /**
+     * /admin/settings: the settings screen. Read with GET (config), refused with PUT (updateConfig).
+     */
+    public function settings(Request $request, $params)
+    {
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+        if ($method === 'GET') {
+            return $this->config($request, $params);
         }
+        return $this->updateConfig($request, $params);
     }
 
     /**
