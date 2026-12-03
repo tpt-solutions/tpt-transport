@@ -268,6 +268,12 @@ class TPTAdminApp {
             case 'roles':
                 await this.loadRoles();
                 break;
+            case 'cities':
+                await this.loadCities();
+                break;
+            case 'analytics':
+                await this.loadAnalytics();
+                break;
             case 'groups':
                 await this.loadGroups();
                 break;
@@ -801,6 +807,73 @@ class TPTAdminApp {
     }
 
     /**
+     * Cities, read only. Adding cities is done with the starter template and validate-city script.
+     */
+    async loadCities() {
+        const tbody = document.querySelector('#cities-table tbody');
+        if (!tbody) return;
+        const params = { page: this.citiesPage || 1, limit: 25 };
+        const search = document.getElementById('city-search')?.value.trim();
+        const status = document.getElementById('city-status-filter')?.value;
+        if (search) params.search = search;
+        if (status && status !== 'all') params.status = status;
+        try {
+            const result = await apiClient.request('GET', '/admin/cities', params);
+            const cities = result.data.cities || [];
+            tbody.innerHTML = '';
+            if (cities.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" class="loading-cell">No cities found</td></tr>';
+            }
+            cities.forEach((c) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${escapeHtml(c.id)}</td>
+                    <td>${escapeHtml(c.code)}</td>
+                    <td>${escapeHtml(c.name)}</td>
+                    <td>${escapeHtml(c.country)}</td>
+                    <td>${escapeHtml(c.state_province || '')}</td>
+                    <td>${escapeHtml(c.population ?? '')}</td>
+                    <td>${escapeHtml(c.currency || '')}</td>
+                    <td><span class="status-badge ${c.is_active ? 'active' : 'suspended'}">${c.is_active ? 'active' : 'inactive'}</span></td>
+                    <td class="action-buttons"></td>`;
+                tbody.appendChild(row);
+            });
+            const p = result.data.pagination;
+            this.citiesPage = p.page;
+            const info = document.getElementById('cities-page-info');
+            if (info) info.textContent = `Page ${p.page} of ${p.total_pages}`;
+            const prev = document.getElementById('cities-prev-page');
+            const next = document.getElementById('cities-next-page');
+            if (prev) prev.disabled = p.page <= 1;
+            if (next) next.disabled = p.page >= p.total_pages;
+            if (prev) prev.onclick = () => { this.citiesPage = Math.max(1, p.page - 1); this.loadCities(); };
+            if (next) next.onclick = () => { this.citiesPage = p.page + 1; this.loadCities(); };
+        } catch (error) {
+            tbody.innerHTML = '<tr><td colspan="9" class="loading-cell">Could not load cities</td></tr>';
+            this.showNotification(error.message || 'Could not load cities', 'error');
+        }
+    }
+
+    /**
+     * Platform overview (read only).
+     */
+    async loadAnalytics() {
+        try {
+            const result = await apiClient.request('GET', '/admin/analytics');
+            const a = result.data;
+            const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+            set('an-users', String(a.users.total));
+            set('an-users-new', `${a.users.new} new in 30 days`);
+            set('an-trips', String(a.trips.completed));
+            set('an-revenue', `$${Number(a.revenue.trip_fares).toFixed(2)}`);
+            set('an-providers', String(a.providers.active));
+            set('an-drivers', String(a.drivers.applications_pending));
+        } catch (error) {
+            this.showNotification(error.message || 'Could not load analytics', 'error');
+        }
+    }
+
+    /**
      * Load trips
      */
     async loadTrips() {
@@ -1016,47 +1089,48 @@ class TPTAdminApp {
      * Load system logs
      */
     async loadSystemLogs() {
+        const tbody = document.querySelector('#logs-table tbody');
+        if (!tbody) return;
         try {
-            const params = {
-                ...this.currentFilters,
-                page: this.currentPagination.page,
-                limit: this.currentPagination.limit
-            };
-
-            const result = await apiClient.getSystemLogs(params);
-            this.updateLogsTable(result.logs);
-            this.updatePagination(result.pagination);
-
+            // The audit trail is what the database holds; system logs are in the server log
+            const params = { limit: 100 };
+            const severity = document.getElementById('log-severity-filter')?.value || 'all';
+            if (severity !== 'all') params.severity = severity;
+            const result = await apiClient.getAuditLogs(params);
+            this.updateLogsTable((result.logs || []).map((a) => ({
+                timestamp: a.created_at,
+                level: a.severity,
+                category: a.event_category,
+                message: [a.event_type, a.action, a.resource_type].filter(Boolean).join(' · '),
+                user: a.user_email || null,
+            })));
         } catch (error) {
-            console.error('Failed to load system logs:', error);
+            tbody.innerHTML = '<tr><td colspan="5" class="loading-cell">Could not load the audit log</td></tr>';
+            this.showNotification(error.message || 'Could not load the audit log', 'error');
         }
     }
 
     /**
-     * Update logs table
+     * Audit log rows. Every field is escaped: event names and user text come from the database.
      */
     updateLogsTable(logs) {
         const tbody = document.querySelector('#logs-table tbody');
         if (!tbody) return;
-
         tbody.innerHTML = '';
 
         if (!logs || logs.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" class="loading-cell">No logs found</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5" class="loading-cell">No log entries found</td></tr>';
             return;
         }
 
         logs.forEach(log => {
             const row = document.createElement('tr');
-
             row.innerHTML = `
-                <td>${new Date(log.timestamp).toLocaleString()}</td>
-                <td><span class="log-level ${log.level}">${log.level}</span></td>
-                <td>${log.category}</td>
-                <td>${log.message}</td>
-                <td>${log.user || 'System'}</td>
-            `;
-
+                <td>${escapeHtml(log.timestamp ? new Date(log.timestamp).toLocaleString() : '')}</td>
+                <td><span class="log-level ${escapeAttr(log.level)}">${escapeHtml(log.level)}</span></td>
+                <td>${escapeHtml(log.category || '')}</td>
+                <td>${escapeHtml(log.message || '')}</td>
+                <td>${escapeHtml(log.user || 'System')}</td>`;
             tbody.appendChild(row);
         });
     }
@@ -1524,27 +1598,27 @@ class TPTAdminApp {
      * Load support tickets
      */
     async loadSupportTickets() {
+        const tbody = document.querySelector('#support-tickets-table tbody');
+        if (!tbody) return;
         try {
-            const params = {
-                ...this.currentFilters,
-                page: this.currentPagination.page,
-                limit: this.currentPagination.limit
-            };
-
-            const result = await apiClient.getSupportTickets(params);
-            this.updateSupportTicketsTable(result.tickets);
-            this.updatePagination(result.pagination);
-
+            // Support's own list (the support dashboard uses it too). Shows the most recent 50.
+            const result = await apiClient.getSupportTickets({ limit: 50 });
+            this.updateSupportTicketsTable(result.tickets || []);
         } catch (error) {
-            console.error('Failed to load support tickets:', error);
+            tbody.innerHTML = '<tr><td colspan="10" class="loading-cell">Could not load support tickets</td></tr>';
+            this.showNotification(error.message || 'Could not load support tickets', 'error');
         }
     }
 
     /**
      * Update support tickets table
      */
+    /**
+     * Support tickets, read only. Fields are the ones the support list returns; everything is escaped.
+     */
     updateSupportTicketsTable(tickets) {
         const tbody = document.querySelector('#support-tickets-table tbody');
+        if (!tbody) return;
         tbody.innerHTML = '';
 
         if (!tickets || tickets.length === 0) {
@@ -1552,25 +1626,20 @@ class TPTAdminApp {
             return;
         }
 
+        const day = (v) => (v ? escapeHtml(new Date(v).toLocaleDateString()) : '-');
         tickets.forEach(ticket => {
             const row = document.createElement('tr');
-
             row.innerHTML = `
-                <td>${ticket.id}</td>
-                <td>${ticket.subject}</td>
-                <td>${ticket.user?.first_name} ${ticket.user?.last_name}</td>
-                <td>${ticket.category}</td>
-                <td><span class="priority-badge ${ticket.priority}">${ticket.priority}</span></td>
-                <td><span class="status-badge ${ticket.status}">${ticket.status}</span></td>
-                <td>${ticket.agent?.first_name} ${ticket.agent?.last_name || 'Unassigned'}</td>
-                <td>${new Date(ticket.created_at).toLocaleDateString()}</td>
-                <td>${ticket.last_update ? new Date(ticket.last_update).toLocaleDateString() : '-'}</td>
-                <td class="action-buttons">
-                    <button class="btn secondary small" onclick="adminApp.viewSupportTicket(${ticket.id})">View</button>
-                    <button class="btn primary small" onclick="adminApp.editSupportTicket(${ticket.id})">Edit</button>
-                </td>
-            `;
-
+                <td>${escapeHtml(ticket.ticket_number || ticket.id)}</td>
+                <td>${escapeHtml(ticket.subject)}</td>
+                <td>${escapeHtml(ticket.user_name || ticket.user_email || '')}</td>
+                <td>${escapeHtml(ticket.category_name || '')}</td>
+                <td><span class="priority-badge ${escapeAttr(ticket.priority)}">${escapeHtml(ticket.priority)}</span></td>
+                <td><span class="status-badge ${escapeAttr(ticket.status)}">${escapeHtml(ticket.status)}</span></td>
+                <td>${escapeHtml(ticket.assigned_agent_name || 'Unassigned')}</td>
+                <td>${day(ticket.created_at)}</td>
+                <td>${day(ticket.last_activity_at)}</td>
+                <td class="action-buttons">${ticket.is_overdue ? '<span class="status-badge escalated">overdue</span>' : ''}</td>`;
             tbody.appendChild(row);
         });
     }
@@ -1579,22 +1648,14 @@ class TPTAdminApp {
      * Load support agents
      */
     async loadSupportAgents() {
+        const tbody = document.querySelector('#support-agents-table tbody');
+        if (!tbody) return;
         try {
-            const params = {
-                ...this.currentFilters,
-                page: this.currentPagination.page,
-                limit: this.currentPagination.limit
-            };
-
-            const result = await apiClient.getSupportAgents(params);
-            this.updateSupportAgentsTable(result.agents);
-            this.updatePagination(result.pagination);
-
-            // Update overview cards
-            this.updateAgentsOverview(result.stats);
-
+            const result = await apiClient.getSupportAgents({});
+            this.updateSupportAgentsTable(result.agents || []);
         } catch (error) {
-            console.error('Failed to load support agents:', error);
+            tbody.innerHTML = '<tr><td colspan="9" class="loading-cell">Could not load support agents</td></tr>';
+            this.showNotification(error.message || 'Could not load support agents', 'error');
         }
     }
 
@@ -1611,8 +1672,12 @@ class TPTAdminApp {
     /**
      * Update support agents table
      */
+    /**
+     * Support agents, read only. Satisfaction is shown only where the platform has recorded it.
+     */
     updateSupportAgentsTable(agents) {
         const tbody = document.querySelector('#support-agents-table tbody');
+        if (!tbody) return;
         tbody.innerHTML = '';
 
         if (!agents || agents.length === 0) {
@@ -1622,22 +1687,19 @@ class TPTAdminApp {
 
         agents.forEach(agent => {
             const row = document.createElement('tr');
-
+            const rating = agent.satisfaction_rating === null || agent.satisfaction_rating === undefined
+                ? 'not measured'
+                : `${escapeHtml(agent.satisfaction_rating)} / 5`;
             row.innerHTML = `
-                <td>${agent.id}</td>
-                <td>${agent.first_name} ${agent.last_name}</td>
-                <td>${agent.email}</td>
-                <td><span class="status-badge ${agent.status}">${agent.status}</span></td>
-                <td>${agent.current_tickets || 0}</td>
-                <td>${agent.capacity || 0}</td>
-                <td>${agent.performance_score || 0}%</td>
-                <td>${agent.last_active ? new Date(agent.last_active).toLocaleDateString() : 'Never'}</td>
-                <td class="action-buttons">
-                    <button class="btn secondary small" onclick="adminApp.viewSupportAgent(${agent.id})">View</button>
-                    <button class="btn primary small" onclick="adminApp.editSupportAgent(${agent.id})">Edit</button>
-                </td>
-            `;
-
+                <td>${escapeHtml(agent.id)}</td>
+                <td>${escapeHtml(agent.name)}</td>
+                <td>${escapeHtml(agent.email || '')}</td>
+                <td><span class="status-badge ${agent.is_active ? 'active' : 'suspended'}">${agent.is_active ? 'active' : 'inactive'}</span></td>
+                <td>${escapeHtml(agent.current_ticket_count ?? 0)}</td>
+                <td>${escapeHtml(agent.max_concurrent_tickets ?? 0)}</td>
+                <td>${rating}</td>
+                <td>${escapeHtml(agent.total_tickets_handled ?? 0)} handled</td>
+                <td class="action-buttons"></td>`;
             tbody.appendChild(row);
         });
     }

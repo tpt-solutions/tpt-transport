@@ -721,6 +721,63 @@
                 </div>
             </div>
 
+            <div id="logs-page" class="page">
+                <div class="page-header">
+                    <h2>Audit Log</h2>
+                </div>
+
+                <div class="filters-bar">
+                    <div class="filter-group">
+                        <label for="log-severity-filter">Severity:</label>
+                        <select id="log-severity-filter" class="filter-select">
+                            <option value="all">All</option>
+                            <option value="info">Info</option>
+                            <option value="warning">Warning</option>
+                            <option value="error">Error</option>
+                            <option value="critical">Critical</option>
+                            <option value="security">Security</option>
+                        </select>
+                    </div>
+                    <p class="hint">The audit trail. Showing the 100 most recent. System logs are written to the server log, not shown here.</p>
+                </div>
+
+                <div class="data-table-container">
+                    <table id="logs-table" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Severity</th>
+                                <th>Category</th>
+                                <th>Event</th>
+                                <th>User</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="5" class="loading-cell">
+                                    <div class="spinner small"></div>
+                                    Loading...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="analytics-page" class="page">
+                <div class="page-header">
+                    <h2>Analytics</h2>
+                </div>
+                <p class="hint">Last 30 days, measured from the database. Breakdowns by route, provider and time are not built yet.</p>
+                <div class="kpi-grid">
+                    <div class="kpi-card"><div class="kpi-label">Users</div><div class="kpi-value" id="an-users">-</div><div class="kpi-trend" id="an-users-new">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Completed trips</div><div class="kpi-value" id="an-trips">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Trip fares</div><div class="kpi-value" id="an-revenue">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Active providers</div><div class="kpi-value" id="an-providers">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Driver applications pending</div><div class="kpi-value" id="an-drivers">-</div></div>
+                </div>
+            </div>
+
             <div id="trips-page" class="page">
                 <div class="page-header">
                     <h2>Trip Management</h2>
@@ -1201,8 +1258,8 @@
                 <div class="page-header">
                     <h2>City Management</h2>
                     <div class="page-actions">
-                        <button id="add-city-btn" class="btn primary">Add City</button>
-                        <button id="export-cities-btn" class="btn secondary">Export</button>
+                        <button id="add-city-btn" class="btn primary" disabled title="Add cities with the starter template and validate-city script">Add City (not yet)</button>
+                        <button id="export-cities-btn" class="btn secondary" disabled>Export (not yet)</button>
                     </div>
                 </div>
 
@@ -1265,9 +1322,12 @@
             <div id="city-setup-page" class="page">
                 <div class="page-header">
                     <h2>City Setup Wizard</h2>
+                </div>
+                <p class="hint">The setup wizard is not available yet. To add a city, write a city file from docs/templates/city.template.json, check it with backend/scripts/validate-city.php, then add it through the API.</p>
+                <div class="page-header-spacer" hidden>
                     <div class="page-actions">
-                        <button id="start-new-setup" class="btn primary">Start New Setup</button>
-                        <button id="view-setup-templates" class="btn secondary">Setup Templates</button>
+                        <button id="start-new-setup" class="btn primary" disabled title="Not available yet">Start New Setup</button>
+                        <button id="view-setup-templates" class="btn secondary" disabled title="Not available yet">Setup Templates</button>
                     </div>
                 </div>
 

@@ -402,6 +402,20 @@ class AdminController
     public function support($request, $params)
     {
         $action = $params[0] ?? null;
+        // Tickets and agents: the support dashboard's own actions, which check support.ticket.view_all themselves
+        if (in_array($action, ['tickets', 'agents'], true) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+            $support = new SupportAdminController();
+            if ($action === 'agents' && ($params[1] ?? null) === null) {
+                return $support->getAgents($request);
+            }
+            if ($action === 'tickets' && ($params[1] ?? null) === null) {
+                return $support->getAllTickets($request);
+            }
+            if ($action === 'tickets' && isset($params[1]) && ($params[2] ?? null) === null) {
+                return $support->getTicket($request, $params[1]);
+            }
+            return Response::error('Action not found', 404);
+        }
         if ($action !== 'analytics' || ($params[1] ?? null) !== null) {
             return Response::error('Action not found', 404);
         }
@@ -456,6 +470,155 @@ class AdminController
         } catch (\Exception $e) {
             $this->logger->error('Support analytics error: ' . $e->getMessage());
             return Response::error('Failed to load support analytics', 500);
+        }
+    }
+
+    /**
+     * Logs, under /admin/logs (admin.audit.view):
+     *   GET /admin/logs/audit    the audit trail (audit_logs), newest first; ?severity=, ?page=, ?limit=
+     *   GET /admin/logs          system logs. These are written to the server's error log, not the database, so
+     *                            they cannot be listed here (501).
+     * IP addresses and user agents are not returned.
+     */
+    public function logs(Request $request, $params)
+    {
+        if (($params[0] ?? null) !== 'audit' || ($params[1] ?? null) !== null) {
+            return Response::error('System logs are written to the server error log, not the database, so they cannot be listed here', 501);
+        }
+        if (!$this->auth->hasPermission($request, 'admin.audit.view')) {
+            return Response::error('Unauthorized', 403);
+        }
+
+        $page = max(1, (int) ($request->getQuery('page') ?? 1));
+        $limit = min(200, max(1, (int) ($request->getQuery('limit') ?? 100)));
+        $where = [];
+        $bind = [];
+        $severity = $request->getQuery('severity');
+        if (in_array($severity, ['info', 'warning', 'error', 'critical', 'security'], true)) {
+            $where[] = 'a.severity = ?';
+            $bind[] = $severity;
+        }
+        $clause = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+
+        try {
+            $total = (int) $this->db->fetchOne("SELECT COUNT(*) AS c FROM audit_logs a {$clause}", $bind)['c'];
+            $rows = $this->db->fetchAll(
+                "SELECT a.id, a.created_at, a.severity, a.event_category, a.event_type, a.action,
+                        a.resource_type, a.resource_id, a.response_status, a.api_endpoint, a.http_method,
+                        u.email AS user_email
+                 FROM audit_logs a LEFT JOIN users u ON u.id = a.user_id
+                 {$clause}
+                 ORDER BY a.created_at DESC LIMIT ? OFFSET ?",
+                array_merge($bind, [$limit, ($page - 1) * $limit])
+            );
+            return Response::success([
+                'logs' => $rows,
+                'pagination' => [
+                    'page' => $page,
+                    'limit' => $limit,
+                    'total' => $total,
+                    'total_pages' => max(1, (int) ceil($total / $limit)),
+                ],
+            ]);
+        } catch (\Exception $e) {
+            $this->logger->error('Audit log list error: ' . $e->getMessage());
+            return Response::error('Failed to load logs', 500);
+        }
+    }
+
+    /**
+     * Cities, under /admin/cities (admin.cities.view). Read only: adding cities is done with the starter template
+     * and backend/scripts/validate-city.php. Writes return 501.
+     *   GET /admin/cities          one page (?search=, ?status=active|inactive, ?page=, ?limit=)
+     *   GET /admin/cities/{id}     one city
+     */
+    public function cities(Request $request, $params)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.cities.view')) {
+            return Response::error('Unauthorized', 403);
+        }
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+            return Response::error('Cities cannot be changed from this screen yet: use the starter template and validate-city script', 501);
+        }
+
+        $cityId = $params[0] ?? null;
+        $cols = 'id, code, name, country, state_province, timezone, population, currency, is_active, created_at';
+        try {
+            if ($cityId !== null) {
+                $city = $this->db->fetchOne("SELECT {$cols} FROM cities WHERE id = ?", [$cityId]);
+                return $city ? Response::success($city) : Response::error('City not found', 404);
+            }
+
+            $page = max(1, (int) ($request->getQuery('page') ?? 1));
+            $limit = min(100, max(1, (int) ($request->getQuery('limit') ?? 25)));
+            $where = [];
+            $bind = [];
+            $search = trim((string) $request->getQuery('search'));
+            if ($search !== '') {
+                $where[] = '(name ILIKE ? OR code ILIKE ? OR country ILIKE ?)';
+                array_push($bind, "%{$search}%", "%{$search}%", "%{$search}%");
+            }
+            $status = $request->getQuery('status');
+            if ($status === 'active' || $status === 'inactive') {
+                $where[] = 'is_active = ?';
+                $bind[] = $status === 'active';
+            }
+            $clause = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+
+            $total = (int) $this->db->fetchOne("SELECT COUNT(*) AS c FROM cities {$clause}", $bind)['c'];
+            $rows = $this->db->fetchAll(
+                "SELECT {$cols} FROM cities {$clause} ORDER BY name LIMIT ? OFFSET ?",
+                array_merge($bind, [$limit, ($page - 1) * $limit])
+            );
+            return Response::success([
+                'cities' => $rows,
+                'pagination' => [
+                    'page' => $page,
+                    'limit' => $limit,
+                    'total' => $total,
+                    'total_pages' => max(1, (int) ceil($total / $limit)),
+                ],
+            ]);
+        } catch (\Exception $e) {
+            $this->logger->error('Cities list error: ' . $e->getMessage());
+            return Response::error('Failed to load cities', 500);
+        }
+    }
+
+    /**
+     * Platform overview, under /admin/analytics (admin.dashboard.view). Read only, measured from the database for
+     * the last 30 days. Other analytics breakdowns are not built yet.
+     *   GET /admin/analytics
+     */
+    public function analytics(Request $request, $params)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.dashboard.view')) {
+            return Response::error('Unauthorized', 403);
+        }
+        if (($params[0] ?? null) !== null) {
+            return Response::error('Action not found', 404);
+        }
+        try {
+            $overview = $this->db->fetchOne(
+                "SELECT
+                    (SELECT COUNT(*) FROM users) AS users_total,
+                    (SELECT COUNT(*) FROM users WHERE created_at >= NOW() - INTERVAL '30 days') AS users_new_30d,
+                    (SELECT COUNT(*) FROM trips WHERE status = 'completed' AND end_time >= NOW() - INTERVAL '30 days') AS trips_completed_30d,
+                    (SELECT COALESCE(SUM(fare_amount), 0) FROM trips WHERE status = 'completed' AND end_time >= NOW() - INTERVAL '30 days') AS trip_revenue_30d,
+                    (SELECT COUNT(*) FROM transport_providers WHERE is_active) AS providers_active,
+                    (SELECT COUNT(*) FROM driver_profiles WHERE status = 'pending') AS driver_applications_pending"
+            );
+            return Response::success([
+                'period' => '30 days',
+                'users' => ['total' => (int) $overview['users_total'], 'new' => (int) $overview['users_new_30d']],
+                'trips' => ['completed' => (int) $overview['trips_completed_30d']],
+                'revenue' => ['trip_fares' => round((float) $overview['trip_revenue_30d'], 2), 'currency' => 'mixed (trip fare amounts)'],
+                'providers' => ['active' => (int) $overview['providers_active']],
+                'drivers' => ['applications_pending' => (int) $overview['driver_applications_pending']],
+            ]);
+        } catch (\Exception $e) {
+            $this->logger->error('Analytics overview error: ' . $e->getMessage());
+            return Response::error('Failed to load analytics', 500);
         }
     }
 
