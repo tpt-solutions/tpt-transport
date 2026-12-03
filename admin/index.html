@@ -393,6 +393,160 @@
             </div>
 
             <!-- Trips Page -->
+            <div id="drivers-page" class="page">
+                <div class="page-header">
+                    <h2>Driver Applications</h2>
+                </div>
+
+                <div class="filters-bar">
+                    <div class="filter-group">
+                        <label for="driver-status-filter">Status:</label>
+                        <select id="driver-status-filter" class="filter-select">
+                            <option value="all">All Status</option>
+                            <option value="pending">Pending</option>
+                            <option value="approved">Approved</option>
+                            <option value="suspended">Suspended</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                    </div>
+                    <p class="hint">Showing up to 100 most recent applications.</p>
+                </div>
+
+                <div class="data-table-container">
+                    <table id="drivers-table" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                                <th>Vehicle</th>
+                                <th>Trips</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="7" class="loading-cell">
+                                    <div class="spinner small"></div>
+                                    Loading drivers...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="payments-page" class="page">
+                <div class="page-header">
+                    <h2>Payments</h2>
+                </div>
+
+                <div class="filters-bar">
+                    <div class="filter-group">
+                        <label for="payments-type-filter">Type:</label>
+                        <select id="payments-type-filter" class="filter-select">
+                            <option value="all">All types</option>
+                            <option value="topup">Top-up</option>
+                            <option value="payment">Payment</option>
+                            <option value="gift">Gift</option>
+                            <option value="transfer">Transfer</option>
+                            <option value="refund">Refund</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="payments-status-filter">Status:</label>
+                        <select id="payments-status-filter" class="filter-select">
+                            <option value="all">All statuses</option>
+                            <option value="pending">Pending</option>
+                            <option value="completed">Completed</option>
+                            <option value="failed">Failed</option>
+                            <option value="refunded">Refunded</option>
+                        </select>
+                    </div>
+                    <p class="hint">Showing the 50 most recent. Refunds are not available yet.</p>
+                </div>
+
+                <div class="data-table-container">
+                    <table id="payments-table" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Date</th>
+                                <th>Account</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Method</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="7" class="loading-cell">
+                                    <div class="spinner small"></div>
+                                    Loading...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="transactions-page" class="page">
+                <div class="page-header">
+                    <h2>Transactions</h2>
+                </div>
+
+                <div class="filters-bar">
+                    <div class="filter-group">
+                        <label for="transactions-type-filter">Type:</label>
+                        <select id="transactions-type-filter" class="filter-select">
+                            <option value="all">All types</option>
+                            <option value="topup">Top-up</option>
+                            <option value="payment">Payment</option>
+                            <option value="gift">Gift</option>
+                            <option value="transfer">Transfer</option>
+                            <option value="refund">Refund</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="transactions-status-filter">Status:</label>
+                        <select id="transactions-status-filter" class="filter-select">
+                            <option value="all">All statuses</option>
+                            <option value="pending">Pending</option>
+                            <option value="completed">Completed</option>
+                            <option value="failed">Failed</option>
+                            <option value="refunded">Refunded</option>
+                        </select>
+                    </div>
+                    <p class="hint">Showing the 50 most recent. Refunds are not available yet.</p>
+                </div>
+
+                <div class="data-table-container">
+                    <table id="transactions-table" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Date</th>
+                                <th>Account</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Method</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="7" class="loading-cell">
+                                    <div class="spinner small"></div>
+                                    Loading...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             <div id="trips-page" class="page">
                 <div class="page-header">
                     <h2>Trip Management</h2>

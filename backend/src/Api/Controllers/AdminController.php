@@ -630,5 +630,92 @@ class AdminController
             return Response::error('Failed to update driver', 500);
         }
     }
+
+    /**
+     * The ledger (transactions table), under /admin/transactions and /admin/payments (permission admin.payments.view):
+     *   GET  /admin/transactions              list (?type=, ?status=, ?page=, ?limit=)
+     *   GET  /admin/transactions/{id}         one transaction, with the account holder's email
+     *   GET  /admin/payments                  the same list, for the payments screen
+     *   POST /admin/payments/{id}/refund      not available: refunds go through a payment gateway, which
+     *                                         needs credentials that are not configured here (501)
+     * Gateway metadata is not returned: it can hold card and account references.
+     */
+    public function transactions(Request $request, $params)
+    {
+        if (!$this->auth->hasPermission($request, 'admin.payments.view')) {
+            return Response::error('Unauthorized', 403);
+        }
+
+        $id = $params[0] ?? null;
+        if ($id !== null) {
+            $row = $this->db->fetchOne(
+                "SELECT t.id, t.user_id, t.group_id, t.trip_id, t.type, t.amount, t.currency, t.payment_method,
+                        t.external_transaction_id, t.status, t.description, t.processed_at, t.created_at,
+                        u.email AS user_email
+                 FROM transactions t LEFT JOIN users u ON u.id = t.user_id
+                 WHERE t.id = ?",
+                [$id]
+            );
+            return $row ? Response::success($row) : Response::error('Transaction not found', 404);
+        }
+
+        return Response::success($this->transactionPage($request));
+    }
+
+    public function payments(Request $request, $params)
+    {
+        $id = $params[0] ?? null;
+        $action = $params[1] ?? null;
+        if ($action === 'refund') {
+            if (!$this->auth->hasPermission($request, 'admin.payments.reconcile')) {
+                return Response::error('Unauthorized', 403);
+            }
+            return Response::error('Refunds are not available yet: they need a configured payment gateway', 501);
+        }
+        if ($id !== null) {
+            return Response::error('Action not found', 404);
+        }
+        return $this->transactions($request, []);
+    }
+
+    private function transactionPage(Request $request): array
+    {
+        $page = max(1, (int) ($request->getQuery('page') ?? 1));
+        $limit = min(100, max(1, (int) ($request->getQuery('limit') ?? 50)));
+        $where = [];
+        $params = [];
+        $types = ['topup', 'payment', 'gift', 'transfer', 'refund'];
+        $statuses = ['pending', 'completed', 'failed', 'refunded', 'cancelled'];
+        if (in_array($request->getQuery('type'), $types, true)) {
+            $where[] = 't.type = ?';
+            $params[] = $request->getQuery('type');
+        }
+        if (in_array($request->getQuery('status'), $statuses, true)) {
+            $where[] = 't.status = ?';
+            $params[] = $request->getQuery('status');
+        }
+        $clause = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+
+        $total = (int) $this->db->fetchOne("SELECT COUNT(*) AS c FROM transactions t {$clause}", $params)['c'];
+        $rows = $this->db->fetchAll(
+            "SELECT t.id, t.user_id, t.type, t.amount, t.currency, t.payment_method, t.status,
+                    t.description, t.created_at, u.email AS user_email
+             FROM transactions t LEFT JOIN users u ON u.id = t.user_id
+             {$clause}
+             ORDER BY t.created_at DESC
+             LIMIT ? OFFSET ?",
+            array_merge($params, [$limit, ($page - 1) * $limit])
+        );
+
+        return [
+            'transactions' => $rows,
+            'pagination' => [
+                'page' => $page,
+                'limit' => $limit,
+                'total' => $total,
+                'total_pages' => max(1, (int) ceil($total / $limit)),
+            ],
+        ];
+    }
 }
 ?>

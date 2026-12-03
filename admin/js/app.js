@@ -1,3 +1,9 @@
+// Escape text before it goes into HTML or an attribute. Driver and vehicle fields are user-entered.
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+const escapeAttr = escapeHtml;
+
 /**
  * TPT Transport Admin Panel
  * Main application logic and user interface management
@@ -255,6 +261,12 @@ class TPTAdminApp {
                 break;
             case 'drivers':
                 await this.loadDrivers();
+                break;
+            case 'payments':
+                await this.loadLedger('payments');
+                break;
+            case 'transactions':
+                await this.loadLedger('transactions');
                 break;
             case 'trips':
                 await this.loadTrips();
@@ -520,15 +532,13 @@ class TPTAdminApp {
      */
     async loadDrivers() {
         try {
-            const params = {
-                ...this.currentFilters,
-                page: this.currentPagination.page,
-                limit: this.currentPagination.limit
-            };
+            // The shared pager belongs to the users list, so drivers load one page of up to 100
+            const status = document.getElementById('driver-status-filter')?.value || 'all';
+            const params = { limit: 100 };
+            if (status !== 'all') params.status = status;
 
             const result = await apiClient.getDrivers(params);
             this.updateDriversTable(result.drivers);
-            this.updatePagination(result.pagination);
 
         } catch (error) {
             console.error('Failed to load drivers:', error);
@@ -551,22 +561,96 @@ class TPTAdminApp {
 
         drivers.forEach(driver => {
             const row = document.createElement('tr');
+            // Only the actions the status allows. Ids are UUIDs, so they are quoted as strings.
+            const actions = {
+                pending: `<button class="btn primary small" data-driver-action="approve" data-id="${escapeAttr(driver.id)}">Approve</button>
+                          <button class="btn secondary small" data-driver-action="reject" data-id="${escapeAttr(driver.id)}">Reject</button>`,
+                approved: `<button class="btn secondary small" data-driver-action="suspend" data-id="${escapeAttr(driver.id)}">Suspend</button>`,
+                suspended: `<button class="btn primary small" data-driver-action="approve" data-id="${escapeAttr(driver.id)}">Reinstate</button>`,
+                rejected: '',
+            }[driver.status] || '';
 
             row.innerHTML = `
-                <td>${driver.id}</td>
-                <td>${driver.first_name} ${driver.last_name}</td>
-                <td>${driver.email}</td>
-                <td><span class="status-badge ${driver.status}">${driver.status}</span></td>
-                <td>${driver.vehicle_make} ${driver.vehicle_model}</td>
-                <td>${driver.total_trips || 0}</td>
-                <td class="action-buttons">
-                    <button class="btn secondary small" onclick="adminApp.viewDriver(${driver.id})">View</button>
-                    <button class="btn primary small" onclick="adminApp.editDriver(${driver.id})">Edit</button>
-                </td>
+                <td>${escapeHtml(driver.id)}</td>
+                <td>${escapeHtml(driver.first_name)} ${escapeHtml(driver.last_name)}</td>
+                <td>${escapeHtml(driver.email)}</td>
+                <td><span class="status-badge ${escapeAttr(driver.status)}">${escapeHtml(driver.status)}</span></td>
+                <td>${escapeHtml(driver.vehicle_make || '')} ${escapeHtml(driver.vehicle_model || '')}</td>
+                <td>${escapeHtml(driver.total_trips || 0)}</td>
+                <td class="action-buttons">${actions}</td>
             `;
-
             tbody.appendChild(row);
         });
+
+        // One listener for all rows, so no inline handlers carry data into the page
+        tbody.onclick = (event) => {
+            const button = event.target.closest('[data-driver-action]');
+            if (!button) return;
+            this.driverAction(button.dataset.driverAction, button.dataset.id);
+        };
+    }
+
+    /**
+     * Approve, reject or suspend a driver. Reject and suspend ask for a reason.
+     */
+    async driverAction(action, driverId) {
+        try {
+            if (action === 'approve') {
+                await apiClient.approveDriver(driverId);
+            } else {
+                const reason = (window.prompt(action === 'reject' ? 'Reason for rejecting this application:' : 'Reason for suspending this driver:') || '').trim();
+                if (!reason) return;
+                if (action === 'reject') {
+                    await apiClient.rejectDriver(driverId, reason);
+                } else {
+                    await apiClient.suspendDriver(driverId, reason);
+                }
+            }
+            this.showNotification('Driver updated', 'success');
+            await this.loadDrivers();
+        } catch (error) {
+            this.showNotification(error.message || 'Could not update the driver', 'error');
+        }
+    }
+
+    /**
+     * Payments and transactions both read the ledger (admin/transactions). One loader fills either table.
+     */
+    async loadLedger(page) {
+        const tableId = page === 'payments' ? 'payments-table' : 'transactions-table';
+        const tbody = document.querySelector(`#${tableId} tbody`);
+        if (!tbody) return;
+        const type = document.getElementById(`${page}-type-filter`)?.value || 'all';
+        const status = document.getElementById(`${page}-status-filter`)?.value || 'all';
+        const params = {};
+        if (type !== 'all') params.type = type;
+        if (status !== 'all') params.status = status;
+
+        try {
+            const result = await apiClient.getTransactions(params);
+            const rows = result.transactions || [];
+            tbody.innerHTML = '';
+            if (rows.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="loading-cell">No transactions found</td></tr>';
+                return;
+            }
+            rows.forEach((t) => {
+                const amount = `${escapeHtml(t.amount)} ${escapeHtml(t.currency || '')}`;
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${escapeHtml(t.id)}</td>
+                    <td>${escapeHtml(new Date(t.created_at).toLocaleString())}</td>
+                    <td>${escapeHtml(t.user_email || t.user_id)}</td>
+                    <td>${escapeHtml(t.type)}</td>
+                    <td>${amount}</td>
+                    <td>${escapeHtml(t.payment_method || '')}</td>
+                    <td><span class="status-badge ${escapeAttr(t.status)}">${escapeHtml(t.status)}</span></td>`;
+                tbody.appendChild(row);
+            });
+        } catch (error) {
+            tbody.innerHTML = '<tr><td colspan="7" class="loading-cell">Could not load transactions</td></tr>';
+            this.showNotification(error.message || 'Could not load transactions', 'error');
+        }
     }
 
     /**
