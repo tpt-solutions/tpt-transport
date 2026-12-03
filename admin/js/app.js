@@ -859,52 +859,59 @@ class TPTAdminApp {
      * Load fare schemes
      */
     async loadFareSchemes() {
+        const tbody = document.querySelector('#schemes-table tbody');
+        if (!tbody) return;
         try {
-            const params = {
-                ...this.currentFilters,
-                page: this.currentPagination.page,
-                limit: this.currentPagination.limit
-            };
-
-            const result = await apiClient.getFareSchemes(params);
-            this.updateFareSchemesTable(result.schemes);
-            this.updatePagination(result.pagination);
-
+            // The shared pager belongs to the users list, so schemes show the most recent 200
+            const result = await apiClient.getFareSchemes({});
+            this.updateFareSchemesTable(result.schemes || []);
         } catch (error) {
-            console.error('Failed to load fare schemes:', error);
+            tbody.innerHTML = '<tr><td colspan="6" class="loading-cell">Could not load fare schemes</td></tr>';
+            this.showNotification(error.message || 'Could not load fare schemes', 'error');
         }
     }
 
     /**
-     * Update fare schemes table
+     * Fare schemes: list, and activate or deactivate. Rules are not edited here.
      */
     updateFareSchemesTable(schemes) {
         const tbody = document.querySelector('#schemes-table tbody');
         if (!tbody) return;
-
         tbody.innerHTML = '';
 
         if (!schemes || schemes.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" class="loading-cell">No fare schemes found</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="6" class="loading-cell">No fare schemes found</td></tr>';
             return;
         }
 
+        const date = (v) => (v ? new Date(v).toLocaleDateString() : 'open');
         schemes.forEach(scheme => {
             const row = document.createElement('tr');
-
+            const id = escapeAttr(scheme.id);
+            const toggle = scheme.is_active
+                ? `<button class="btn secondary small" data-scheme-action="deactivate" data-id="${id}">Deactivate</button>`
+                : `<button class="btn primary small" data-scheme-action="activate" data-id="${id}">Activate</button>`;
             row.innerHTML = `
-                <td>${scheme.id}</td>
-                <td>${scheme.name}</td>
-                <td>${scheme.type}</td>
-                <td><span class="status-badge ${scheme.status}">${scheme.status}</span></td>
-                <td class="action-buttons">
-                    <button class="btn secondary small" onclick="adminApp.viewFareScheme(${scheme.id})">View</button>
-                    <button class="btn primary small" onclick="adminApp.editFareScheme(${scheme.id})">Edit</button>
-                </td>
-            `;
-
+                <td>${escapeHtml(scheme.name)}</td>
+                <td>${escapeHtml(scheme.scope || '')}</td>
+                <td>${escapeHtml(date(scheme.valid_from))} to ${escapeHtml(date(scheme.valid_until))}</td>
+                <td>${escapeHtml(scheme.rules_count ?? 0)}</td>
+                <td><span class="status-badge ${scheme.is_active ? 'active' : 'suspended'}">${scheme.is_active ? 'active' : 'inactive'}</span></td>
+                <td class="action-buttons">${toggle}</td>`;
             tbody.appendChild(row);
         });
+
+        tbody.onclick = async (event) => {
+            const button = event.target.closest('[data-scheme-action]');
+            if (!button) return;
+            try {
+                await apiClient.updateFareScheme(button.dataset.id, { is_active: button.dataset.schemeAction === 'activate' });
+                this.showNotification('Fare scheme updated', 'success');
+                await this.loadFareSchemes();
+            } catch (error) {
+                this.showNotification(error.message || 'Could not update the scheme', 'error');
+            }
+        };
     }
 
     /**

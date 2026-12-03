@@ -536,30 +536,90 @@ class AdminController
     /**
      * Get fare schemes management
      */
+    /**
+     * Fare schemes, under /admin/fare-schemes:
+     *   GET /admin/fare-schemes              list (admin.fares.view)
+     *   GET /admin/fare-schemes/{id}         one scheme with its rules (admin.fares.view)
+     *   PUT /admin/fare-schemes/{id}         activate or deactivate: {"is_active": true|false} (admin.fares.update)
+     * Creating and editing schemes and their rules is not available here yet.
+     */
     public function fareSchemes(Request $request, $params)
     {
+        $schemeId = $params[0] ?? null;
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+        if ($schemeId !== null && ($params[1] ?? null) !== null) {
+            return Response::error('Action not found', 404);
+        }
+        if ($method === 'PUT' && $schemeId !== null) {
+            if (!$this->auth->hasPermission($request, 'admin.fares.update')) {
+                return Response::error('Unauthorized', 403);
+            }
+            if (!is_bool($request->input('is_active'))) {
+                return Response::error('is_active must be true or false', 422);
+            }
+            $updated = $this->db->fetchOne('UPDATE fare_schemes SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? RETURNING id', [$request->input('is_active'), $schemeId]);
+            return $updated ? Response::success($this->shapeScheme($this->schemeRow($schemeId)), 'Fare scheme updated') : Response::error('Fare scheme not found', 404);
+        }
+        if ($method !== 'GET') {
+            return Response::error('Method not allowed', 405);
+        }
         if (!$this->auth->hasPermission($request, 'admin.fares.view')) {
             return Response::error('Unauthorized', 403);
         }
 
         try {
-            $schemes = $this->db->fetchAll("
-                SELECT
-                    fs.*,
-                    p.name as provider_name,
-                    COUNT(fr.id) as rules_count
-                FROM fare_schemes fs
-                LEFT JOIN transport_providers p ON fs.provider_id = p.id
-                LEFT JOIN fare_rules fr ON fs.id = fr.scheme_id
-                GROUP BY fs.id, p.name
-                ORDER BY fs.created_at DESC
-            ");
+            if ($schemeId !== null) {
+                $row = $this->schemeRow($schemeId);
+                if (!$row) {
+                    return Response::error('Fare scheme not found', 404);
+                }
+                $scheme = $this->shapeScheme($row);
+                $scheme['rules'] = $this->db->fetchAll(
+                    'SELECT id, route_id, user_category, base_fare, per_km_rate, minimum_fare, maximum_fare,
+                            discount_percentage, is_active, created_at
+                     FROM fare_rules WHERE scheme_id = ? ORDER BY created_at',
+                    [$schemeId]
+                );
+                return Response::success($scheme);
+            }
 
-            return Response::success(['schemes' => $schemes]);
+            $rows = $this->db->fetchAll(
+                "SELECT fs.id, fs.name, fs.description, fs.is_global, fs.is_active, fs.valid_from, fs.valid_until,
+                        fs.created_at, p.name AS provider_name, p.code AS provider_code,
+                        (SELECT COUNT(*) FROM fare_rules fr WHERE fr.scheme_id = fs.id) AS rules_count
+                 FROM fare_schemes fs
+                 LEFT JOIN transport_providers p ON p.id = fs.provider_id
+                 ORDER BY fs.created_at DESC
+                 LIMIT 200"
+            );
+            return Response::success(['schemes' => array_map(fn ($r) => $this->shapeScheme($r), $rows)]);
         } catch (\Exception $e) {
             $this->logger->error('Fare schemes error: ' . $e->getMessage());
             return Response::error('Failed to load fare schemes', 500);
         }
+    }
+
+    private function schemeRow($schemeId)
+    {
+        return $this->db->fetchOne(
+            "SELECT fs.id, fs.name, fs.description, fs.is_global, fs.is_active, fs.valid_from, fs.valid_until,
+                    fs.created_at, p.name AS provider_name, p.code AS provider_code,
+                    (SELECT COUNT(*) FROM fare_rules fr WHERE fr.scheme_id = fs.id) AS rules_count
+             FROM fare_schemes fs
+             LEFT JOIN transport_providers p ON p.id = fs.provider_id
+             WHERE fs.id = ?",
+            [$schemeId]
+        );
+    }
+
+    private function shapeScheme(array $row): array
+    {
+        $row['is_global'] = (bool) $row['is_global'];
+        $row['is_active'] = (bool) $row['is_active'];
+        $row['rules_count'] = (int) $row['rules_count'];
+        $row['scope'] = $row['is_global'] ? 'global' : ($row['provider_name'] ?? 'provider');
+        return $row;
     }
 
     /**
