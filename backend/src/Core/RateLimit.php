@@ -284,7 +284,7 @@ class RateLimit
         }
 
         $inner = substr($inner, 1, -1); // strip the braces
-        return array_map('trim', str_getcsv($inner, ',', '"'));
+        return array_map('trim', str_getcsv($inner, ',', '"', ''));
     }
 
     /**

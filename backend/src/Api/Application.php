@@ -16,7 +16,8 @@ class Application
      * Controllers that never require a token. Everything else needs a token
      * for state-changing methods (anything other than GET/HEAD/OPTIONS).
      */
-    private const PUBLIC_CONTROLLERS = ['index', 'health', 'auth'];
+    // smsinbound authenticates the provider's request by signature (see SupportInbound), not by a token
+    private const PUBLIC_CONTROLLERS = ['index', 'health', 'auth', 'smsinbound'];
 
     // GET is public for most controllers (README), but these expose account, staff or
     // per-user data on read, so every method needs a valid token. Revisit with todo.md's GET decision.
