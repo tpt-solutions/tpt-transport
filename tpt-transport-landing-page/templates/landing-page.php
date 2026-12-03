@@ -111,6 +111,35 @@ if (!defined('ABSPATH')) {
         </div>
     </section>
 
+    <!-- Use Cases Section -->
+    <section id="use-cases" class="screenshots-section">
+        <div class="container">
+            <div class="section-header">
+                <h2><?php _e('Build on the Platform', 'tpt-transport-landing'); ?></h2>
+                <p><?php _e('Runnable starting points for the most common integrations', 'tpt-transport-landing'); ?></p>
+            </div>
+
+            <div class="screenshots-grid">
+                <div class="screenshot-item">
+                    <h4><?php _e('Driver check-in', 'tpt-transport-landing'); ?></h4>
+                    <p><?php _e('Sign in, register a vehicle, post GPS pings, and read the location history.', 'tpt-transport-landing'); ?></p>
+                    <p><a href="https://github.com/tpt-solutions/tpt-transport/tree/master/examples/driver-check-in"><?php _e('Open the recipe', 'tpt-transport-landing'); ?></a></p>
+                </div>
+
+                <div class="screenshot-item">
+                    <h4><?php _e('Passenger ETA widget', 'tpt-transport-landing'); ?></h4>
+                    <p><?php _e('Get a trip time between two points. The figure is a distance-based estimate, not live traffic.', 'tpt-transport-landing'); ?></p>
+                    <p><a href="https://github.com/tpt-solutions/tpt-transport/tree/master/examples/passenger-eta-widget"><?php _e('Open the recipe', 'tpt-transport-landing'); ?></a></p>
+                </div>
+
+                <div class="screenshot-item">
+                    <h4><?php _e('Operator webhook consumer', 'tpt-transport-landing'); ?></h4>
+                    <p><?php _e('Receive platform events in your own system. Coming soon: the platform does not send outbound webhooks yet.', 'tpt-transport-landing'); ?></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- Download Section -->
     <section id="download" class="download-section">
         <div class="container">
