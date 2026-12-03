@@ -1,0 +1,4 @@
+stop_id,stop_name,stop_desc,stop_lat,stop_lon,location_type,parent_station,wheelchair_boarding
+S1,Central,Main rank,-17.8000,31.0500,0,,1
+S2,Market,,-17.8100,31.0700,0,,0
+S3,Airport,Terminal 2,-17.8300,31.1000,0,,2
