@@ -6,6 +6,7 @@ use TPT\Core\Auth;
 use TPT\Core\Request;
 use TPT\Core\Response;
 use TPT\Core\DriverManager;
+use TPT\Core\RouteAdmin;
 use TPT\Core\Validator;
 use TPT\Core\Logger;
 
@@ -264,6 +265,66 @@ class AdminController
         } catch (\Exception $e) {
             $this->logger->error('User update error: ' . $e->getMessage());
             return Response::error('Failed to update user', 500);
+        }
+    }
+
+    /**
+     * Routes, under /admin/routes (admin.routes.view to read, admin.routes.update to change):
+     *   GET    /admin/routes          one page
+     *   GET    /admin/routes/{id}     one route
+     *   POST   /admin/routes          create (provider_code, route_code, name, start_location, end_location, ...)
+     *   PUT    /admin/routes/{id}     edit the listed fields
+     *   DELETE /admin/routes/{id}     deactivate (routes are not deleted: trips and fares refer to them)
+     * Rules are in TPT\Core\RouteAdmin.
+     */
+    public function routes(Request $request, $params)
+    {
+        $routeId = $params[0] ?? null;
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+        $write = $method !== 'GET';
+        $permission = $write ? 'admin.routes.update' : 'admin.routes.view';
+        if (!$this->auth->hasPermission($request, $permission)) {
+            return Response::error('Unauthorized', 403);
+        }
+
+        try {
+            if ($routeId === null) {
+                if ($method === 'POST') {
+                    $route = RouteAdmin::create($this->db, (array) $request->getBody());
+                    return Response::success($route, 'Route created', 201);
+                }
+                if ($method !== 'GET') {
+                    return Response::error('Method not allowed', 405);
+                }
+                $page = (int) ($request->getQuery('page') ?? 1);
+                $limit = (int) ($request->getQuery('limit') ?? 50);
+                return Response::success(RouteAdmin::list($this->db, $page, $limit));
+            }
+
+            if (($params[1] ?? null) !== null) {
+                return Response::error('Action not found', 404);
+            }
+            if ($method === 'GET') {
+                $route = RouteAdmin::detail($this->db, $routeId);
+                return $route ? Response::success($route) : Response::error('Route not found', 404);
+            }
+            if ($method === 'PUT') {
+                $route = RouteAdmin::update($this->db, $routeId, (array) $request->getBody());
+                return $route ? Response::success($route, 'Route updated') : Response::error('Route not found', 404);
+            }
+            if ($method === 'DELETE') {
+                $route = RouteAdmin::update($this->db, $routeId, ['is_active' => false]);
+                return $route ? Response::success($route, 'Route deactivated') : Response::error('Route not found', 404);
+            }
+            return Response::error('Method not allowed', 405);
+
+        } catch (\DomainException $e) {
+            return Response::error($e->getMessage(), 409);
+        } catch (\InvalidArgumentException $e) {
+            return Response::error($e->getMessage(), 422);
+        } catch (\Exception $e) {
+            $this->logger->error('Route admin error: ' . $e->getMessage());
+            return Response::error('Failed to update route', 500);
         }
     }
 

@@ -547,6 +547,40 @@
                 </div>
             </div>
 
+            <div id="routes-page" class="page">
+                <div class="page-header">
+                    <h2>Routes</h2>
+                </div>
+
+                <div class="filters-bar">
+                    <p class="hint">Showing up to 100 routes. Routes are deactivated rather than deleted, because trips and fares refer to them.</p>
+                </div>
+
+                <div class="data-table-container">
+                    <table id="routes-table" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Name</th>
+                                <th>From</th>
+                                <th>To</th>
+                                <th>Distance</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="7" class="loading-cell">
+                                    <div class="spinner small"></div>
+                                    Loading routes...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             <div id="trips-page" class="page">
                 <div class="page-header">
                     <h2>Trip Management</h2>

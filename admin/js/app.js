@@ -742,15 +742,9 @@ class TPTAdminApp {
      */
     async loadRoutes() {
         try {
-            const params = {
-                ...this.currentFilters,
-                page: this.currentPagination.page,
-                limit: this.currentPagination.limit
-            };
-
-            const result = await apiClient.getRoutes(params);
+            // The shared pager belongs to the users list, so routes show up to 100 at once
+            const result = await apiClient.getRoutes({ limit: 100 });
             this.updateRoutesTable(result.routes);
-            this.updatePagination(result.pagination);
 
         } catch (error) {
             console.error('Failed to load routes:', error);
@@ -763,7 +757,6 @@ class TPTAdminApp {
     updateRoutesTable(routes) {
         const tbody = document.querySelector('#routes-table tbody');
         if (!tbody) return;
-
         tbody.innerHTML = '';
 
         if (!routes || routes.length === 0) {
@@ -773,21 +766,42 @@ class TPTAdminApp {
 
         routes.forEach(route => {
             const row = document.createElement('tr');
+            const id = escapeAttr(route.id);
+            // Routes are deactivated, not deleted: trips and fares refer to them
+            const toggle = route.is_active
+                ? `<button class="btn secondary small" data-route-action="deactivate" data-id="${id}">Deactivate</button>`
+                : `<button class="btn primary small" data-route-action="activate" data-id="${id}">Activate</button>`;
 
             row.innerHTML = `
-                <td>${route.id}</td>
-                <td>${route.name}</td>
-                <td>${route.start_location}</td>
-                <td>${route.end_location}</td>
-                <td>${route.distance_km} km</td>
-                <td class="action-buttons">
-                    <button class="btn secondary small" onclick="adminApp.viewRoute(${route.id})">View</button>
-                    <button class="btn primary small" onclick="adminApp.editRoute(${route.id})">Edit</button>
-                </td>
+                <td>${escapeHtml(route.provider?.code || '')} ${escapeHtml(route.route_code || '')}</td>
+                <td>${escapeHtml(route.name)}</td>
+                <td>${escapeHtml(route.start_location)}</td>
+                <td>${escapeHtml(route.end_location)}</td>
+                <td>${escapeHtml(route.distance_km ?? '-')} km</td>
+                <td><span class="status-badge ${route.is_active ? 'active' : 'suspended'}">${route.is_active ? 'active' : 'inactive'}</span></td>
+                <td class="action-buttons">${toggle}</td>
             `;
-
             tbody.appendChild(row);
         });
+
+        tbody.onclick = (event) => {
+            const button = event.target.closest('[data-route-action]');
+            if (!button) return;
+            this.routeAction(button.dataset.routeAction, button.dataset.id);
+        };
+    }
+
+    /**
+     * Activate or deactivate a route.
+     */
+    async routeAction(action, routeId) {
+        try {
+            await apiClient.updateRoute(routeId, { is_active: action === 'activate' });
+            this.showNotification(action === 'activate' ? 'Route activated' : 'Route deactivated', 'success');
+            await this.loadRoutes();
+        } catch (error) {
+            this.showNotification(error.message || 'Could not update the route', 'error');
+        }
     }
 
     /**
