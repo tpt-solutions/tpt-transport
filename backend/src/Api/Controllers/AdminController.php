@@ -268,7 +268,11 @@ class AdminController
     }
 
     /**
-     * Get trip analytics
+     * Trips, under /admin/trips (permission admin.trips.view):
+     *   GET /admin/trips       one page, with stats for the period
+     *                          (?status=, ?start_date=, ?end_date=, ?provider_id=, ?page=, ?limit=)
+     *   GET /admin/trips/{id}  one trip
+     * Only the passenger's name and email are returned. Locations are not.
      */
     public function trips(Request $request, $params)
     {
@@ -276,56 +280,109 @@ class AdminController
             return Response::error('Unauthorized', 403);
         }
 
-        $startDate = $request->getQuery('start_date') ?? date('Y-m-d', strtotime('-30 days'));
-        $endDate = $request->getQuery('end_date') ?? date('Y-m-d');
-        $providerId = $request->getQuery('provider_id');
+        $tripId = $params[0] ?? null;
+        if ($tripId !== null) {
+            if (($params[1] ?? null) !== null) {
+                return Response::error('Action not found', 404);
+            }
+            $row = $this->db->fetchOne(self::TRIP_SELECT . ' WHERE t.id = ?', [$tripId]);
+            return $row ? Response::success($this->shapeTrip($row)) : Response::error('Trip not found', 404);
+        }
 
         try {
-            $whereClause = 'WHERE DATE(start_time) BETWEEN ? AND ?';
-            $params = [$startDate, $endDate];
-
-            if ($providerId) {
-                $whereClause .= ' AND EXISTS (
-                    SELECT 1 FROM routes r WHERE r.id = t.route_id AND r.provider_id = ?
-                )';
-                $params[] = $providerId;
+            $startDate = $request->getQuery('start_date') ?? date('Y-m-d', strtotime('-30 days'));
+            $endDate = $request->getQuery('end_date') ?? date('Y-m-d');
+            if (!self::isIsoDate((string) $startDate) || !self::isIsoDate((string) $endDate)) {
+                return Response::error('Dates must be YYYY-MM-DD', 422);
             }
+            $page = max(1, (int) ($request->getQuery('page') ?? 1));
+            $limit = min(100, max(1, (int) ($request->getQuery('limit') ?? 50)));
 
-            $trips = $this->db->fetchAll("
-                SELECT
-                    t.id, t.user_id, t.distance_km, t.fare_amount, t.status,
-                    t.start_time, t.end_time, t.checkin_method, t.checkout_method,
-                    u.email, u.first_name, u.last_name,
-                    r.name as route_name, p.name as provider_name
-                FROM trips t
-                LEFT JOIN users u ON t.user_id = u.id
-                LEFT JOIN routes r ON t.route_id = r.id
-                LEFT JOIN transport_providers p ON r.provider_id = p.id
-                {$whereClause}
-                ORDER BY t.start_time DESC
-                LIMIT 1000
-            ", $params);
+            $where = ['t.start_time::date BETWEEN ? AND ?'];
+            $bind = [$startDate, $endDate];
+            $status = $request->getQuery('status');
+            if (in_array($status, ['active', 'completed', 'cancelled', 'suspended'], true)) {
+                $where[] = 't.status = ?';
+                $bind[] = $status;
+            }
+            $providerId = $request->getQuery('provider_id');
+            if ($providerId !== null) {
+                if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', (string) $providerId)) {
+                    return Response::error('provider_id must be a UUID', 422);
+                }
+                $where[] = 'r.provider_id = ?';
+                $bind[] = $providerId;
+            }
+            $clause = 'WHERE ' . implode(' AND ', $where);
 
-            $stats = $this->db->fetchOne("
-                SELECT
-                    COUNT(*) as total_trips,
-                    SUM(distance_km) as total_distance,
-                    SUM(fare_amount) as total_revenue,
-                    AVG(fare_amount) as avg_fare,
-                    COUNT(DISTINCT user_id) as unique_users
-                FROM trips t
-                {$whereClause}
-            ", $params);
+            $total = (int) $this->db->fetchOne(
+                "SELECT COUNT(*) AS c FROM trips t LEFT JOIN routes r ON r.id = t.route_id {$clause}",
+                $bind
+            )['c'];
+            $rows = $this->db->fetchAll(
+                self::TRIP_SELECT . " {$clause} ORDER BY t.start_time DESC LIMIT ? OFFSET ?",
+                array_merge($bind, [$limit, ($page - 1) * $limit])
+            );
+
+            $stats = $this->db->fetchOne(
+                "SELECT COUNT(*) AS total_trips, COALESCE(SUM(t.distance_km), 0) AS total_distance,
+                        COALESCE(SUM(t.fare_amount), 0) AS total_revenue, COALESCE(AVG(t.fare_amount), 0) AS avg_fare,
+                        COUNT(DISTINCT t.user_id) AS unique_users
+                 FROM trips t LEFT JOIN routes r ON r.id = t.route_id {$clause}",
+                $bind
+            );
 
             return Response::success([
-                'trips' => $trips,
+                'trips' => array_map(fn ($row) => $this->shapeTrip($row), $rows),
                 'stats' => $stats,
-                'period' => ['start' => $startDate, 'end' => $endDate]
+                'period' => ['start' => $startDate, 'end' => $endDate],
+                'pagination' => [
+                    'page' => $page,
+                    'limit' => $limit,
+                    'total' => $total,
+                    'total_pages' => max(1, (int) ceil($total / $limit)),
+                ],
             ]);
         } catch (\Exception $e) {
-            $this->logger->error('Trips analytics error: ' . $e->getMessage());
+            $this->logger->error('Trips list error: ' . $e->getMessage());
             return Response::error('Failed to load trip data', 500);
         }
+    }
+
+    private const TRIP_SELECT = "
+        SELECT t.id, t.status, t.start_time, t.end_time, t.distance_km, t.fare_amount,
+               t.checkin_method, t.checkout_method, t.created_at,
+               u.first_name AS user_first_name, u.last_name AS user_last_name, u.email AS user_email,
+               r.name AS route_name, r.route_code, p.name AS provider_name, p.code AS provider_code
+        FROM trips t
+        LEFT JOIN users u ON u.id = t.user_id
+        LEFT JOIN routes r ON r.id = t.route_id
+        LEFT JOIN transport_providers p ON p.id = r.provider_id
+    ";
+
+    private static function isIsoDate(string $value): bool
+    {
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m)) {
+            return false;
+        }
+        return checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
+    }
+
+    private function shapeTrip(array $row): array
+    {
+        return [
+            'id' => $row['id'],
+            'status' => $row['status'],
+            'start_time' => $row['start_time'],
+            'end_time' => $row['end_time'],
+            'distance_km' => $row['distance_km'] === null ? null : (float) $row['distance_km'],
+            'fare_amount' => $row['fare_amount'] === null ? null : (float) $row['fare_amount'],
+            'checkin_method' => $row['checkin_method'],
+            'checkout_method' => $row['checkout_method'],
+            'user' => ['first_name' => $row['user_first_name'], 'last_name' => $row['user_last_name'], 'email' => $row['user_email']],
+            'route' => ['name' => $row['route_name'], 'code' => $row['route_code']],
+            'driver' => ['name' => $row['provider_name'], 'code' => $row['provider_code']],
+        ];
     }
 
     /**

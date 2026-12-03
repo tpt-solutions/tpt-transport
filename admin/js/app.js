@@ -690,15 +690,9 @@ class TPTAdminApp {
      */
     async loadTrips() {
         try {
-            const params = {
-                ...this.currentFilters,
-                page: this.currentPagination.page,
-                limit: this.currentPagination.limit
-            };
-
-            const result = await apiClient.getTrips(params);
+            // The shared pager belongs to the users list, so trips show the most recent 100 in the period
+            const result = await apiClient.getTrips({ limit: 100 });
             this.updateTripsTable(result.trips);
-            this.updatePagination(result.pagination);
 
         } catch (error) {
             console.error('Failed to load trips:', error);
@@ -710,6 +704,7 @@ class TPTAdminApp {
      */
     updateTripsTable(trips) {
         const tbody = document.querySelector('#trips-table tbody');
+        if (!tbody) return;
         tbody.innerHTML = '';
 
         if (!trips || trips.length === 0) {
@@ -717,26 +712,29 @@ class TPTAdminApp {
             return;
         }
 
+        const personName = (p) => (p ? [p.first_name, p.last_name].filter(Boolean).join(' ') : '');
         trips.forEach(trip => {
             const row = document.createElement('tr');
-
             row.innerHTML = `
-                <td>${trip.id}</td>
-                <td>${trip.user?.first_name} ${trip.user?.last_name}</td>
-                <td>${trip.driver?.first_name} ${trip.driver?.last_name}</td>
-                <td>${trip.route?.name}</td>
-                <td><span class="status-badge ${trip.status}">${trip.status}</span></td>
-                <td>$${trip.fare_amount?.toFixed(2) || '0.00'}</td>
-                <td>${new Date(trip.start_time).toLocaleString()}</td>
-                <td>${trip.end_time ? new Date(trip.end_time).toLocaleString() : '-'}</td>
+                <td>${escapeHtml(trip.id)}</td>
+                <td>${escapeHtml(personName(trip.user) || trip.user?.email || '')}</td>
+                <td>${escapeHtml(trip.driver?.name || '')}</td>
+                <td>${escapeHtml(trip.route?.name || '')}</td>
+                <td><span class="status-badge ${escapeAttr(trip.status)}">${escapeHtml(trip.status)}</span></td>
+                <td>$${escapeHtml(Number(trip.fare_amount || 0).toFixed(2))}</td>
+                <td>${escapeHtml(trip.start_time ? new Date(trip.start_time).toLocaleString() : '-')}</td>
+                <td>${escapeHtml(trip.end_time ? new Date(trip.end_time).toLocaleString() : '-')}</td>
                 <td class="action-buttons">
-                    <button class="btn secondary small" onclick="adminApp.viewTrip(${trip.id})">View</button>
-                    <button class="btn primary small" onclick="adminApp.editTrip(${trip.id})">Edit</button>
+                    <button class="btn secondary small" data-trip-action="view" data-id="${escapeAttr(trip.id)}">View</button>
                 </td>
             `;
-
             tbody.appendChild(row);
         });
+
+        tbody.onclick = (event) => {
+            const button = event.target.closest('[data-trip-action="view"]');
+            if (button) this.viewTrip(button.dataset.id);
+        };
     }
 
     /**
