@@ -868,6 +868,13 @@ class TPTAdminApp {
             set('an-revenue', `$${Number(a.revenue.trip_fares).toFixed(2)}`);
             set('an-providers', String(a.providers.active));
             set('an-drivers', String(a.drivers.applications_pending));
+            const tbody = document.querySelector('#an-days-table tbody');
+            if (tbody) {
+                const days = a.trips_by_day || [];
+                tbody.innerHTML = days.length
+                    ? days.map((d) => `<tr><td>${escapeHtml(d.day)}</td><td>${escapeHtml(d.trips)}</td><td>$${escapeHtml(Number(d.fares).toFixed(2))}</td></tr>`).join('')
+                    : '<tr><td colspan="3" class="loading-cell">No completed trips in the last 14 days</td></tr>';
+            }
         } catch (error) {
             this.showNotification(error.message || 'Could not load analytics', 'error');
         }
@@ -1096,6 +1103,8 @@ class TPTAdminApp {
             const params = { limit: 100 };
             const severity = document.getElementById('log-severity-filter')?.value || 'all';
             if (severity !== 'all') params.severity = severity;
+            const source = document.getElementById('log-source-filter')?.value || 'audit';
+            if (source === 'compliance') params.source = 'compliance';
             const result = await apiClient.getAuditLogs(params);
             this.updateLogsTable((result.logs || []).map((a) => ({
                 timestamp: a.created_at,

@@ -728,6 +728,13 @@
 
                 <div class="filters-bar">
                     <div class="filter-group">
+                        <label for="log-source-filter">Source:</label>
+                        <select id="log-source-filter" class="filter-select">
+                            <option value="audit">Audit trail</option>
+                            <option value="compliance">Privacy and GDPR events</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
                         <label for="log-severity-filter">Severity:</label>
                         <select id="log-severity-filter" class="filter-select">
                             <option value="all">All</option>
@@ -775,6 +782,13 @@
                     <div class="kpi-card"><div class="kpi-label">Trip fares</div><div class="kpi-value" id="an-revenue">-</div></div>
                     <div class="kpi-card"><div class="kpi-label">Active providers</div><div class="kpi-value" id="an-providers">-</div></div>
                     <div class="kpi-card"><div class="kpi-label">Driver applications pending</div><div class="kpi-value" id="an-drivers">-</div></div>
+                </div>
+                <h3>Completed trips, last 14 days</h3>
+                <div class="data-table-container">
+                    <table id="an-days-table" class="data-table">
+                        <thead><tr><th>Day</th><th>Trips</th><th>Fares</th></tr></thead>
+                        <tbody><tr><td colspan="3" class="loading-cell">Loading...</td></tr></tbody>
+                    </table>
                 </div>
             </div>
 

@@ -493,6 +493,33 @@ class AdminController
         $limit = min(200, max(1, (int) ($request->getQuery('limit') ?? 100)));
         $where = [];
         $bind = [];
+
+        // Privacy and GDPR events are written to a second table (audit_log). ?source=compliance reads it.
+        if ($request->getQuery('source') === 'compliance') {
+            try {
+                $total = (int) $this->db->fetchOne('SELECT COUNT(*) AS c FROM audit_log')['c'];
+                $rows = $this->db->fetchAll(
+                    "SELECT a.id, a.created_at, 'compliance' AS event_category, a.action AS event_type,
+                            a.resource_type, a.resource_id, NULL AS severity, u.email AS user_email
+                     FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
+                     ORDER BY a.created_at DESC LIMIT ? OFFSET ?",
+                    [$limit, ($page - 1) * $limit]
+                );
+                return Response::success([
+                    'logs' => $rows,
+                    'pagination' => [
+                        'page' => $page,
+                        'limit' => $limit,
+                        'total' => $total,
+                        'total_pages' => max(1, (int) ceil($total / $limit)),
+                    ],
+                ]);
+            } catch (\Exception $e) {
+                $this->logger->error('Compliance log list error: ' . $e->getMessage());
+                return Response::error('Failed to load logs', 500);
+            }
+        }
+
         $severity = $request->getQuery('severity');
         if (in_array($severity, ['info', 'warning', 'error', 'critical', 'security'], true)) {
             $where[] = 'a.severity = ?';
@@ -608,8 +635,18 @@ class AdminController
                     (SELECT COUNT(*) FROM transport_providers WHERE is_active) AS providers_active,
                     (SELECT COUNT(*) FROM driver_profiles WHERE status = 'pending') AS driver_applications_pending"
             );
+            $byDay = $this->db->fetchAll(
+                "SELECT to_char(date_trunc('day', end_time), 'YYYY-MM-DD') AS day,
+                        COUNT(*) AS trips, COALESCE(SUM(fare_amount), 0) AS fares
+                 FROM trips
+                 WHERE status = 'completed' AND end_time >= NOW() - INTERVAL '14 days'
+                 GROUP BY 1 ORDER BY 1"
+            );
             return Response::success([
                 'period' => '30 days',
+                'trips_by_day' => array_map(fn ($r) => [
+                    'day' => $r['day'], 'trips' => (int) $r['trips'], 'fares' => round((float) $r['fares'], 2),
+                ], $byDay),
                 'users' => ['total' => (int) $overview['users_total'], 'new' => (int) $overview['users_new_30d']],
                 'trips' => ['completed' => (int) $overview['trips_completed_30d']],
                 'revenue' => ['trip_fares' => round((float) $overview['trip_revenue_30d'], 2), 'currency' => 'mixed (trip fare amounts)'],
