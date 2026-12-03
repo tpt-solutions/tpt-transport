@@ -131,6 +131,9 @@ class SecurityTest extends TestCase
      */
     public function testRateLimiting()
     {
+        // Start from empty counters: the per-IP policies are shared with every other test in this run
+        \TPT\Core\Database::getInstance()->execute('DELETE FROM rate_limits');
+
         $db = \TPT\Core\Database::getInstance();
         foreach (['rate_limits', 'rate_limit_policies', 'security_events'] as $table) {
             $row = $db->fetchOne("SELECT to_regclass(?) AS reg", ['public.' . $table]);
