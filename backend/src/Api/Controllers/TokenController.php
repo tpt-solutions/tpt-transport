@@ -101,7 +101,26 @@ class TokenController
             return Response::validationError($request->errors());
         }
 
+        // An unknown or malformed token id gets the same answer as a wrong code, so the endpoint
+        // does not reveal which token ids exist.
+        $generic = 'Invalid or expired activation code';
+        if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', (string) $tokenId)) {
+            return Response::error($generic, 400);
+        }
+
         try {
+            $state = $this->db->fetchOne(
+                'SELECT (activation_locked_until > CURRENT_TIMESTAMP) AS locked FROM physical_tokens WHERE id = ?',
+                [$tokenId]
+            );
+            if (!$state) {
+                return Response::error($generic, 400);
+            }
+            // Checked before the code, so a correct guess during a lock is refused too
+            if ($state['locked']) {
+                return Response::error('Too many failed attempts. Try again in 15 minutes', 429);
+            }
+
             // Verify activation code
             $activationCode = $request->input('activation_code');
             $storedCode = $this->db->fetchOne("
@@ -111,12 +130,22 @@ class TokenController
             ", [$tokenId, $activationCode]);
 
             if (!$storedCode) {
-                return Response::error('Invalid or expired activation code', 400);
+                // One atomic statement: count the failure, and lock on the fifth in a row
+                $this->db->execute("
+                    UPDATE physical_tokens
+                    SET activation_failures = activation_failures + 1,
+                        activation_locked_until = CASE WHEN activation_failures + 1 >= 5
+                            THEN CURRENT_TIMESTAMP + INTERVAL '15 minutes' ELSE activation_locked_until END
+                    WHERE id = ?
+                ", [$tokenId]);
+                return Response::error($generic, 400);
             }
 
             // Update token status
             $this->db->update('physical_tokens', [
                 'status' => 'active',
+                'activation_failures' => 0,
+                'activation_locked_until' => null,
                 'activated_at' => date('c'),
                 'activated_by_ip' => $request->input('ip_address'),
                 'device_fingerprint' => $request->input('device_fingerprint'),
@@ -532,7 +561,12 @@ class TokenController
      */
     private function generateActivationCode($tokenId)
     {
-        $code = strtoupper(substr(md5($tokenId . time() . rand()), 0, 8));
+        // 10 characters from a 32-symbol alphabet with no look-alikes (no 0/O, 1/I), drawn from a CSPRNG.
+        $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        $code = '';
+        for ($i = 0; $i < 10; $i++) {
+            $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+        }
 
         $this->db->insert('token_activation_codes', [
             'token_id' => $tokenId,
