@@ -66,7 +66,7 @@ class QRController
         }
 
         try {
-            $qrData = $this->qrCode->generateTripQR($tripId, $userId, $action, $expiryMinutes);
+            $qrData = $this->qrCode->generateTripQR($tripId, $userId, $action, ['expiry_minutes' => $expiryMinutes]);
 
             return Response::success([
                 'qr_code' => $qrData['qr_data'],
@@ -117,7 +117,7 @@ class QRController
         }
 
         try {
-            $qrData = $this->qrCode->generatePaymentQR($amount, $userId, $description, $expiryMinutes);
+            $qrData = $this->qrCode->generatePaymentQR($amount, $userId, $description, ['expiry_minutes' => $expiryMinutes]);
 
             return Response::success([
                 'qr_code' => $qrData['qr_data'],
@@ -150,8 +150,9 @@ class QRController
         $currentUserId = $request->user['id'] ?? null;
 
         try {
-            // First validate the QR code
-            $validation = $this->qrCode->validateQRCode($token);
+            // Read the type first. allow_replay keeps this check from consuming the code: validateQRCode marks
+            // a code used, and processTripQR / processPaymentQR validate (and consume) it again.
+            $validation = $this->qrCode->validateQRCode($token, ['allow_replay' => true]);
 
             if (!$validation['valid']) {
                 return Response::error($validation['error'], 400);

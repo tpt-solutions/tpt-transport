@@ -284,20 +284,20 @@ class User extends Model
     }
 
     /**
-     * Check if user has specific role
+     * Check if user has specific role. Callers pass the user id first; a fresh model has no $this->id.
      */
-    public function hasRole($roleName)
+    public function hasRole($userId, $roleName)
     {
-        $roles = array_column($this->getRoles(), 'name');
+        $roles = array_column($this->getRoles($userId), 'name');
         return in_array($roleName, $roles);
     }
 
     /**
-     * Check if user has specific permission
+     * Check if user has specific permission. Callers pass the user id first.
      */
-    public function hasPermission($permissionName)
+    public function hasPermission($userId, $permissionName)
     {
-        $permissions = array_column($this->getPermissions(), 'name');
+        $permissions = array_column($this->getPermissions($userId), 'name');
         return in_array($permissionName, $permissions);
     }
 

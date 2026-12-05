@@ -327,7 +327,8 @@ class PermissionValidator
 
         if (isset($ownershipQueries[$resourceType])) {
             $result = $this->db->fetchOne($ownershipQueries[$resourceType], [$resourceId, $userId]);
-            return $result !== null;
+            // fetch() returns false when no row matches: that is not ownership
+            return $result !== false && $result !== null;
         }
 
         return false;

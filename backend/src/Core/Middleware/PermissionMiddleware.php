@@ -244,7 +244,8 @@ class PermissionMiddleware
         }
 
         $result = $this->db->fetchOne($ownershipChecks[$resourceType], [$resourceId, $userId]);
-        return $result !== null;
+        // fetch() returns false when no row matches: that is not ownership
+        return $result !== false && $result !== null;
     }
 
     /**

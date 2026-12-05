@@ -1,6 +1,7 @@
 <?php
 namespace TPT\Api\Controllers;
 
+use DateTime;
 use TPT\Core\Request;
 use TPT\Core\Response;
 use TPT\Core\SqlExpr;
@@ -12,11 +13,11 @@ use TPT\Core\Database;
  */
 class CrowdsourcedDataController
 {
-    private $db;
+    private $database;
 
-    public function __construct($db, $auth)
+    public function __construct($database)
     {
-        $this->db = $db;
+        $this->database = $database;
     }
 
     /**
@@ -59,14 +60,14 @@ class CrowdsourcedDataController
                 'is_anonymized' => true
             ];
 
-            $locationId = $this->db->insert('crowdsourced_locations', $locationData);
+            $locationId = $this->database->insert('crowdsourced_locations', $locationData);
 
             // Check for transport detection
             $transportDetection = $this->detectTransportMode($locationData);
 
             // Update location with detection result
             if ($transportDetection['detected']) {
-                $this->db->update('crowdsourced_locations',
+                $this->database->update('crowdsourced_locations',
                     ['detected_transport' => $transportDetection['mode']],
                     'id = ?',
                     [$locationId]
@@ -183,7 +184,7 @@ class CrowdsourcedDataController
         $speedTolerance = 5; // km/h tolerance
         $timeWindow = 5; // minutes
 
-        return $this->db->fetchAll("
+        return $this->database->fetchAll("
             SELECT DISTINCT cl.user_id
             FROM crowdsourced_locations cl
             WHERE cl.recorded_at >= NOW() - INTERVAL '{$timeWindow} minutes'
@@ -201,7 +202,7 @@ class CrowdsourcedDataController
      */
     private function getAggregatedTransportData($centerLat, $centerLng, $radiusKm, $timeWindow)
     {
-        $data = $this->db->fetchAll("
+        $data = $this->database->fetchAll("
             SELECT
                 detected_transport as transport_mode,
                 COUNT(*) as count,
@@ -230,7 +231,7 @@ class CrowdsourcedDataController
     private function getLiveTransportPositions($centerLat, $centerLng, $radiusKm)
     {
         // Get live vehicle positions from provider data
-        $vehiclePositions = $this->db->fetchAll("
+        $vehiclePositions = $this->database->fetchAll("
             SELECT
                 v.id as vehicle_id,
                 v.vehicle_number,
@@ -366,7 +367,7 @@ class CrowdsourcedDataController
             return Response::error('end_time must be after start_time', 422);
         }
         $routeId = $request->input('route_id');
-        if ($routeId !== null && !$this->db->fetchOne('SELECT id FROM routes WHERE id = ?', [$routeId])) {
+        if ($routeId !== null && !$this->database->fetchOne('SELECT id FROM routes WHERE id = ?', [$routeId])) {
             return Response::error('Unknown route_id', 422);
         }
 
@@ -383,7 +384,7 @@ class CrowdsourcedDataController
                 'submitted_at' => date('c')
             ];
 
-            $trajectoryId = $this->db->insert('crowdsourced_trajectories', [
+            $trajectoryId = $this->database->insert('crowdsourced_trajectories', [
                 'user_id' => $userId,
                 'trajectory' => SqlExpr::geometry(json_encode(['type' => 'LineString', 'coordinates' => $coords])),
                 'start_time' => $trajectoryData['start_time'],
@@ -424,7 +425,7 @@ class CrowdsourcedDataController
         }
 
         // Get route geometry
-        $route = $this->db->fetchOne("
+        $route = $this->database->fetchOne("
             SELECT route_geometry FROM routes WHERE id = ?
         ", [$trajectoryData['route_id']]);
 
@@ -475,7 +476,8 @@ class CrowdsourcedDataController
     {
         $totalDistance = 0;
 
-        for ($i = 1; $i < count($trajectory); $i++) {
+        $trajectoryCount = count($trajectory);
+        for ($i = 1; $i < $trajectoryCount; $i++) {
             $point1 = $trajectory[$i - 1];
             $point2 = $trajectory[$i];
 
@@ -495,8 +497,8 @@ class CrowdsourcedDataController
      */
     private function calculateAverageSpeed($trajectory, $startTime, $endTime)
     {
-        $start = new \DateTime($startTime);
-        $end = new \DateTime($endTime);
+        $start = new DateTime($startTime);
+        $end = new DateTime($endTime);
         $durationHours = ($end->getTimestamp() - $start->getTimestamp()) / 3600;
 
         if ($durationHours <= 0) {
@@ -517,13 +519,13 @@ class CrowdsourcedDataController
         $latDelta = deg2rad($lat2 - $lat1);
         $lngDelta = deg2rad($lng2 - $lng1);
 
-        $a = sin($latDelta / 2) * sin($latDelta / 2) +
+        $haversineA = sin($latDelta / 2) * sin($latDelta / 2) +
             cos(deg2rad($lat1)) * cos(deg2rad($lat2)) *
             sin($lngDelta / 2) * sin($lngDelta / 2);
 
-        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+        $angularDistance = 2 * atan2(sqrt($haversineA), sqrt(1 - $haversineA));
 
-        return $earthRadius * $c;
+        return $earthRadius * $angularDistance;
     }
 
     /**
@@ -579,7 +581,7 @@ class CrowdsourcedDataController
     {
         $tolerance = 0.5; // 500m tolerance for start/end points
 
-        return $this->db->fetchAll("
+        return $this->database->fetchAll("
             SELECT
                 ct.*,
                 ST_AsGeoJSON(ct.trajectory) as trajectory_geojson
@@ -712,8 +714,8 @@ class CrowdsourcedDataController
      */
     private function calculateTrajectoryDuration($startTime, $endTime)
     {
-        $start = new \DateTime($startTime);
-        $end = new \DateTime($endTime);
+        $start = new DateTime($startTime);
+        $end = new DateTime($endTime);
         return ($end->getTimestamp() - $start->getTimestamp()) / 60; // minutes
     }
 
@@ -727,8 +729,8 @@ class CrowdsourcedDataController
         }
 
         $count = count($trajectories);
-        $avgLength = array_sum(array_map(function($t) {
-            return count(json_decode($t['trajectory'], true));
+        $avgLength = array_sum(array_map(function($trajectoryRow) {
+            return count(json_decode($trajectoryRow['trajectory'], true));
         }, $trajectories)) / $count;
 
         // Quality scoring
@@ -786,7 +788,7 @@ class CrowdsourcedDataController
 
         $userId = $request->user['id'];
 
-        $settings = $this->db->fetchOne("
+        $settings = $this->database->fetchOne("
             SELECT * FROM user_privacy_settings
             WHERE user_id = ?
         ", [$userId]);
@@ -844,14 +846,14 @@ class CrowdsourcedDataController
             ];
 
             // Check if settings exist
-            $existing = $this->db->fetchOne("
+            $existing = $this->database->fetchOne("
                 SELECT id FROM user_privacy_settings WHERE user_id = ?
             ", [$userId]);
 
             if ($existing) {
-                $this->db->update('user_privacy_settings', $settings, 'user_id = ?', [$userId]);
+                $this->database->update('user_privacy_settings', $settings, 'user_id = ?', [$userId]);
             } else {
-                $this->db->insert('user_privacy_settings', $settings);
+                $this->database->insert('user_privacy_settings', $settings);
             }
 
             return Response::success([

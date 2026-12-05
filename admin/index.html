@@ -60,6 +60,8 @@
                     </label>
                 </div>
 
+                <p id="login-error" class="form-error" role="alert" hidden></p>
+
                 <button type="submit" class="btn primary full-width">Sign In</button>
             </form>
 
@@ -88,10 +90,6 @@
                         <button class="search-btn" aria-label="Search">🔍</button>
                     </div>
 
-                    <button id="notifications-btn" class="notifications-btn" aria-label="Notifications">
-                        <span class="notification-badge" id="notification-count" style="display: none;">0</span>
-                        🔔
-                    </button>
 
                     <div class="user-menu">
                         <button id="user-menu-btn" class="user-menu-btn">
@@ -223,10 +221,6 @@
                 <li class="nav-item" data-page="support-agents">
                     <span class="nav-icon">👨‍💼</span>
                     <span class="nav-text">Support Agents</span>
-                </li>
-                <li class="nav-item" data-page="support-kb">
-                    <span class="nav-icon">📚</span>
-                    <span class="nav-text">Knowledge Base</span>
                 </li>
                 <li class="nav-item" data-page="support-analytics">
                     <span class="nav-icon">📊</span>
@@ -1122,87 +1116,6 @@
                     <p class="hint" id="sad-meta"></p>
                     <h4>Open tickets</h4>
                     <div id="sad-tickets"></div>
-                </div>
-            </div>
-
-            <!-- Knowledge Base Page -->
-            <div id="support-kb-page" class="page">
-                <div class="page-header">
-                    <h2>Knowledge Base</h2>
-                    <div class="page-actions">
-                        <button id="add-kb-article" class="btn primary">Add Article</button>
-                        <button id="manage-kb-categories" class="btn secondary">Categories</button>
-                    </div>
-                </div>
-
-                <div class="kb-overview">
-                    <div class="overview-cards">
-                        <div class="overview-card">
-                            <h4>Total Articles</h4>
-                            <div class="overview-value" id="total-articles">0</div>
-                        </div>
-                        <div class="overview-card">
-                            <h4>Published Articles</h4>
-                            <div class="overview-value" id="published-articles">0</div>
-                        </div>
-                        <div class="overview-card">
-                            <h4>Draft Articles</h4>
-                            <div class="overview-value" id="draft-articles">0</div>
-                        </div>
-                        <div class="overview-card">
-                            <h4>Helpful Rate</h4>
-                            <div class="overview-value" id="helpful-rate">0%</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="filters-bar">
-                    <div class="filter-group">
-                        <label for="kb-status-filter">Status:</label>
-                        <select id="kb-status-filter" class="filter-select">
-                            <option value="all">All Status</option>
-                            <option value="published">Published</option>
-                            <option value="draft">Draft</option>
-                            <option value="archived">Archived</option>
-                        </select>
-                    </div>
-
-                    <div class="filter-group">
-                        <label for="kb-category-filter">Category:</label>
-                        <select id="kb-category-filter" class="filter-select">
-                            <option value="all">All Categories</option>
-                        </select>
-                    </div>
-
-                    <div class="search-group">
-                        <input type="text" id="kb-search" placeholder="Search articles..." class="search-input">
-                    </div>
-                </div>
-
-                <div class="data-table-container">
-                    <table id="kb-articles-table" class="data-table">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Title</th>
-                                <th>Category</th>
-                                <th>Status</th>
-                                <th>Views</th>
-                                <th>Helpful</th>
-                                <th>Author</th>
-                                <th>Last Updated</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td colspan="9" class="loading-cell">
-                                    <div class="spinner small"></div>
-                                    Loading knowledge base articles...
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
                 </div>
             </div>
 

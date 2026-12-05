@@ -17,7 +17,7 @@ RUN apk add --no-cache \
     postgresql-client \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install pdo pdo_pgsql pgsql mbstring exif pcntl bcmath gd \
-    && docker-php-ext-enable opcache
+    && (php -m | grep -qi '^zend opcache' || docker-php-ext-enable opcache)
 
 # Configure OPcache for production
 RUN echo 'opcache.enable=1' >> /usr/local/etc/php/conf.d/opcache.ini \

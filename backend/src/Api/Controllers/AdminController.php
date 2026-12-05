@@ -1,6 +1,7 @@
 <?php
 namespace TPT\Api\Controllers;
 
+use TPT\Core\RBAC;
 use TPT\Core\Database;
 use TPT\Core\Auth;
 use TPT\Core\Request;
@@ -17,14 +18,14 @@ use TPT\Core\Logger;
  */
 class AdminController
 {
-    private $db;
+    private $database;
     private $auth;
     private $validator;
     private $logger;
 
-    public function __construct($db, $auth)
+    public function __construct($database, $auth)
     {
-        $this->db = $db;
+        $this->database = $database;
         $this->auth = $auth;
         $this->validator = new Validator();
         $this->logger = new Logger();
@@ -33,7 +34,7 @@ class AdminController
     /**
      * Get admin dashboard overview
      */
-    public function dashboard(Request $request, $params)
+    public function dashboard(Request $request)
     {
         if (!$this->auth->hasPermission($request, 'admin.dashboard.view')) {
             return Response::error('Unauthorized', 403);
@@ -68,23 +69,37 @@ class AdminController
      */
     public function users(Request $request, $params)
     {
-        $id = $params[0] ?? null;
+        $resourceId = $params[0] ?? null;
         $action = $params[1] ?? null;
         $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-        if ($id === null) {
+        if ($resourceId === null) {
+            if ($method !== 'GET') {
+                return Response::error('Method not allowed for this resource', 405);
+            }
             return $this->listUsers($request);
         }
+        // /admin/users/me is the caller, not a user ID. Without this it reached the UUID lookup and failed.
+        if ($resourceId === 'me' && $action === null) {
+            if ($method !== 'GET') {
+                return Response::error('Method not allowed for this resource', 405);
+            }
+            return $this->ownProfile($request);
+        }
         if ($action === 'suspend' || $action === 'reactivate') {
-            return $this->setUserActive($request, $id, $action, $method);
+            return $this->setUserActive($request, $resourceId, $action, $method);
         }
         if ($action !== null) {
             return Response::error('Action not found', 404);
         }
         if ($method === 'PUT') {
-            return $this->updateUser($request, [$id]);
+            return $this->updateUser($request, [$resourceId]);
         }
-        return $this->userDetail($request, $id);
+        if ($method !== 'GET') {
+            // Without this, POST fell through to the list and answered 200 with nothing created
+            return Response::error('Method not allowed for this resource', 405);
+        }
+        return $this->userDetail($request, $resourceId);
     }
 
     private function listUsers(Request $request)
@@ -117,7 +132,7 @@ class AdminController
             }
 
             // No phone number: it is stored encrypted and is not needed to list accounts
-            $users = $this->db->fetchAll("
+            $users = $this->database->fetchAll("
                 SELECT u.id, u.email, u.first_name, u.last_name, u.is_active,
                        u.email_verified, u.phone_verified, u.created_at, u.last_login_at AS last_login,
                        (SELECT r.name FROM user_roles ur JOIN roles r ON r.id = ur.role_id
@@ -136,7 +151,7 @@ class AdminController
             }
             unset($user);
 
-            $total = $this->db->fetchOne("
+            $total = $this->database->fetchOne("
                 SELECT COUNT(*) as count FROM users WHERE 1=1 {$whereClause}
             ", $params)['count'];
 
@@ -160,7 +175,25 @@ class AdminController
         if (!$this->auth->hasPermission($request, 'admin.users.view')) {
             return Response::error('Unauthorized', 403);
         }
-        $user = $this->db->fetchOne(
+        return $this->userDetailResponse($userId);
+    }
+
+    /**
+     * The signed-in user's own profile (GET /admin/users/me). Any authenticated user may read their
+     * own record, so this needs no users.view permission.
+     */
+    private function ownProfile(Request $request)
+    {
+        $userId = $request->user['id'] ?? null;
+        if (!$userId) {
+            return Response::error('Unauthorized', 401);
+        }
+        return $this->userDetailResponse($userId);
+    }
+
+    private function userDetailResponse($userId)
+    {
+        $user = $this->database->fetchOne(
             "SELECT id, email, first_name, last_name, is_active, email_verified, phone_verified,
                     created_at, last_login_at AS last_login
              FROM users WHERE id = ?",
@@ -169,12 +202,12 @@ class AdminController
         if (!$user) {
             return Response::error('User not found', 404);
         }
-        $user['roles'] = array_column($this->db->fetchAll(
+        $user['roles'] = array_column($this->database->fetchAll(
             'SELECT r.name FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? ORDER BY r.name',
             [$userId]
         ), 'name');
         $user['status'] = $user['is_active'] ? 'active' : 'suspended';
-        $balance = $this->db->fetchOne("SELECT COALESCE(SUM(amount), 0) AS b FROM balances WHERE user_id = ? AND currency = 'USD'", [$userId]);
+        $balance = $this->database->fetchOne("SELECT COALESCE(SUM(amount), 0) AS b FROM balances WHERE user_id = ? AND currency = 'USD'", [$userId]);
         $user['balance'] = (float) $balance['b'];
         return Response::success($user);
     }
@@ -198,29 +231,29 @@ class AdminController
         }
 
         try {
-            $this->db->beginTransaction();
-            $updated = $this->db->fetchOne(
+            $this->database->beginTransaction();
+            $updated = $this->database->fetchOne(
                 'UPDATE users SET is_active = ? WHERE id = ? RETURNING id',
                 [!$suspend, $userId]
             );
             if (!$updated) {
-                $this->db->rollback();
+                $this->database->rollback();
                 return Response::error('User not found', 404);
             }
             if ($suspend) {
                 // Access tokens are short-lived JWTs; ending the refresh sessions stops renewal
-                $this->db->execute(
+                $this->database->execute(
                     "UPDATE refresh_tokens SET is_valid = false, revoked_at = CURRENT_TIMESTAMP,
                             revoked_reason = ? WHERE user_id = ? AND is_valid = true",
                     ['account suspended: ' . substr($reason, 0, 200), $userId]
                 );
             }
-            $this->db->commit();
+            $this->database->commit();
             $this->logger->info("User {$userId} " . ($suspend ? 'suspended' : 'reactivated') . " by " . $request->user['id']);
             return Response::success(['id' => $userId, 'status' => $suspend ? 'suspended' : 'active'],
                 $suspend ? 'User suspended' : 'User reactivated');
         } catch (\Exception $e) {
-            $this->db->rollback();
+            $this->database->rollback();
             $this->logger->error('User status error: ' . $e->getMessage());
             return Response::error('Failed to update user', 500);
         }
@@ -255,7 +288,7 @@ class AdminController
                 return Response::error('No valid fields to update', 400);
             }
 
-            $result = $this->db->update('users', $updateData, 'id = ?', [$userId]);
+            $result = $this->database->update('users', $updateData, 'id = ?', [$userId]);
 
             if ($result) {
                 $this->logger->info("User {$userId} updated by admin");
@@ -287,14 +320,14 @@ class AdminController
         $roleId = $params[0] ?? null;
         try {
             if ($roleId !== null) {
-                $role = $this->db->fetchOne(
+                $role = $this->database->fetchOne(
                     'SELECT id, name, description, is_system_role, hierarchy_level FROM roles WHERE id = ?',
                     [$roleId]
                 );
                 if (!$role) {
                     return Response::error('Role not found', 404);
                 }
-                $role['permissions'] = array_column($this->db->fetchAll(
+                $role['permissions'] = array_column($this->database->fetchAll(
                     'SELECT p.name FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id
                      WHERE rp.role_id = ? ORDER BY p.name',
                     [$roleId]
@@ -302,7 +335,7 @@ class AdminController
                 return Response::success($role);
             }
 
-            $rows = $this->db->fetchAll(
+            $rows = $this->database->fetchAll(
                 "SELECT r.id, r.name, r.description, r.is_system_role, r.hierarchy_level,
                         (SELECT COUNT(*) FROM role_permissions rp WHERE rp.role_id = r.id) AS permissions_count,
                         (SELECT COUNT(*) FROM user_roles ur WHERE ur.role_id = r.id) AS users_count
@@ -332,7 +365,7 @@ class AdminController
         $groupId = $params[0] ?? null;
         try {
             if ($groupId !== null) {
-                $group = $this->db->fetchOne(
+                $group = $this->database->fetchOne(
                     "SELECT g.id, g.name, g.type, g.description, g.max_members, g.is_active, g.created_at,
                             o.email AS owner_email
                      FROM groups g LEFT JOIN users o ON o.id = g.owner_id WHERE g.id = ?",
@@ -341,7 +374,7 @@ class AdminController
                 if (!$group) {
                     return Response::error('Group not found', 404);
                 }
-                $group['members'] = $this->db->fetchAll(
+                $group['members'] = $this->database->fetchAll(
                     "SELECT gm.role, gm.joined_at, gm.is_active, u.first_name, u.last_name, u.email
                      FROM group_members gm JOIN users u ON u.id = gm.user_id
                      WHERE gm.group_id = ? ORDER BY gm.joined_at",
@@ -352,8 +385,8 @@ class AdminController
 
             $page = max(1, (int) ($request->getQuery('page') ?? 1));
             $limit = min(100, max(1, (int) ($request->getQuery('limit') ?? 50)));
-            $total = (int) $this->db->fetchOne('SELECT COUNT(*) AS c FROM groups')['c'];
-            $rows = $this->db->fetchAll(
+            $total = (int) $this->database->fetchOne('SELECT COUNT(*) AS c FROM groups')['c'];
+            $rows = $this->database->fetchAll(
                 "SELECT g.id, g.name, g.type, g.max_members, g.is_active, g.created_at, o.email AS owner_email,
                         (SELECT COUNT(*) FROM group_members gm WHERE gm.group_id = g.id AND gm.is_active) AS members_count
                  FROM groups g LEFT JOIN users o ON o.id = g.owner_id
@@ -379,7 +412,7 @@ class AdminController
      * Backups, under /admin/backup (admin.backup.view). The platform has no backup mechanism yet, so this reports
      * that and lists nothing. Creating, restoring and deleting backups return 501 rather than pretending to work.
      */
-    public function backup(Request $request, $params)
+    public function backup(Request $request)
     {
         if (!$this->auth->hasPermission($request, 'admin.backup.view')) {
             return Response::error('Unauthorized', 403);
@@ -403,54 +436,93 @@ class AdminController
     public function support($request, $params)
     {
         $action = $params[0] ?? null;
-        // Tickets and agents: the support dashboard's own actions, which check support.ticket.view_all themselves
-        // Replying to a ticket: the support dashboard's addMessage, which checks its own permission
+        $isGet = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET';
+
         if ($action === 'tickets' && isset($params[1]) && ($params[2] ?? null) === 'messages') {
-            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-                return Response::error('Method not allowed', 405);
-            }
-            return (new SupportAdminController())->addMessage($request, $params[1]);
+            return $this->supportTicketMessage($request, $params);
         }
-        // One agent: their record and open tickets (read only)
-        if ($action === 'agents' && isset($params[1]) && ($params[2] ?? null) === null && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
-            if (!(new \TPT\Core\RBAC($this->db))->hasPermission($request->user['id'] ?? '', 'support.ticket.view_all')) {
-                return Response::error('Unauthorized', 403);
-            }
-            $agent = $this->db->fetchOne(
-                "SELECT sa.id, sa.user_id, sa.is_active, sa.max_concurrent_tickets, sa.current_ticket_count,
-                        sa.total_tickets_handled, sa.average_response_time, sa.average_resolution_time,
-                        sa.satisfaction_rating, u.name, u.email
-                 FROM support_agents sa JOIN users u ON u.id = sa.user_id WHERE sa.id = ?",
-                [$params[1]]
-            );
-            if (!$agent) {
-                return Response::error('Agent not found', 404);
-            }
-            $agent['open_tickets'] = $this->db->fetchAll(
-                "SELECT ticket_number, subject, status, priority, created_at FROM support_tickets
-                 WHERE assigned_agent_id = ? AND status NOT IN ('resolved', 'closed')
-                 ORDER BY created_at DESC LIMIT 20",
-                [$agent['user_id']]
-            );
-            return Response::success($agent);
+        if ($action === 'agents' && isset($params[1]) && ($params[2] ?? null) === null && $isGet) {
+            return $this->supportAgentDetail($request, $params[1]);
         }
-        if (in_array($action, ['tickets', 'agents'], true) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
-            $support = new SupportAdminController();
-            if ($action === 'agents' && ($params[1] ?? null) === null) {
-                return $support->getAgents($request);
-            }
-            if ($action === 'tickets' && ($params[1] ?? null) === null) {
-                return $support->getAllTickets($request);
-            }
-            if ($action === 'tickets' && isset($params[1]) && ($params[2] ?? null) === null) {
-                return $support->getTicket($request, $params[1]);
-            }
+        if (in_array($action, ['tickets', 'agents'], true) && $isGet) {
+            return $this->supportListing($request, $action, $params);
+        }
+        return $this->supportAnalyticsRoute($request, $params);
+    }
+
+    /**
+     * Only the bare analytics action is routed; anything else is a 404
+     */
+    private function supportAnalyticsRoute($request, $params)
+    {
+        if (($params[0] ?? null) !== 'analytics' || ($params[1] ?? null) !== null) {
             return Response::error('Action not found', 404);
         }
-        if ($action !== 'analytics' || ($params[1] ?? null) !== null) {
-            return Response::error('Action not found', 404);
+        return $this->supportAnalytics($request);
+    }
+
+    /**
+     * Reply to a ticket. The support dashboard's addMessage checks its own permission.
+     */
+    private function supportTicketMessage($request, $params)
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            return Response::error('Method not allowed', 405);
         }
-        if (!(new \TPT\Core\RBAC($this->db))->hasPermission($request->user['id'] ?? '', 'support.ticket.view_all')) {
+        return (new SupportAdminController())->addMessage($request, $params[1]);
+    }
+
+    /**
+     * One agent: their record and open tickets (read only)
+     */
+    private function supportAgentDetail($request, $agentId)
+    {
+        if (!(new RBAC($this->database))->hasPermission($request->user['id'] ?? '', 'support.ticket.view_all')) {
+            return Response::error('Unauthorized', 403);
+        }
+        $agent = $this->database->fetchOne(
+            "SELECT sa.id, sa.user_id, sa.is_active, sa.max_concurrent_tickets, sa.current_ticket_count,
+                    sa.total_tickets_handled, sa.average_response_time, sa.average_resolution_time,
+                    sa.satisfaction_rating, u.name, u.email
+             FROM support_agents sa JOIN users u ON u.id = sa.user_id WHERE sa.id = ?",
+            [$agentId]
+        );
+        if (!$agent) {
+            return Response::error('Agent not found', 404);
+        }
+        $agent['open_tickets'] = $this->database->fetchAll(
+            "SELECT ticket_number, subject, status, priority, created_at FROM support_tickets
+             WHERE assigned_agent_id = ? AND status NOT IN ('resolved', 'closed')
+             ORDER BY created_at DESC LIMIT 20",
+            [$agent['user_id']]
+        );
+        return Response::success($agent);
+    }
+
+    /**
+     * Ticket and agent lists. The support dashboard's own actions check support.ticket.view_all themselves.
+     */
+    private function supportListing($request, $action, $params)
+    {
+        $support = new SupportAdminController();
+        if ($action === 'agents' && ($params[1] ?? null) === null) {
+            return $support->getAgents($request);
+        }
+        if ($action === 'tickets' && ($params[1] ?? null) === null) {
+            return $support->getAllTickets($request);
+        }
+        if ($action === 'tickets' && isset($params[1]) && ($params[2] ?? null) === null) {
+            return $support->getTicket($request, $params[1]);
+        }
+        return Response::error('Action not found', 404);
+    }
+
+    /**
+     * Support analytics KPIs for a 7d, 30d or 90d timeframe
+     */
+    private function supportAnalytics($request)
+    {
+        if (!(new RBAC($this->database))->hasPermission($request->user['id'] ?? '', 'support.ticket.view_all')) {
             return Response::error('Unauthorized', 403);
         }
 
@@ -461,7 +533,7 @@ class AdminController
 
         try {
             $window = "created_at >= NOW() - INTERVAL '{$days} days'";
-            $kpi = $this->db->fetchOne(
+            $kpi = $this->database->fetchOne(
                 "SELECT
                     COUNT(*) AS opened,
                     COUNT(*) FILTER (WHERE resolved_at IS NOT NULL AND resolved_at >= NOW() - INTERVAL '{$days} days') AS resolved_in_window,
@@ -474,14 +546,14 @@ class AdminController
                                        AND due_date < NOW()) AS overdue_now
                  FROM support_tickets WHERE {$window}"
             );
-            $byCategory = $this->db->fetchAll(
+            $byCategory = $this->database->fetchAll(
                 "SELECT c.name, COUNT(*) AS tickets
                  FROM support_tickets t LEFT JOIN support_categories c ON c.id = t.category_id
                  WHERE t.{$window}
                  GROUP BY c.name ORDER BY tickets DESC LIMIT 10"
             );
 
-            $round = fn ($v, $p = 1) => $v === null ? null : round((float) $v, $p);
+            $round = fn ($value, $precision = 1) => $value === null ? null : round((float) $value, $precision);
             $slaDenominator = (int) $kpi['resolved_with_due_date'];
             return Response::success([
                 'timeframe' => $request->getQuery('timeframe') ?? '30d',
@@ -528,8 +600,8 @@ class AdminController
         // Privacy and GDPR events are written to a second table (audit_log). ?source=compliance reads it.
         if ($request->getQuery('source') === 'compliance') {
             try {
-                $total = (int) $this->db->fetchOne('SELECT COUNT(*) AS c FROM audit_log')['c'];
-                $rows = $this->db->fetchAll(
+                $total = (int) $this->database->fetchOne('SELECT COUNT(*) AS c FROM audit_log')['c'];
+                $rows = $this->database->fetchAll(
                     "SELECT a.id, a.created_at, 'compliance' AS event_category, a.action AS event_type,
                             a.resource_type, a.resource_id, NULL AS severity, u.email AS user_email
                      FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
@@ -559,8 +631,8 @@ class AdminController
         $clause = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
         try {
-            $total = (int) $this->db->fetchOne("SELECT COUNT(*) AS c FROM audit_logs a {$clause}", $bind)['c'];
-            $rows = $this->db->fetchAll(
+            $total = (int) $this->database->fetchOne("SELECT COUNT(*) AS c FROM audit_logs a {$clause}", $bind)['c'];
+            $rows = $this->database->fetchAll(
                 "SELECT a.id, a.created_at, a.severity, a.event_category, a.event_type, a.action,
                         a.resource_type, a.resource_id, a.response_status, a.api_endpoint, a.http_method,
                         u.email AS user_email
@@ -615,7 +687,7 @@ class AdminController
         $cols = 'id, code, name, country, state_province, timezone, population, area_sq_km, currency, is_active, created_at';
         try {
             if ($cityId !== null) {
-                $city = $this->db->fetchOne("SELECT {$cols} FROM cities WHERE id = ?", [$cityId]);
+                $city = $this->database->fetchOne("SELECT {$cols} FROM cities WHERE id = ?", [$cityId]);
                 return $city ? Response::success($city) : Response::error('City not found', 404);
             }
 
@@ -635,8 +707,8 @@ class AdminController
             }
             $clause = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
-            $total = (int) $this->db->fetchOne("SELECT COUNT(*) AS c FROM cities {$clause}", $bind)['c'];
-            $rows = $this->db->fetchAll(
+            $total = (int) $this->database->fetchOne("SELECT COUNT(*) AS c FROM cities {$clause}", $bind)['c'];
+            $rows = $this->database->fetchAll(
                 "SELECT {$cols} FROM cities {$clause} ORDER BY name LIMIT ? OFFSET ?",
                 array_merge($bind, [$limit, ($page - 1) * $limit])
             );
@@ -663,10 +735,10 @@ class AdminController
             return Response::error('The city is not valid', 422, $errors);
         }
         try {
-            if ($this->db->fetchOne('SELECT id FROM cities WHERE code = ?', [$template['code']])) {
+            if ($this->database->fetchOne('SELECT id FROM cities WHERE code = ?', [$template['code']])) {
                 return Response::error("A city with code {$template['code']} already exists", 409);
             }
-            $row = $this->db->fetchOne(
+            $row = $this->database->fetchOne(
                 'INSERT INTO cities (code, name, country, state_province, timezone, currency, population, area_sq_km, is_active)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                  RETURNING id',
@@ -677,7 +749,7 @@ class AdminController
                 ]
             );
             $this->logger->info("City {$template['code']} added by " . $request->user['id']);
-            return Response::success($this->db->fetchOne(
+            return Response::success($this->database->fetchOne(
                 'SELECT id, code, name, country, state_province, timezone, population, area_sq_km, currency, is_active FROM cities WHERE id = ?',
                 [$row['id']]
             ), 'City added', 201);
@@ -695,7 +767,7 @@ class AdminController
             return Response::error('Nothing to change', 422);
         }
         try {
-            $current = $this->db->fetchOne(
+            $current = $this->database->fetchOne(
                 'SELECT id, code, name, country, state_province, timezone, population, area_sq_km, currency, is_active
                  FROM cities WHERE id = ?',
                 [$cityId]
@@ -713,9 +785,9 @@ class AdminController
             if ($errors) {
                 return Response::error('The change leaves the city invalid', 422, $errors);
             }
-            $this->db->update('cities', $changes, 'id = ?', [$cityId]);
+            $this->database->update('cities', $changes, 'id = ?', [$cityId]);
             $this->logger->info("City {$current['code']} changed by " . $request->user['id'] . ': ' . implode(',', array_keys($changes)));
-            return Response::success($this->db->fetchOne(
+            return Response::success($this->database->fetchOne(
                 'SELECT id, code, name, country, state_province, timezone, population, area_sq_km, currency, is_active FROM cities WHERE id = ?',
                 [$cityId]
             ), 'City updated');
@@ -739,7 +811,7 @@ class AdminController
             return Response::error('Action not found', 404);
         }
         try {
-            $overview = $this->db->fetchOne(
+            $overview = $this->database->fetchOne(
                 "SELECT
                     (SELECT COUNT(*) FROM users) AS users_total,
                     (SELECT COUNT(*) FROM users WHERE created_at >= NOW() - INTERVAL '30 days') AS users_new_30d,
@@ -748,14 +820,14 @@ class AdminController
                     (SELECT COUNT(*) FROM transport_providers WHERE is_active) AS providers_active,
                     (SELECT COUNT(*) FROM driver_profiles WHERE status = 'pending') AS driver_applications_pending"
             );
-            $byDay = $this->db->fetchAll(
+            $byDay = $this->database->fetchAll(
                 "SELECT to_char(date_trunc('day', end_time), 'YYYY-MM-DD') AS day,
                         COUNT(*) AS trips, COALESCE(SUM(fare_amount), 0) AS fares
                  FROM trips
                  WHERE status = 'completed' AND end_time >= NOW() - INTERVAL '14 days'
                  GROUP BY 1 ORDER BY 1"
             );
-            $byProvider = $this->db->fetchAll(
+            $byProvider = $this->database->fetchAll(
                 "SELECT p.name, p.code, COUNT(t.id) AS trips, COALESCE(SUM(t.fare_amount), 0) AS fares
                  FROM transport_providers p
                  LEFT JOIN routes r ON r.provider_id = p.id
@@ -765,7 +837,7 @@ class AdminController
                  ORDER BY trips DESC, p.name
                  LIMIT 50"
             );
-            $byRoute = $this->db->fetchAll(
+            $byRoute = $this->database->fetchAll(
                 "SELECT r.route_code, r.name, p.code AS provider_code, COUNT(t.id) AS trips,
                         COALESCE(SUM(t.fare_amount), 0) AS fares
                  FROM routes r
@@ -778,16 +850,16 @@ class AdminController
             );
             return Response::success([
                 'period' => '30 days',
-                'routes_breakdown' => array_map(fn ($r) => [
-                    'route_code' => $r['route_code'], 'name' => $r['name'], 'provider_code' => $r['provider_code'],
-                    'trips' => (int) $r['trips'], 'fares' => round((float) $r['fares'], 2),
+                'routes_breakdown' => array_map(fn ($item) => [
+                    'route_code' => $item['route_code'], 'name' => $item['name'], 'provider_code' => $item['provider_code'],
+                    'trips' => (int) $item['trips'], 'fares' => round((float) $item['fares'], 2),
                 ], $byRoute),
-                'providers_breakdown' => array_map(fn ($r) => [
-                    'name' => $r['name'], 'code' => $r['code'],
-                    'trips' => (int) $r['trips'], 'fares' => round((float) $r['fares'], 2),
+                'providers_breakdown' => array_map(fn ($item) => [
+                    'name' => $item['name'], 'code' => $item['code'],
+                    'trips' => (int) $item['trips'], 'fares' => round((float) $item['fares'], 2),
                 ], $byProvider),
-                'trips_by_day' => array_map(fn ($r) => [
-                    'day' => $r['day'], 'trips' => (int) $r['trips'], 'fares' => round((float) $r['fares'], 2),
+                'trips_by_day' => array_map(fn ($item) => [
+                    'day' => $item['day'], 'trips' => (int) $item['trips'], 'fares' => round((float) $item['fares'], 2),
                 ], $byDay),
                 'users' => ['total' => (int) $overview['users_total'], 'new' => (int) $overview['users_new_30d']],
                 'trips' => ['completed' => (int) $overview['trips_completed_30d']],
@@ -823,7 +895,7 @@ class AdminController
         try {
             if ($routeId === null) {
                 if ($method === 'POST') {
-                    $route = RouteAdmin::create($this->db, (array) $request->getBody());
+                    $route = RouteAdmin::create($this->database, (array) $request->getBody());
                     return Response::success($route, 'Route created', 201);
                 }
                 if ($method !== 'GET') {
@@ -831,22 +903,22 @@ class AdminController
                 }
                 $page = (int) ($request->getQuery('page') ?? 1);
                 $limit = (int) ($request->getQuery('limit') ?? 50);
-                return Response::success(RouteAdmin::list($this->db, $page, $limit));
+                return Response::success(RouteAdmin::list($this->database, $page, $limit));
             }
 
             if (($params[1] ?? null) !== null) {
                 return Response::error('Action not found', 404);
             }
             if ($method === 'GET') {
-                $route = RouteAdmin::detail($this->db, $routeId);
+                $route = RouteAdmin::detail($this->database, $routeId);
                 return $route ? Response::success($route) : Response::error('Route not found', 404);
             }
             if ($method === 'PUT') {
-                $route = RouteAdmin::update($this->db, $routeId, (array) $request->getBody());
+                $route = RouteAdmin::update($this->database, $routeId, (array) $request->getBody());
                 return $route ? Response::success($route, 'Route updated') : Response::error('Route not found', 404);
             }
             if ($method === 'DELETE') {
-                $route = RouteAdmin::update($this->db, $routeId, ['is_active' => false]);
+                $route = RouteAdmin::update($this->database, $routeId, ['is_active' => false]);
                 return $route ? Response::success($route, 'Route deactivated') : Response::error('Route not found', 404);
             }
             return Response::error('Method not allowed', 405);
@@ -879,7 +951,7 @@ class AdminController
             if (($params[1] ?? null) !== null) {
                 return Response::error('Action not found', 404);
             }
-            $row = $this->db->fetchOne(self::TRIP_SELECT . ' WHERE t.id = ?', [$tripId]);
+            $row = $this->database->fetchOne(self::TRIP_SELECT . ' WHERE t.id = ?', [$tripId]);
             return $row ? Response::success($this->shapeTrip($row)) : Response::error('Trip not found', 404);
         }
 
@@ -909,16 +981,16 @@ class AdminController
             }
             $clause = 'WHERE ' . implode(' AND ', $where);
 
-            $total = (int) $this->db->fetchOne(
+            $total = (int) $this->database->fetchOne(
                 "SELECT COUNT(*) AS c FROM trips t LEFT JOIN routes r ON r.id = t.route_id {$clause}",
                 $bind
             )['c'];
-            $rows = $this->db->fetchAll(
+            $rows = $this->database->fetchAll(
                 self::TRIP_SELECT . " {$clause} ORDER BY t.start_time DESC LIMIT ? OFFSET ?",
                 array_merge($bind, [$limit, ($page - 1) * $limit])
             );
 
-            $stats = $this->db->fetchOne(
+            $stats = $this->database->fetchOne(
                 "SELECT COUNT(*) AS total_trips, COALESCE(SUM(t.distance_km), 0) AS total_distance,
                         COALESCE(SUM(t.fare_amount), 0) AS total_revenue, COALESCE(AVG(t.fare_amount), 0) AS avg_fare,
                         COUNT(DISTINCT t.user_id) AS unique_users
@@ -956,10 +1028,10 @@ class AdminController
 
     private static function isIsoDate(string $value): bool
     {
-        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m)) {
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $matches)) {
             return false;
         }
-        return checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
+        return checkdate((int) $matches[2], (int) $matches[3], (int) $matches[1]);
     }
 
     private function shapeTrip(array $row): array
@@ -992,8 +1064,13 @@ class AdminController
         }
 
         $providerId = $params[0] ?? null;
-        if ($providerId !== null && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'PUT') {
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+        if ($providerId !== null && $method === 'PUT') {
             return $this->updateProvider($request, [$providerId]);
+        }
+        if ($method !== 'GET') {
+            // POST here used to fall through to the list and answer 200 with nothing created
+            return Response::error('Method not allowed for this resource', 405);
         }
         $select = "
             SELECT p.id, p.code, p.name, p.type, p.website, p.contact_email, p.contact_phone,
@@ -1010,11 +1087,11 @@ class AdminController
                 if (($params[1] ?? null) !== null) {
                     return Response::error('Action not found', 404);
                 }
-                $provider = $this->db->fetchOne($select . ' WHERE p.id = ?', [$providerId]);
+                $provider = $this->database->fetchOne($select . ' WHERE p.id = ?', [$providerId]);
                 return $provider ? Response::success($provider) : Response::error('Provider not found', 404);
             }
 
-            $providers = $this->db->fetchAll($select . ' ORDER BY p.created_at DESC LIMIT 200');
+            $providers = $this->database->fetchAll($select . ' ORDER BY p.created_at DESC LIMIT 200');
             return Response::success(['providers' => $providers]);
         } catch (\Exception $e) {
             $this->logger->error('Providers list error: ' . $e->getMessage());
@@ -1052,7 +1129,7 @@ class AdminController
                 return Response::error('No valid fields to update', 400);
             }
 
-            $result = $this->db->update('transport_providers', $updateData, 'id = ?', [$providerId]);
+            $result = $this->database->update('transport_providers', $updateData, 'id = ?', [$providerId]);
 
             if ($result) {
                 $this->logger->info("Provider {$providerId} updated by admin");
@@ -1091,7 +1168,7 @@ class AdminController
             if (!is_bool($request->input('is_active'))) {
                 return Response::error('is_active must be true or false', 422);
             }
-            $updated = $this->db->fetchOne('UPDATE fare_schemes SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? RETURNING id', [$request->input('is_active'), $schemeId]);
+            $updated = $this->database->fetchOne('UPDATE fare_schemes SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? RETURNING id', [$request->input('is_active'), $schemeId]);
             return $updated ? Response::success($this->shapeScheme($this->schemeRow($schemeId)), 'Fare scheme updated') : Response::error('Fare scheme not found', 404);
         }
         if ($method !== 'GET') {
@@ -1108,7 +1185,7 @@ class AdminController
                     return Response::error('Fare scheme not found', 404);
                 }
                 $scheme = $this->shapeScheme($row);
-                $scheme['rules'] = $this->db->fetchAll(
+                $scheme['rules'] = $this->database->fetchAll(
                     'SELECT id, route_id, user_category, base_fare, per_km_rate, minimum_fare, maximum_fare,
                             discount_percentage, is_active, created_at
                      FROM fare_rules WHERE scheme_id = ? ORDER BY created_at',
@@ -1117,7 +1194,7 @@ class AdminController
                 return Response::success($scheme);
             }
 
-            $rows = $this->db->fetchAll(
+            $rows = $this->database->fetchAll(
                 "SELECT fs.id, fs.name, fs.description, fs.is_global, fs.is_active, fs.valid_from, fs.valid_until,
                         fs.created_at, p.name AS provider_name, p.code AS provider_code,
                         (SELECT COUNT(*) FROM fare_rules fr WHERE fr.scheme_id = fs.id) AS rules_count
@@ -1126,7 +1203,7 @@ class AdminController
                  ORDER BY fs.created_at DESC
                  LIMIT 200"
             );
-            return Response::success(['schemes' => array_map(fn ($r) => $this->shapeScheme($r), $rows)]);
+            return Response::success(['schemes' => array_map(fn ($item) => $this->shapeScheme($item), $rows)]);
         } catch (\Exception $e) {
             $this->logger->error('Fare schemes error: ' . $e->getMessage());
             return Response::error('Failed to load fare schemes', 500);
@@ -1135,7 +1212,7 @@ class AdminController
 
     private function schemeRow($schemeId)
     {
-        return $this->db->fetchOne(
+        return $this->database->fetchOne(
             "SELECT fs.id, fs.name, fs.description, fs.is_global, fs.is_active, fs.valid_from, fs.valid_until,
                     fs.created_at, p.name AS provider_name, p.code AS provider_code,
                     (SELECT COUNT(*) FROM fare_rules fr WHERE fr.scheme_id = fs.id) AS rules_count
@@ -1163,7 +1240,7 @@ class AdminController
      * configured, never the values, and never a secret. Settings are changed in the environment and the app
      * restarted: nothing here is stored or enforced in the database.
      */
-    public function config(Request $request, $params)
+    public function config(Request $request)
     {
         if (!$this->auth->hasPermission($request, 'admin.config.view')) {
             return Response::error('Unauthorized', 403);
@@ -1171,7 +1248,7 @@ class AdminController
 
         $set = fn (string $name) => (string) getenv($name) !== '';
         try {
-            $webhookProviders = (int) $this->db->fetchOne(
+            $webhookProviders = (int) $this->database->fetchOne(
                 'SELECT COUNT(*) AS c FROM transport_providers WHERE webhook_secret_encrypted IS NOT NULL'
             )['c'];
 
@@ -1209,7 +1286,7 @@ class AdminController
      * Settings cannot be changed from the admin screens: they live in the server environment. Refused with 501,
      * so nothing claims to have been saved.
      */
-    public function updateConfig(Request $request, $params)
+    public function updateConfig(Request $request)
     {
         if (!$this->auth->hasPermission($request, 'admin.config.update')) {
             return Response::error('Unauthorized', 403);
@@ -1259,7 +1336,7 @@ class AdminController
                 $params[] = $action;
             }
 
-            $logs = $this->db->fetchAll("
+            $logs = $this->database->fetchAll("
                 SELECT
                     a.*,
                     u.email as user_email,
@@ -1272,7 +1349,7 @@ class AdminController
                 LIMIT ? OFFSET ?
             ", array_merge($params, [$limit, $offset]));
 
-            $total = $this->db->fetchOne("
+            $total = $this->database->fetchOne("
                 SELECT COUNT(*) as count FROM audit_log a WHERE 1=1 {$whereClause}
             ", $params)['count'];
 
@@ -1294,7 +1371,7 @@ class AdminController
     /**
      * Bulk operations on users
      */
-    public function bulkUsers(Request $request, $params)
+    public function bulkUsers(Request $request)
     {
         if (!$this->auth->hasPermission($request, 'admin.users.bulk')) {
             return Response::error('Unauthorized', 403);
@@ -1314,14 +1391,14 @@ class AdminController
 
             switch ($operation) {
                 case 'activate':
-                    $affected = $this->db->execute(
+                    $affected = $this->database->execute(
                         "UPDATE users SET is_active = true WHERE id IN ({$placeholders})",
                         $userIds
                     );
                     break;
 
                 case 'deactivate':
-                    $affected = $this->db->execute(
+                    $affected = $this->database->execute(
                         "UPDATE users SET is_active = false WHERE id IN ({$placeholders})",
                         $userIds
                     );
@@ -1329,7 +1406,7 @@ class AdminController
 
                 case 'delete':
                     // Soft delete by deactivating
-                    $affected = $this->db->execute(
+                    $affected = $this->database->execute(
                         "UPDATE users SET is_active = false WHERE id IN ({$placeholders})",
                         $userIds
                     );
@@ -1354,7 +1431,7 @@ class AdminController
 
     private function getUserStats()
     {
-        return $this->db->fetchOne("
+        return $this->database->fetchOne("
             SELECT
                 COUNT(*) as total,
                 COUNT(CASE WHEN is_active = true THEN 1 END) as active,
@@ -1366,7 +1443,7 @@ class AdminController
 
     private function getTripStats()
     {
-        return $this->db->fetchOne("
+        return $this->database->fetchOne("
             SELECT
                 COUNT(*) as total,
                 COUNT(CASE WHEN status = 'active' THEN 1 END) as active,
@@ -1381,7 +1458,7 @@ class AdminController
 
     private function getRevenueStats()
     {
-        return $this->db->fetchOne("
+        return $this->database->fetchOne("
             SELECT
                 SUM(amount) as total,
                 SUM(CASE WHEN DATE(created_at) = CURRENT_DATE THEN amount END) as today,
@@ -1395,7 +1472,7 @@ class AdminController
 
     private function getProviderStats()
     {
-        return $this->db->fetchOne("
+        return $this->database->fetchOne("
             SELECT
                 COUNT(*) as total,
                 COUNT(CASE WHEN is_active = true THEN 1 END) as active,
@@ -1437,7 +1514,7 @@ class AdminController
         try {
             if ($driverId === null) {
                 $result = DriverManager::list(
-                    $this->db,
+                    $this->database,
                     $request->getQuery('status'),
                     (int) ($request->getQuery('page') ?? 1),
                     (int) ($request->getQuery('limit') ?? 50)
@@ -1449,7 +1526,7 @@ class AdminController
                 if ($action !== null) {
                     return Response::error('Action not found', 404);
                 }
-                $driver = DriverManager::detail($this->db, $driverId);
+                $driver = DriverManager::detail($this->database, $driverId);
                 return $driver ? Response::success($driver) : Response::error('Driver not found', 404);
             }
 
@@ -1460,9 +1537,9 @@ class AdminController
             $reason = trim((string) $request->input('reason', ''));
 
             $driver = match ($action) {
-                'approve' => DriverManager::approve($this->db, $driverId, $reviewerId),
-                'reject' => $reason === '' ? null : DriverManager::reject($this->db, $driverId, $reviewerId, $reason),
-                'suspend' => $reason === '' ? null : DriverManager::suspend($this->db, $driverId, $reviewerId, $reason),
+                'approve' => DriverManager::approve($this->database, $driverId, $reviewerId),
+                'reject' => $reason === '' ? null : DriverManager::reject($this->database, $driverId, $reviewerId, $reason),
+                'suspend' => $reason === '' ? null : DriverManager::suspend($this->database, $driverId, $reviewerId, $reason),
             };
             if ($driver === null) {
                 return Response::error('A reason is required', 422);
@@ -1495,15 +1572,15 @@ class AdminController
             return Response::error('Unauthorized', 403);
         }
 
-        $id = $params[0] ?? null;
-        if ($id !== null) {
-            $row = $this->db->fetchOne(
+        $resourceId = $params[0] ?? null;
+        if ($resourceId !== null) {
+            $row = $this->database->fetchOne(
                 "SELECT t.id, t.user_id, t.group_id, t.trip_id, t.type, t.amount, t.currency, t.payment_method,
                         t.external_transaction_id, t.status, t.description, t.processed_at, t.created_at,
                         u.email AS user_email
                  FROM transactions t LEFT JOIN users u ON u.id = t.user_id
                  WHERE t.id = ?",
-                [$id]
+                [$resourceId]
             );
             return $row ? Response::success($row) : Response::error('Transaction not found', 404);
         }
@@ -1513,7 +1590,7 @@ class AdminController
 
     public function payments(Request $request, $params)
     {
-        $id = $params[0] ?? null;
+        $resourceId = $params[0] ?? null;
         $action = $params[1] ?? null;
         if ($action === 'refund') {
             if (!$this->auth->hasPermission($request, 'admin.payments.reconcile')) {
@@ -1521,7 +1598,7 @@ class AdminController
             }
             return Response::error('Refunds are not available yet: they need a configured payment gateway', 501);
         }
-        if ($id !== null) {
+        if ($resourceId !== null) {
             return Response::error('Action not found', 404);
         }
         return $this->transactions($request, []);
@@ -1545,8 +1622,8 @@ class AdminController
         }
         $clause = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
-        $total = (int) $this->db->fetchOne("SELECT COUNT(*) AS c FROM transactions t {$clause}", $params)['c'];
-        $rows = $this->db->fetchAll(
+        $total = (int) $this->database->fetchOne("SELECT COUNT(*) AS c FROM transactions t {$clause}", $params)['c'];
+        $rows = $this->database->fetchAll(
             "SELECT t.id, t.user_id, t.type, t.amount, t.currency, t.payment_method, t.status,
                     t.description, t.created_at, u.email AS user_email
              FROM transactions t LEFT JOIN users u ON u.id = t.user_id

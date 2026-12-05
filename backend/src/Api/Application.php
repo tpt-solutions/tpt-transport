@@ -34,6 +34,7 @@ class Application
     // without one the action has no user and answers "Authentication required".
     private const PROTECTED_READ_ACTIONS = [
         'provider/dashboard', 'provider/getanalytics', 'provider/getroutes', 'provider/getvehiclelocations',
+        'qr/getstats',   // the signed-in user's own QR figures
     ];
 
     private $db;

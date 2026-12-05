@@ -1297,7 +1297,8 @@ class SupportAdminController
             return $deny;
         }
         try {
-            $period = $request->getQuery('period') ?? '30'; // days
+            // Days, as an integer: the value is interpolated into SQL intervals below. Raw input here was injectable.
+            $period = max(1, min(365, (int) ($request->getQuery('period') ?? 30)));
 
             // Overall statistics
             $overallStmt = $this->db->prepare("

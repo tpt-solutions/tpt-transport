@@ -312,7 +312,8 @@ class TripController
 
         // Check if user owns this trip or has admin permissions
         $userModel = new User();
-        if ($trip->user_id !== $userId && !$userModel->hasPermission($userId, 'trips.view')) {
+        // trips.view is granted to passengers and drivers (own trips); reading someone else's trip needs the admin permission
+        if ($trip->user_id !== $userId && !$userModel->hasPermission($userId, 'admin.trips.view')) {
             return Response::forbidden('Access denied');
         }
 
@@ -355,7 +356,8 @@ class TripController
 
         // Check permissions
         $userModel = new User();
-        if ($trip->user_id !== $userId && !$userModel->hasPermission($userId, 'trips.view')) {
+        // trips.view is granted to passengers and drivers (own trips); reading someone else's trip needs the admin permission
+        if ($trip->user_id !== $userId && !$userModel->hasPermission($userId, 'admin.trips.view')) {
             return Response::forbidden('Access denied');
         }
 

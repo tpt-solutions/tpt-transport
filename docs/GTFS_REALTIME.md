@@ -1,8 +1,8 @@
 # GTFS-Realtime: vehicle positions
 
-Status: **vehicle positions done.** Trip updates and service alerts are not built.
+Status: **vehicle positions and service alerts done.** Trip updates are not built (see Limits).
 
-Written for: operators and app developers who want live vehicle positions in a standard format.
+Written for: operators and app developers who want live vehicle positions and service notices in a standard format.
 
 ## Endpoint
 
@@ -24,6 +24,31 @@ GET routes. An unknown provider code returns a JSON 404.
 - `timestamp` on each vehicle is when the position was recorded. The header timestamp is when the feed was built.
 
 Not published: the licence plate, the driver, and positions older than 15 minutes.
+
+## Service alerts
+
+```
+GET  /api/gtfsrealtime/alerts/{providerCode}           public, protobuf FeedMessage
+POST /api/gtfsrealtime/createAlert                     token required
+POST /api/gtfsrealtime/deactivateAlert/{alertId}       token required
+```
+
+`createAlert` body: `provider_code` and `header_text` (required); `route_code`, `description_text`, `url`, `cause`,
+`effect`, `starts_at`, `ends_at` (optional). `cause` and `effect` take the GTFS enum names, for example
+`CONSTRUCTION` and `DETOUR`; an unknown or missing value becomes `UNKNOWN_CAUSE` / `UNKNOWN_EFFECT`. `ends_at` must be
+after `starts_at`, and `url` must be http or https. Invalid input returns 422, an unknown route code 422.
+
+Who may publish: the provider's contact user (`transport_providers.contact_user_id`), or anyone with
+`admin.routes.update`. Anyone else gets 403.
+
+The feed lists active alerts that have not ended. Each alert has its active period, an informed entity for the
+agency (the provider code), a second informed entity for the route when one is named, cause, effect, and the
+text fields. Text carries no language tag, because the platform does not store one. Alerts are stored in
+`service_alerts` (migration `2026_12_04_000600`).
+
+Checked over HTTP: non-owner 403, no token 401, contact user 201, the four 422 cases, the feed as
+`application/x-protobuf` with the expected fields (decoded by hand against the proto field numbers), and the
+alert leaving the feed once deactivated. The `gtfs-realtime-bindings` package was not installed for this check.
 
 ## Verify a feed
 
@@ -48,5 +73,7 @@ no route were handled as described above.
 
 - Every request queries the database. There is no caching or pagination, so a provider with many vehicles should be
   fronted by a cache before it is opened to many consumers.
-- Trip updates and alerts are not built.
+- Trip updates are not built. They need delay data (actual against scheduled times), and the platform does not produce
+  that yet. Vehicle positions alone do not give a delay without a schedule match, and inventing one would publish
+  numbers nobody measured.
 - The feed carries whatever the provider last posted. The platform does not check that positions are plausible.

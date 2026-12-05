@@ -16,7 +16,6 @@ class TPTAdminApp {
         this.currentFilters = {};
         this.currentPagination = { page: 1, limit: 25 };
         this.charts = {};
-        this.notifications = [];
 
         // Initialize app
         this.init();
@@ -54,6 +53,9 @@ class TPTAdminApp {
      * Setup event listeners
      */
     setupEventListeners() {
+        // Sign-in form
+        document.getElementById('login-form').addEventListener('submit', (e) => this.handleLogin(e));
+
         // Navigation
         document.querySelectorAll('.nav-item').forEach(item => {
             item.addEventListener('click', (e) => this.navigateToPage(e.currentTarget.dataset.page));
@@ -153,8 +155,7 @@ class TPTAdminApp {
             // Load dashboard data
             await this.loadDashboardData();
 
-            // Load notifications
-            await this.loadNotifications();
+            // Notifications are not built yet (no table, no screen), so nothing is requested here
 
         } catch (error) {
             console.error('Failed to load initial data:', error);
@@ -240,7 +241,6 @@ class TPTAdminApp {
             'support-dashboard': 'Support Dashboard',
             'support-tickets': 'Support Tickets',
             'support-agents': 'Support Agents',
-            'support-kb': 'Knowledge Base',
             'support-analytics': 'Support Analytics'
         };
         return titles[pageId] || 'Admin Panel';
@@ -309,9 +309,6 @@ class TPTAdminApp {
                 break;
             case 'support-agents':
                 await this.loadSupportAgents();
-                break;
-            case 'support-kb':
-                await this.loadKnowledgeBase();
                 break;
             case 'support-analytics':
                 await this.loadSupportAnalytics();
@@ -1272,35 +1269,6 @@ class TPTAdminApp {
     }
 
     /**
-     * Load notifications
-     */
-    async loadNotifications() {
-        try {
-            const result = await apiClient.getNotifications({ limit: 10 });
-            this.notifications = result.notifications;
-            this.updateNotificationBadge();
-
-        } catch (error) {
-            console.error('Failed to load notifications:', error);
-        }
-    }
-
-    /**
-     * Update notification badge
-     */
-    updateNotificationBadge() {
-        const badge = document.getElementById('notification-count');
-        const unreadCount = this.notifications.filter(n => !n.read).length;
-
-        if (unreadCount > 0) {
-            badge.textContent = unreadCount > 99 ? '99+' : unreadCount;
-            badge.style.display = 'inline';
-        } else {
-            badge.style.display = 'none';
-        }
-    }
-
-    /**
      * Toggle sidebar
      */
     toggleSidebar() {
@@ -1364,6 +1332,32 @@ class TPTAdminApp {
         document.getElementById('loading-screen').style.display = 'none';
         document.getElementById('login-screen').style.display = 'flex';
         document.getElementById('app').style.display = 'none';
+    }
+
+    /**
+     * Sign in from the login form, then load the dashboard
+     */
+    async handleLogin(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const errorBox = document.getElementById('login-error');
+        const submit = form.querySelector('button[type="submit"]');
+        const passwordInput = document.getElementById('login-password');
+
+        errorBox.hidden = true;
+        submit.disabled = true;
+        try {
+            await apiClient.login(document.getElementById('login-email').value.trim(), passwordInput.value);
+            passwordInput.value = '';
+            document.getElementById('login-screen').style.display = 'none';
+            this.showApp();
+            await this.loadUserData();
+        } catch (error) {
+            errorBox.textContent = error.message || 'Sign in failed';
+            errorBox.hidden = false;
+        } finally {
+            submit.disabled = false;
+        }
     }
 
     /**
@@ -1603,7 +1597,9 @@ class TPTAdminApp {
         document.getElementById('total-support-tickets').textContent = stats.total_tickets || 0;
         document.getElementById('open-support-tickets').textContent = stats.open_tickets || 0;
         document.getElementById('active-support-agents').textContent = stats.active_agents || 0;
-        document.getElementById('avg-satisfaction-rate').textContent = `${stats.satisfaction_rate || 0}%`;
+        // null means not recorded (no ratings are stored yet), which is not the same as 0%
+        document.getElementById('avg-satisfaction-rate').textContent =
+            stats.satisfaction_rate == null ? '—' : `${stats.satisfaction_rate}%`;
     }
 
     /**
@@ -1861,73 +1857,6 @@ class TPTAdminApp {
         } catch (error) {
             this.showNotification(error.message || 'Could not load the agent', 'error');
         }
-    }
-
-    /**
-     * Load knowledge base
-     */
-    async loadKnowledgeBase() {
-        try {
-            const params = {
-                ...this.currentFilters,
-                page: this.currentPagination.page,
-                limit: this.currentPagination.limit
-            };
-
-            const result = await apiClient.getKnowledgeBaseArticles(params);
-            this.updateKnowledgeBaseTable(result.articles);
-            this.updatePagination(result.pagination);
-
-            // Update overview cards
-            this.updateKBOverview(result.stats);
-
-        } catch (error) {
-            console.error('Failed to load knowledge base:', error);
-        }
-    }
-
-    /**
-     * Update KB overview
-     */
-    updateKBOverview(stats) {
-        document.getElementById('total-articles').textContent = stats.total_articles || 0;
-        document.getElementById('published-articles').textContent = stats.published_articles || 0;
-        document.getElementById('draft-articles').textContent = stats.draft_articles || 0;
-        document.getElementById('helpful-rate').textContent = `${stats.helpful_rate || 0}%`;
-    }
-
-    /**
-     * Update knowledge base table
-     */
-    updateKnowledgeBaseTable(articles) {
-        const tbody = document.querySelector('#kb-articles-table tbody');
-        tbody.innerHTML = '';
-
-        if (!articles || articles.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="9" class="loading-cell">No knowledge base articles found</td></tr>';
-            return;
-        }
-
-        articles.forEach(article => {
-            const row = document.createElement('tr');
-
-            row.innerHTML = `
-                <td>${article.id}</td>
-                <td>${article.title}</td>
-                <td>${article.category}</td>
-                <td><span class="status-badge ${article.status}">${article.status}</span></td>
-                <td>${article.views || 0}</td>
-                <td>${article.helpful_votes || 0}</td>
-                <td>${article.author?.first_name} ${article.author?.last_name}</td>
-                <td>${new Date(article.last_updated).toLocaleDateString()}</td>
-                <td class="action-buttons">
-                    <button class="btn secondary small" onclick="adminApp.viewKBArticle(${article.id})">View</button>
-                    <button class="btn primary small" onclick="adminApp.editKBArticle(${article.id})">Edit</button>
-                </td>
-            `;
-
-            tbody.appendChild(row);
-        });
     }
 
     /**
@@ -2231,65 +2160,6 @@ class TPTAdminApp {
         modal.classList.add('show');
     }
 
-    /**
-     * View KB article details
-     */
-    async viewKBArticle(articleId) {
-        try {
-            const article = await apiClient.getKnowledgeBaseArticle(articleId);
-            this.showKBArticleModal(article);
-        } catch (error) {
-            console.error('Failed to load KB article:', error);
-            this.showNotification('Failed to load article details', 'error');
-        }
-    }
-
-    /**
-     * Show KB article modal
-     */
-    showKBArticleModal(article) {
-        const modal = document.getElementById('kb-article-modal');
-        const content = document.getElementById('kb-article-content');
-
-        content.innerHTML = `
-            <div class="article-details">
-                <div class="detail-row">
-                    <label>Title:</label>
-                    <span>${article.title}</span>
-                </div>
-                <div class="detail-row">
-                    <label>Category:</label>
-                    <span>${article.category}</span>
-                </div>
-                <div class="detail-row">
-                    <label>Status:</label>
-                    <span>${article.status}</span>
-                </div>
-                <div class="detail-row">
-                    <label>Views:</label>
-                    <span>${article.views || 0}</span>
-                </div>
-                <div class="detail-row">
-                    <label>Helpful Votes:</label>
-                    <span>${article.helpful_votes || 0}</span>
-                </div>
-                <div class="detail-row">
-                    <label>Author:</label>
-                    <span>${article.author?.first_name} ${article.author?.last_name}</span>
-                </div>
-                <div class="detail-row">
-                    <label>Last Updated:</label>
-                    <span>${new Date(article.last_updated).toLocaleString()}</span>
-                </div>
-                <div class="detail-row">
-                    <label>Content:</label>
-                    <div class="article-content">${article.content}</div>
-                </div>
-            </div>
-        `;
-
-        modal.classList.add('show');
-    }
 }
 
 // Global functions for HTML event handlers
@@ -2314,10 +2184,6 @@ function closeSupportTicketModal() {
 }
 
 function closeSupportAgentModal() {
-    if (window.adminApp) window.adminApp.closeAllModals();
-}
-
-function closeKBArticleModal() {
     if (window.adminApp) window.adminApp.closeAllModals();
 }
 

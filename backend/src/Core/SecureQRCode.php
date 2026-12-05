@@ -2,10 +2,10 @@
 namespace TPT\Core;
 
 use Endroid\QrCode\QrCode;
+use Endroid\QrCode\ErrorCorrectionLevel;
+use Endroid\QrCode\RoundBlockSizeMode;
 use Endroid\QrCode\Writer\PngWriter;
 use Endroid\QrCode\Encoding\Encoding;
-use Endroid\QrCode\ErrorCorrectionLevel\ErrorCorrectionLevelLow;
-use Endroid\QrCode\RoundBlockSizeMode\RoundBlockSizeModeMargin;
 use Endroid\QrCode\Color\Color;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
@@ -345,7 +345,7 @@ class SecureQRCode
             }
 
             // 6. Device binding validation
-            if ($this->config['anti_tampering']['device_binding'] && isset($payload['device_fingerprint'])) {
+            if ($this->config['anti_tampering']['device_binding'] && isset($payload->device_fingerprint)) {
                 $deviceCheck = $this->validateDeviceBinding($payload, $options['device_fingerprint']);
                 if (!$deviceCheck['valid']) {
                     $validationResult['security_checks']['device_binding'] = 'failed';
@@ -548,7 +548,8 @@ class SecureQRCode
             WHERE token_hash = ? AND is_used = true
         ", [$hash]);
 
-        return $result !== null;
+        // PDO's fetch() returns false (not null) when no row matches
+        return $result !== false && $result !== null;
     }
 
     /**
@@ -811,16 +812,17 @@ class SecureQRCode
      */
     private function generateSecureQRCode($token)
     {
-        $qrCode = QrCode::create($token)
-            ->setEncoding(new Encoding($this->config['qr_code']['encoding']))
-            ->setErrorCorrectionLevel($this->getErrorCorrectionLevel())
-            ->setSize($this->config['qr_code']['size'])
-            ->setMargin($this->config['qr_code']['margin'])
-            ->setRoundBlockSizeMode(new RoundBlockSizeModeMargin())
-            ->setForegroundColor(new Color(...$this->config['qr_code']['foreground_color']))
-            ->setBackgroundColor(new Color(...$this->config['qr_code']['background_color']));
-
-        return $qrCode;
+        // endroid/qr-code 6: configuration is constructor arguments, not setter calls
+        return new QrCode(
+            data: $token,
+            encoding: new Encoding($this->config['qr_code']['encoding']),
+            errorCorrectionLevel: $this->getErrorCorrectionLevel(),
+            size: $this->config['qr_code']['size'],
+            margin: $this->config['qr_code']['margin'],
+            roundBlockSizeMode: RoundBlockSizeMode::Margin,
+            foregroundColor: new Color(...$this->config['qr_code']['foreground_color']),
+            backgroundColor: new Color(...$this->config['qr_code']['background_color']),
+        );
     }
 
     /**
@@ -828,18 +830,12 @@ class SecureQRCode
      */
     private function getErrorCorrectionLevel()
     {
-        switch (strtolower($this->config['qr_code']['error_correction'])) {
-            case 'low':
-                return new ErrorCorrectionLevelLow();
-            case 'medium':
-                return new \Endroid\QrCode\ErrorCorrectionLevel\ErrorCorrectionLevelMedium();
-            case 'quartile':
-                return new \Endroid\QrCode\ErrorCorrectionLevel\ErrorCorrectionLevelQuartile();
-            case 'high':
-                return new \Endroid\QrCode\ErrorCorrectionLevel\ErrorCorrectionLevelHigh();
-            default:
-                return new ErrorCorrectionLevelLow();
-        }
+        return match (strtolower($this->config['qr_code']['error_correction'])) {
+            'medium' => ErrorCorrectionLevel::Medium,
+            'quartile' => ErrorCorrectionLevel::Quartile,
+            'high' => ErrorCorrectionLevel::High,
+            default => ErrorCorrectionLevel::Low,
+        };
     }
 
     /**
@@ -1064,8 +1060,10 @@ class SecureQRCode
             return ['valid' => false, 'error' => 'HMAC missing from token'];
         }
 
-        // Recalculate HMAC
-        $payloadData = json_encode((array) $payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        // Recalculate HMAC over the payload without the hmac field: signing computes it before adding that field
+        $signed = (array) $payload;
+        unset($signed['hmac']);
+        $payloadData = json_encode($signed, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $expectedHmac = hash_hmac($this->config['security']['hmac_algorithm'], $payloadData, $this->getEncryptionKey());
 
         if (!hash_equals($expectedHmac, $payload->hmac)) {

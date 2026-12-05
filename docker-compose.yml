@@ -26,7 +26,7 @@ services:
       - APP_ENV=development
       # Origins allowed to call the API in development (3000 is the passenger app dev server)
       - ALLOWED_ORIGINS=http://localhost:8000,http://localhost:3000
-      - JWT_SECRET=your-docker-jwt-secret
+      - JWT_SECRET=dev-only-jwt-secret-change-me-0123456789abcdef
       # Development placeholder only; set a real value outside local development
       - ENCRYPTION_MASTER_KEY=dev-only-encryption-key-change-me
     depends_on:

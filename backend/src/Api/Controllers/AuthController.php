@@ -16,11 +16,11 @@ use TPT\Core\Auth\AuthManager;
 class AuthController
 {
     private $auth;
-    private $db;
+    private $database;
 
-    public function __construct($db, $auth)
+    public function __construct($database, $auth)
     {
-        $this->db = $db;
+        $this->database = $database;
         $this->auth = $auth;
     }
 
@@ -83,7 +83,7 @@ class AuthController
         $userId = $user['id'];
 
         // Device fingerprinting check
-        $deviceFingerprinting = new DeviceFingerprinting($this->db);
+        $deviceFingerprinting = new DeviceFingerprinting($this->database);
         $deviceInfo = $request->input('device_info', []);
         $ipAddress = $request->getClientIp();
 
@@ -159,16 +159,16 @@ class AuthController
             $user = User::createUser($userData);
 
             // Assign default passenger role
-            $passengerRole = $this->db->fetchOne("SELECT id FROM roles WHERE name = 'passenger'");
+            $passengerRole = $this->database->fetchOne("SELECT id FROM roles WHERE name = 'passenger'");
             if ($passengerRole) {
-                $this->db->insert('user_roles', [
+                $this->database->insert('user_roles', [
                     'user_id' => $user->id,
                     'role_id' => $passengerRole['id']
                 ]);
             }
 
             // Create initial balance
-            $this->db->insert('balances', [
+            $this->database->insert('balances', [
                 'user_id' => $user->id,
                 'currency' => 'USD',
                 'amount' => 0.00,
@@ -297,7 +297,7 @@ class AuthController
         }
 
         // Get user and verify current password
-        $user = $this->db->fetchOne("SELECT password_hash FROM users WHERE id = ?", [$userId]);
+        $user = $this->database->fetchOne("SELECT password_hash FROM users WHERE id = ?", [$userId]);
 
         if (!$user || !password_verify($currentPassword, $user['password_hash'])) {
             return Response::error('Current password is incorrect', 400);
@@ -305,7 +305,7 @@ class AuthController
 
         // Update password
         $newHash = password_hash($newPassword, PASSWORD_BCRYPT, ['cost' => BCRYPT_COST]);
-        $updated = $this->db->update('users', ['password_hash' => $newHash], 'id = ?', [$userId]);
+        $updated = $this->database->update('users', ['password_hash' => $newHash], 'id = ?', [$userId]);
 
         if (!$updated) {
             return Response::error('Failed to update password', 500);
@@ -346,7 +346,7 @@ class AuthController
     /**
      * Logout (client-side token removal)
      */
-    public function logout(Request $request)
+    public function logout()
     {
         // In a stateless JWT system, logout is handled client-side
         // We could implement token blacklisting here if needed
@@ -380,7 +380,7 @@ class AuthController
 
         $userId = $payload['user_id'];
 
-        $updated = $this->db->update('users', ['email_verified' => true], 'id = ?', [$userId]);
+        $updated = $this->database->update('users', ['email_verified' => true], 'id = ?', [$userId]);
 
         if (!$updated) {
             return Response::error('Failed to verify email', 500);
@@ -462,13 +462,13 @@ class AuthController
     private function logDeviceSuspiciousActivity($userId, $deviceValidation, $deviceInfo)
     {
         try {
-            $this->db->insert('suspicious_activity', [
+            $this->database->insert('suspicious_activity', [
                 'user_id' => $userId,
                 'activity_type' => 'device_fingerprint_mismatch',
                 'details' => json_encode([
                     'device_validation' => $deviceValidation,
                     'device_info' => $deviceInfo,
-                    'ip_address' => $this->db->getLastQuery()['ip'] ?? null
+                    'ip_address' => $this->database->getLastQuery()['ip'] ?? null
                 ]),
                 'severity' => $deviceValidation['riskLevel'] === 'high' ? 'high' : 'medium',
                 'detected_at' => time()

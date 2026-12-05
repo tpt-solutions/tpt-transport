@@ -7,6 +7,7 @@ use TPT\Core\Database;
 use TPT\Core\Encryption;
 use TPT\Core\Audit\AuditLogger;
 use TPT\Core\Logger;
+use TPT\Models\User;
 
 /**
  * Comprehensive GDPR Controller
@@ -15,7 +16,7 @@ use TPT\Core\Logger;
  */
 class GDPRController
 {
-    private $db;
+    private $database;
     private $encryption;
     private $auditLogger;
     private $logger;
@@ -41,9 +42,9 @@ class GDPRController
         return $value === null ? null : json_encode($value);
     }
 
-    public function __construct($db = null, $auth = null)
+    public function __construct($database = null)
     {
-        $this->db = $db ?: Database::getInstance();
+        $this->database = $database ?: Database::getInstance();
         $this->encryption = new Encryption();
         $this->auditLogger = new AuditLogger();
         $this->logger = new Logger();
@@ -96,7 +97,7 @@ class GDPRController
 
         $userId = $request->user['id'];
 
-        $consents = $this->db->fetchAll("
+        $consents = $this->database->fetchAll("
             SELECT consent_type, consented, consent_version, consented_at, withdrawn_at, consent_text
             FROM user_consents
             WHERE user_id = ?
@@ -136,17 +137,17 @@ class GDPRController
         $consentText = $request->input('consent_text');
 
         try {
-            $this->db->beginTransaction();
+            $this->database->beginTransaction();
 
             // Check if consent record exists
-            $existingConsent = $this->db->fetchOne("
+            $existingConsent = $this->database->fetchOne("
                 SELECT id, consented FROM user_consents
                 WHERE user_id = ? AND consent_type = ?
             ", [$userId, $consentType]);
 
             if ($existingConsent) {
                 // Update existing consent
-                $this->db->update('user_consents',
+                $this->database->update('user_consents',
                     [
                         'consented' => $consented,
                         'consent_version' => $consentVersion,
@@ -162,7 +163,7 @@ class GDPRController
                 );
             } else {
                 // Create new consent record
-                $this->db->insert('user_consents', [
+                $this->database->insert('user_consents', [
                     'user_id' => $userId,
                     'consent_type' => $consentType,
                     'consented' => $consented,
@@ -174,7 +175,7 @@ class GDPRController
                 ]);
             }
 
-            $this->db->commit();
+            $this->database->commit();
 
             return Response::success([
                 'consent_type' => $consentType,
@@ -183,7 +184,7 @@ class GDPRController
             ], 'Consent updated successfully');
 
         } catch (\Exception $e) {
-            $this->db->rollback();
+            $this->database->rollback();
             return Response::error('Failed to update consent: ' . $e->getMessage(), 500);
         }
     }
@@ -200,7 +201,7 @@ class GDPRController
         $userId = $request->user['id'];
 
         // Check if user already has a pending access request
-        $existingRequest = $this->db->fetchOne("
+        $existingRequest = $this->database->fetchOne("
             SELECT id FROM data_subject_requests
             WHERE user_id = ? AND request_type = 'access' AND status IN ('pending', 'processing')
         ", [$userId]);
@@ -224,7 +225,7 @@ class GDPRController
                 'expires_at' => $expiresAt
             ];
 
-            $requestId = $this->db->insert('data_subject_requests', $requestData);
+            $requestId = $this->database->insert('data_subject_requests', $requestData);
 
             // Log the request
             $this->logAuditEvent($userId, 'data_access_requested', [
@@ -256,7 +257,7 @@ class GDPRController
         $userId = $request->user['id'];
 
         // Check if user already has a pending deletion request
-        $existingRequest = $this->db->fetchOne("
+        $existingRequest = $this->database->fetchOne("
             SELECT id FROM data_subject_requests
             WHERE user_id = ? AND request_type = 'erasure' AND status IN ('pending', 'processing')
         ", [$userId]);
@@ -280,7 +281,7 @@ class GDPRController
                 'expires_at' => $expiresAt
             ];
 
-            $requestId = $this->db->insert('data_subject_requests', $requestData);
+            $requestId = $this->database->insert('data_subject_requests', $requestData);
 
             // Log the request
             $this->logAuditEvent($userId, 'data_deletion_requested', [
@@ -311,7 +312,7 @@ class GDPRController
 
         $userId = $request->user['id'];
 
-        $requests = $this->db->fetchAll("
+        $requests = $this->database->fetchAll("
             SELECT id, request_type, status, request_details, requested_at,
                    processed_at, completed_at, rejection_reason
             FROM data_subject_requests
@@ -336,7 +337,7 @@ class GDPRController
         $userId = $request->user['id'];
 
         // Check if user has admin permissions
-        $userModel = new \TPT\Models\User();
+        $userModel = new User();
         if (!$userModel->hasPermission($userId, 'admin.gdpr')) {
             return Response::forbidden('Insufficient permissions');
         }
@@ -357,7 +358,7 @@ class GDPRController
             $exportData = $this->generateExportFile($userData, $exportFormat);
 
             // Store export log
-            $exportLogId = $this->db->insert('data_export_logs', [
+            $exportLogId = $this->database->insert('data_export_logs', [
                 'user_id' => $targetUserId,
                 'export_format' => $exportFormat,
                 // TEXT column; Database::insert binds arrays as the string "Array", so encode first
@@ -398,7 +399,7 @@ class GDPRController
             return Response::error('Download token is required', 400);
         }
 
-        $exportLog = $this->db->fetchOne("
+        $exportLog = $this->database->fetchOne("
             SELECT * FROM data_export_logs
             WHERE download_token = ? AND expires_at > NOW()
         ", [$downloadToken]);
@@ -412,7 +413,7 @@ class GDPRController
         }
 
         // Update download tracking
-        $this->db->update('data_export_logs',
+        $this->database->update('data_export_logs',
             [
                 'downloaded_at' => date('c'),
                 'download_ip' => $request->getClientIp()
@@ -441,7 +442,7 @@ class GDPRController
         $userId = $request->user['id'];
 
         // Check if user has admin permissions
-        $userModel = new \TPT\Models\User();
+        $userModel = new User();
         if (!$userModel->hasPermission($userId, 'admin.gdpr')) {
             return Response::forbidden('Insufficient permissions');
         }
@@ -455,13 +456,13 @@ class GDPRController
         $reason = $request->input('reason', 'GDPR compliance');
 
         try {
-            $this->db->beginTransaction();
+            $this->database->beginTransaction();
 
             // Perform data deletion based on type
             $deletionResult = $this->performDataDeletion($targetUserId, $deletionType);
 
             // Log the deletion
-            $deletionLogId = $this->db->insert('data_deletion_logs', [
+            $deletionLogId = $this->database->insert('data_deletion_logs', [
                 'user_id' => $targetUserId,
                 'deletion_type' => $deletionType,
                 'data_categories' => $deletionResult['categories'],
@@ -480,7 +481,7 @@ class GDPRController
                 'deletion_type' => $deletionType
             ]);
 
-            $this->db->commit();
+            $this->database->commit();
 
             return Response::success([
                 'deletion_id' => $deletionLogId,
@@ -489,7 +490,7 @@ class GDPRController
             ], 'User data deleted successfully');
 
         } catch (\Exception $e) {
-            $this->db->rollback();
+            $this->database->rollback();
             return Response::error('Failed to delete user data: ' . $e->getMessage(), 500);
         }
     }
@@ -503,7 +504,7 @@ class GDPRController
 
         // Basic user information
         if ($categories === 'all' || strpos($categories, 'profile') !== false) {
-            $user = $this->db->fetchOne("SELECT * FROM users WHERE id = ?", [$userId]);
+            $user = $this->database->fetchOne("SELECT * FROM users WHERE id = ?", [$userId]);
             if ($user) {
                 // Decrypt sensitive fields
                 $user = $this->encryption->decryptFields($user, ['phone', 'date_of_birth']);
@@ -513,7 +514,7 @@ class GDPRController
 
         // Trips and travel history
         if ($categories === 'all' || strpos($categories, 'trips') !== false) {
-            $trips = $this->db->fetchAll("
+            $trips = $this->database->fetchAll("
                 SELECT t.*, tl.location, tl.recorded_at
                 FROM trips t
                 LEFT JOIN trip_locations tl ON t.id = tl.trip_id
@@ -525,7 +526,7 @@ class GDPRController
 
         // Payment and transaction history
         if ($categories === 'all' || strpos($categories, 'payments') !== false) {
-            $transactions = $this->db->fetchAll("
+            $transactions = $this->database->fetchAll("
                 SELECT * FROM transactions
                 WHERE user_id = ?
                 ORDER BY created_at DESC
@@ -535,7 +536,7 @@ class GDPRController
 
         // Group memberships
         if ($categories === 'all' || strpos($categories, 'groups') !== false) {
-            $groups = $this->db->fetchAll("
+            $groups = $this->database->fetchAll("
                 SELECT g.*, gm.role, gm.joined_at
                 FROM groups g
                 JOIN group_members gm ON g.id = gm.group_id
@@ -546,7 +547,7 @@ class GDPRController
 
         // Consent history
         if ($categories === 'all' || strpos($categories, 'consents') !== false) {
-            $consents = $this->db->fetchAll("
+            $consents = $this->database->fetchAll("
                 SELECT * FROM user_consents
                 WHERE user_id = ?
                 ORDER BY created_at DESC
@@ -556,7 +557,7 @@ class GDPRController
 
         // Support tickets
         if ($categories === 'all' || strpos($categories, 'support') !== false) {
-            $tickets = $this->db->fetchAll("
+            $tickets = $this->database->fetchAll("
                 SELECT st.*, stm.message, stm.created_at as message_date
                 FROM support_tickets st
                 LEFT JOIN support_ticket_messages stm ON st.id = stm.ticket_id
@@ -635,12 +636,12 @@ class GDPRController
                 ];
 
                 foreach ($tablesAffected as $table) {
-                    $deleted = $this->db->execute("DELETE FROM {$table} WHERE user_id = ?", [$userId]);
+                    $deleted = $this->database->execute("DELETE FROM {$table} WHERE user_id = ?", [$userId]);
                     $recordsDeleted += $deleted;
                 }
 
                 // Finally delete the user
-                $this->db->execute("DELETE FROM users WHERE id = ?", [$userId]);
+                $this->database->execute("DELETE FROM users WHERE id = ?", [$userId]);
                 $tablesAffected[] = 'users';
                 $recordsDeleted += 1;
                 break;
@@ -651,34 +652,34 @@ class GDPRController
                 foreach ($categories as $category) {
                     switch ($category) {
                         case 'trips':
-                            $deleted = $this->db->execute("
+                            $deleted = $this->database->execute("
                                 DELETE tl FROM trip_locations tl
                                 JOIN trips t ON tl.trip_id = t.id
                                 WHERE t.user_id = ?
                             ", [$userId]);
                             $recordsDeleted += $deleted;
 
-                            $deleted = $this->db->execute("DELETE FROM trips WHERE user_id = ?", [$userId]);
+                            $deleted = $this->database->execute("DELETE FROM trips WHERE user_id = ?", [$userId]);
                             $recordsDeleted += $deleted;
                             $tablesAffected[] = 'trips';
                             $tablesAffected[] = 'trip_locations';
                             break;
 
                         case 'transactions':
-                            $deleted = $this->db->execute("DELETE FROM transactions WHERE user_id = ?", [$userId]);
+                            $deleted = $this->database->execute("DELETE FROM transactions WHERE user_id = ?", [$userId]);
                             $recordsDeleted += $deleted;
                             $tablesAffected[] = 'transactions';
                             break;
 
                         case 'support_tickets':
-                            $deleted = $this->db->execute("
+                            $deleted = $this->database->execute("
                                 DELETE stm FROM support_ticket_messages stm
                                 JOIN support_tickets st ON stm.ticket_id = st.id
                                 WHERE st.user_id = ?
                             ", [$userId]);
                             $recordsDeleted += $deleted;
 
-                            $deleted = $this->db->execute("DELETE FROM support_tickets WHERE user_id = ?", [$userId]);
+                            $deleted = $this->database->execute("DELETE FROM support_tickets WHERE user_id = ?", [$userId]);
                             $recordsDeleted += $deleted;
                             $tablesAffected[] = 'support_tickets';
                             $tablesAffected[] = 'support_ticket_messages';
@@ -690,7 +691,7 @@ class GDPRController
             case 'anonymization':
                 // Anonymize user data instead of deleting
                 $anonymizedFields = ['first_name', 'last_name', 'phone', 'date_of_birth'];
-                $this->db->update('users',
+                $this->database->update('users',
                     [
                         'first_name' => 'Anonymous',
                         'last_name' => 'User',
@@ -718,7 +719,7 @@ class GDPRController
      */
     private function arrayToXml($data)
     {
-        $xml = new \SimpleXMLElement('<gdpr_export/>');
+        $xml = new SimpleXMLElement('<gdpr_export/>');
         $this->arrayToXmlRecursive($data, $xml);
         return $xml->asXML();
     }
@@ -789,7 +790,7 @@ class GDPRController
         $userId = $request->user['id'];
 
         // Check if user already has a pending portability request
-        $existingRequest = $this->db->fetchOne("
+        $existingRequest = $this->database->fetchOne("
             SELECT id FROM data_subject_requests
             WHERE user_id = ? AND request_type = 'portability' AND status IN ('pending', 'processing')
         ", [$userId]);
@@ -822,7 +823,7 @@ class GDPRController
                 'expires_at' => $expiresAt
             ];
 
-            $requestId = $this->db->insert('data_subject_requests', $requestData);
+            $requestId = $this->database->insert('data_subject_requests', $requestData);
 
             // Log the request
             $this->logAuditEvent($userId, 'data_portability_requested', [
@@ -877,7 +878,7 @@ class GDPRController
                 'expires_at' => $expiresAt
             ];
 
-            $requestId = $this->db->insert('data_subject_requests', $requestData);
+            $requestId = $this->database->insert('data_subject_requests', $requestData);
 
             // Log the request
             $this->logAuditEvent($userId, 'data_rectification_requested', [
@@ -929,7 +930,7 @@ class GDPRController
                 'expires_at' => $expiresAt
             ];
 
-            $requestId = $this->db->insert('data_subject_requests', $requestData);
+            $requestId = $this->database->insert('data_subject_requests', $requestData);
 
             // Log the request
             $this->logAuditEvent($userId, 'processing_restriction_requested', [
@@ -981,7 +982,7 @@ class GDPRController
                 'expires_at' => $expiresAt
             ];
 
-            $requestId = $this->db->insert('data_subject_requests', $requestData);
+            $requestId = $this->database->insert('data_subject_requests', $requestData);
 
             // Log the request
             $this->logAuditEvent($userId, 'processing_objection_submitted', [
@@ -1014,7 +1015,7 @@ class GDPRController
 
         try {
             // Get consent summary
-            $consentSummary = $this->db->fetchAll("
+            $consentSummary = $this->database->fetchAll("
                 SELECT consent_type, consented, consent_version, consented_at, withdrawn_at
                 FROM user_consents
                 WHERE user_id = ?
@@ -1022,7 +1023,7 @@ class GDPRController
             ", [$userId]);
 
             // Get data processing summary
-            $processingSummary = $this->db->fetchAll("
+            $processingSummary = $this->database->fetchAll("
                 SELECT processing_type, legal_basis, purpose, retention_period_days, started_at
                 FROM data_processing_records
                 WHERE user_id = ?
@@ -1030,7 +1031,7 @@ class GDPRController
             ", [$userId]);
 
             // Get recent requests
-            $recentRequests = $this->db->fetchAll("
+            $recentRequests = $this->database->fetchAll("
                 SELECT id, request_type, status, requested_at, completed_at
                 FROM data_subject_requests
                 WHERE user_id = ?
@@ -1039,10 +1040,10 @@ class GDPRController
             ", [$userId]);
 
             // Get data retention information
-            $retentionInfo = $this->getDataRetentionInfo($userId);
+            $retentionInfo = $this->getDataRetentionInfo();
 
             // Get privacy settings
-            $privacySettings = $this->db->fetchOne("
+            $privacySettings = $this->database->fetchOne("
                 SELECT * FROM location_privacy_settings
                 WHERE user_id = ?
             ", [$userId]);
@@ -1096,15 +1097,15 @@ class GDPRController
 
         try {
             // Check if settings exist
-            $existingSettings = $this->db->fetchOne("
+            $existingSettings = $this->database->fetchOne("
                 SELECT id FROM location_privacy_settings WHERE user_id = ?
             ", [$userId]);
 
             if ($existingSettings) {
-                $this->db->update('location_privacy_settings', $settings, 'user_id = ?', [$userId]);
+                $this->database->update('location_privacy_settings', $settings, 'user_id = ?', [$userId]);
             } else {
                 $settings['user_id'] = $userId;
-                $this->db->insert('location_privacy_settings', $settings);
+                $this->database->insert('location_privacy_settings', $settings);
             }
 
             // Log the update
@@ -1131,10 +1132,10 @@ class GDPRController
         $userId = $request->user['id'];
 
         try {
-            $this->db->beginTransaction();
+            $this->database->beginTransaction();
 
             // Withdraw all consents
-            $this->db->update('user_consents',
+            $this->database->update('user_consents',
                 [
                     'consented' => false,
                     'withdrawn_at' => date('c'),
@@ -1149,7 +1150,7 @@ class GDPRController
                 'withdrawal_reason' => $request->input('reason', 'User requested withdrawal')
             ]);
 
-            $this->db->commit();
+            $this->database->commit();
 
             return Response::success([
                 'withdrawn_at' => date('c'),
@@ -1157,7 +1158,7 @@ class GDPRController
             ], 'All consents withdrawn successfully');
 
         } catch (\Exception $e) {
-            $this->db->rollback();
+            $this->database->rollback();
             return Response::error('Failed to withdraw consents: ' . $e->getMessage(), 500);
         }
     }
@@ -1165,7 +1166,7 @@ class GDPRController
     /**
      * Get data retention information for user
      */
-    private function getDataRetentionInfo($userId)
+    private function getDataRetentionInfo()
     {
         $retentionInfo = [];
 
@@ -1210,7 +1211,7 @@ class GDPRController
         $userId = $request->user['id'];
 
         // Check if user has admin permissions
-        $userModel = new \TPT\Models\User();
+        $userModel = new User();
         if (!$userModel->hasPermission($userId, 'admin.gdpr')) {
             return Response::forbidden('Insufficient permissions');
         }
@@ -1274,12 +1275,12 @@ class GDPRController
         switch ($category) {
             case 'trip_history':
                 // Delete old trips and related data
-                $results['deleted'] += $this->db->execute("
+                $results['deleted'] += $this->database->execute("
                     DELETE FROM trip_locations
                     WHERE recorded_at < ?
                 ", [$cutoffDate]);
 
-                $results['deleted'] += $this->db->execute("
+                $results['deleted'] += $this->database->execute("
                     DELETE FROM trips
                     WHERE created_at < ?
                 ", [$cutoffDate]);
@@ -1287,7 +1288,7 @@ class GDPRController
 
             case 'location_data':
                 // Anonymize old location data
-                $results['anonymized'] += $this->db->execute("
+                $results['anonymized'] += $this->database->execute("
                     UPDATE location_history
                     SET latitude = ROUND(latitude, 1), longitude = ROUND(longitude, 1)
                     WHERE timestamp < ?
@@ -1296,7 +1297,7 @@ class GDPRController
 
             case 'audit_logs':
                 // Delete old audit logs
-                $results['deleted'] += $this->db->execute("
+                $results['deleted'] += $this->database->execute("
                     DELETE FROM audit_log
                     WHERE created_at < ?
                 ", [$cutoffDate]);
@@ -1304,7 +1305,7 @@ class GDPRController
 
             case 'support_tickets':
                 // Anonymize old support tickets
-                $results['anonymized'] += $this->db->execute("
+                $results['anonymized'] += $this->database->execute("
                     UPDATE support_tickets
                     SET description = 'Content removed due to retention policy'
                     WHERE created_at < ?
@@ -1327,7 +1328,7 @@ class GDPRController
         $userId = $request->user['id'];
 
         // Check if user has admin permissions
-        $userModel = new \TPT\Models\User();
+        $userModel = new User();
         if (!$userModel->hasPermission($userId, 'admin.gdpr')) {
             return Response::forbidden('Insufficient permissions');
         }
@@ -1378,7 +1379,7 @@ class GDPRController
         $activities = [];
 
         // Get data processing records
-        $processingRecords = $this->db->fetchAll("
+        $processingRecords = $this->database->fetchAll("
             SELECT processing_type, COUNT(*) as record_count,
                    MIN(started_at) as earliest_date,
                    MAX(started_at) as latest_date
@@ -1394,7 +1395,7 @@ class GDPRController
                     'earliest' => $record['earliest_date'],
                     'latest' => $record['latest_date']
                 ],
-                'data_subjects_affected' => $this->getDataSubjectsCount($record['processing_type'])
+                'data_subjects_affected' => $this->getDataSubjectsCount()
             ];
         }
 
@@ -1466,7 +1467,7 @@ class GDPRController
     /**
      * Get data subjects count
      */
-    private function getDataSubjectsCount($processingType)
+    private function getDataSubjectsCount()
     {
         // Simplified - in practice would query actual counts
         return rand(1000, 50000); // Placeholder
@@ -1528,7 +1529,7 @@ class GDPRController
         $userId = $request->user['id'];
 
         // Check if user has admin permissions
-        $userModel = new \TPT\Models\User();
+        $userModel = new User();
         if (!$userModel->hasPermission($userId, 'admin.gdpr')) {
             return Response::forbidden('Insufficient permissions');
         }
@@ -1599,7 +1600,7 @@ class GDPRController
      */
     private function getDataSubjectRequestsStatus()
     {
-        $stats = $this->db->fetchOne("
+        $stats = $this->database->fetchOne("
             SELECT
                 COUNT(*) as total_requests,
                 COUNT(CASE WHEN status = 'pending' THEN 1 END) as pending_requests,
@@ -1617,7 +1618,7 @@ class GDPRController
      */
     private function getConsentComplianceStatus()
     {
-        $stats = $this->db->fetchOne("
+        $stats = $this->database->fetchOne("
             SELECT
                 COUNT(*) as total_consents,
                 COUNT(CASE WHEN consented = true THEN 1 END) as active_consents,
@@ -1646,7 +1647,7 @@ class GDPRController
      */
     private function getPrivacyControlsStatus()
     {
-        $stats = $this->db->fetchOne("
+        $stats = $this->database->fetchOne("
             SELECT
                 COUNT(*) as total_users,
                 COUNT(CASE WHEN location_sharing_enabled = true THEN 1 END) as users_with_privacy_settings
@@ -1662,7 +1663,7 @@ class GDPRController
     private function logAuditEvent($userId, $action, $details)
     {
         try {
-            $this->db->insert('audit_log', [
+            $this->database->insert('audit_log', [
                 'user_id' => $userId,
                 'action' => $action,
                 'resource_type' => 'gdpr',

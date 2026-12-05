@@ -1,6 +1,7 @@
 <?php
 namespace TPT\Api\Controllers;
 
+use TPT\Models\User;
 use TPT\Core\Request;
 use TPT\Core\Response;
 use TPT\Core\Database;
@@ -12,12 +13,12 @@ use TPT\Core\FareEngine;
  */
 class FareController
 {
-    private $db;
+    private $database;
     private $fareEngine;
 
-    public function __construct($db, $auth)
+    public function __construct($database)
     {
-        $this->db = $db;
+        $this->database = $database;
         $this->fareEngine = new FareEngine();
     }
 
@@ -71,7 +72,7 @@ class FareController
         }
 
         // Check if user has permission to simulate fares
-        $userModel = new \TPT\Models\User();
+        $userModel = new User();
         if (!$userModel->hasPermission($request->user['id'], 'system.admin')) {
             return Response::forbidden('Insufficient permissions');
         }
@@ -117,7 +118,7 @@ class FareController
         }
 
         // Check permissions
-        $userModel = new \TPT\Models\User();
+        $userModel = new User();
         $includeInactive = $userModel->hasPermission($request->user['id'], 'system.admin');
 
         $schemes = $this->fareEngine->getFareSchemes($includeInactive);
@@ -138,7 +139,7 @@ class FareController
         }
 
         // Check if user has permission to manage fare schemes
-        $userModel = new \TPT\Models\User();
+        $userModel = new User();
         if (!$userModel->hasPermission($request->user['id'], 'system.admin')) {
             return Response::forbidden('Insufficient permissions');
         }
@@ -168,7 +169,7 @@ class FareController
                 'is_active' => true
             ];
 
-            $schemeId = $this->db->insert('fare_schemes', $schemeData);
+            $schemeId = $this->database->insert('fare_schemes', $schemeData);
 
             return Response::created([
                 'scheme_id' => $schemeId,
@@ -196,7 +197,7 @@ class FareController
         }
 
         // Check permissions
-        $userModel = new \TPT\Models\User();
+        $userModel = new User();
         if (!$userModel->hasPermission($request->user['id'], 'system.admin')) {
             return Response::forbidden('Insufficient permissions');
         }
@@ -229,7 +230,7 @@ class FareController
                 return Response::error('No valid fields to update', 400);
             }
 
-            $updated = $this->db->update('fare_schemes', $updateData, 'id = ?', [$schemeId]);
+            $updated = $this->database->update('fare_schemes', $updateData, 'id = ?', [$schemeId]);
 
             if (!$updated) {
                 return Response::error('Failed to update fare scheme', 500);
@@ -258,12 +259,12 @@ class FareController
         }
 
         // Check permissions
-        $userModel = new \TPT\Models\User();
+        $userModel = new User();
         if (!$userModel->hasPermission($request->user['id'], 'system.admin')) {
             return Response::forbidden('Insufficient permissions');
         }
 
-        $rules = $this->db->fetchAll("
+        $rules = $this->database->fetchAll("
             SELECT * FROM fare_rules
             WHERE scheme_id = ?
             ORDER BY user_category, created_at DESC
@@ -285,7 +286,7 @@ class FareController
         }
 
         // Check permissions
-        $userModel = new \TPT\Models\User();
+        $userModel = new User();
         if (!$userModel->hasPermission($request->user['id'], 'system.admin')) {
             return Response::forbidden('Insufficient permissions');
         }
@@ -347,7 +348,7 @@ class FareController
         }
 
         // Check permissions
-        $userModel = new \TPT\Models\User();
+        $userModel = new User();
         if (!$userModel->hasPermission($request->user['id'], 'system.admin')) {
             return Response::forbidden('Insufficient permissions');
         }
@@ -384,7 +385,7 @@ class FareController
                 return Response::error('No valid fields to update', 400);
             }
 
-            $updated = $this->db->update('fare_rules', $updateData, 'id = ?', [$ruleId]);
+            $updated = $this->database->update('fare_rules', $updateData, 'id = ?', [$ruleId]);
 
             if (!$updated) {
                 return Response::error('Failed to update fare rule', 500);
@@ -413,12 +414,12 @@ class FareController
         }
 
         // Check permissions
-        $userModel = new \TPT\Models\User();
+        $userModel = new User();
         if (!$userModel->hasPermission($request->user['id'], 'system.admin')) {
             return Response::forbidden('Insufficient permissions');
         }
 
-        $deleted = $this->db->delete('fare_rules', 'id = ?', [$ruleId]);
+        $deleted = $this->database->delete('fare_rules', 'id = ?', [$ruleId]);
 
         if (!$deleted) {
             return Response::error('Failed to delete fare rule', 500);
@@ -440,13 +441,13 @@ class FareController
 
         // Users can only view their own discounts unless they have admin permissions
         $currentUserId = $request->user['id'];
-        $userModel = new \TPT\Models\User();
+        $userModel = new User();
 
         if ($userId !== $currentUserId && !$userModel->hasPermission($currentUserId, 'users.view')) {
             return Response::forbidden('Insufficient permissions');
         }
 
-        $discounts = $this->db->fetchAll("
+        $discounts = $this->database->fetchAll("
             SELECT * FROM discounts
             WHERE user_id = ? AND is_active = true
             AND (valid_from IS NULL OR valid_from <= NOW())
@@ -470,7 +471,7 @@ class FareController
         }
 
         // Check permissions
-        $userModel = new \TPT\Models\User();
+        $userModel = new User();
         if (!$userModel->hasPermission($request->user['id'], 'system.admin')) {
             return Response::forbidden('Insufficient permissions');
         }
@@ -502,7 +503,7 @@ class FareController
                 'is_active' => true
             ];
 
-            $discountId = $this->db->insert('discounts', $discountData);
+            $discountId = $this->database->insert('discounts', $discountData);
 
             return Response::created([
                 'discount_id' => $discountId,
@@ -524,22 +525,22 @@ class FareController
         }
 
         // Check permissions
-        $userModel = new \TPT\Models\User();
+        $userModel = new User();
         if (!$userModel->hasPermission($request->user['id'], 'analytics.view')) {
             return Response::forbidden('Insufficient permissions');
         }
 
         $stats = [
-            'total_schemes' => $this->db->fetchValue("SELECT COUNT(*) FROM fare_schemes WHERE is_active = true"),
-            'total_rules' => $this->db->fetchValue("SELECT COUNT(*) FROM fare_rules WHERE is_active = true"),
-            'total_discounts' => $this->db->fetchValue("SELECT COUNT(*) FROM discounts WHERE is_active = true"),
-            'schemes_by_type' => $this->db->fetchAll("
+            'total_schemes' => $this->database->fetchValue("SELECT COUNT(*) FROM fare_schemes WHERE is_active = true"),
+            'total_rules' => $this->database->fetchValue("SELECT COUNT(*) FROM fare_rules WHERE is_active = true"),
+            'total_discounts' => $this->database->fetchValue("SELECT COUNT(*) FROM discounts WHERE is_active = true"),
+            'schemes_by_type' => $this->database->fetchAll("
                 SELECT is_global, COUNT(*) as count
                 FROM fare_schemes
                 WHERE is_active = true
                 GROUP BY is_global
             "),
-            'rules_by_category' => $this->db->fetchAll("
+            'rules_by_category' => $this->database->fetchAll("
                 SELECT user_category, COUNT(*) as count
                 FROM fare_rules
                 WHERE is_active = true AND user_category IS NOT NULL

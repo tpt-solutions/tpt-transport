@@ -60,7 +60,6 @@
         elements.sidebar = document.getElementById('sidebar');
         elements.mainContent = document.querySelector('main');
         elements.menuBtn = document.getElementById('menu-btn');
-        elements.notificationsBtn = document.getElementById('notifications-btn');
 
         // Pages
         elements.pages = {
