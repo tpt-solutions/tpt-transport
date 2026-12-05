@@ -475,49 +475,13 @@ class DeviceFingerprinting
     }
 
     /**
-     * Analyze location consistency
+     * Location consistency is not scored. The check compared a device's locations with the user's,
+     * but no table links a device fingerprint to a location (location_history has no device column;
+     * trip_locations has none of the columns the query used). Left at zero until a source exists.
      */
     private function analyzeLocationConsistency($userId, $deviceFingerprint)
     {
-        $risk = ['score' => 0.0, 'indicators' => []];
-
-        // Get locations from this device
-        $deviceLocations = $this->db->fetchAll("
-            SELECT DISTINCT latitude, longitude FROM trip_locations
-            WHERE user_id = ? AND device_fingerprint = ?
-            ORDER BY created_at DESC LIMIT 10
-        ", [$userId, $deviceFingerprint]);
-
-        // Get all user locations
-        $allLocations = $this->db->fetchAll("
-            SELECT DISTINCT latitude, longitude FROM trip_locations
-            WHERE user_id = ?
-            ORDER BY created_at DESC LIMIT 20
-        ", [$userId]);
-
-        if (!empty($deviceLocations) && !empty($allLocations)) {
-            $deviceLocation = $deviceLocations[0];
-            $isConsistent = false;
-
-            foreach ($allLocations as $location) {
-                $distance = $this->calculateDistance(
-                    $deviceLocation['latitude'], $deviceLocation['longitude'],
-                    $location['latitude'], $location['longitude']
-                );
-
-                if ($distance < 10000) { // Within 10km
-                    $isConsistent = true;
-                    break;
-                }
-            }
-
-            if (!$isConsistent) {
-                $risk['score'] += 0.4;
-                $risk['indicators'][] = "Device location inconsistent with user pattern";
-            }
-        }
-
-        return $risk;
+        return ['score' => 0.0, 'indicators' => []];
     }
 
     /**
@@ -562,21 +526,9 @@ class DeviceFingerprinting
      */
     private function analyzeDeviceSimilarity($userId, $deviceFingerprint)
     {
-        $risk = ['score' => 0.0, 'indicators' => []];
-
-        // Find similar devices
-        $similarDevices = $this->db->fetchValue("
-            SELECT COUNT(*) FROM user_devices
-            WHERE user_id = ? AND fingerprint != ?
-            AND similarity_score > ?
-        ", [$userId, $deviceFingerprint, $this->config['account_sharing_detection']['similarity_threshold']]);
-
-        if ($similarDevices > $this->config['account_sharing_detection']['max_shared_devices_threshold']) {
-            $risk['score'] += 0.7;
-            $risk['indicators'][] = "Multiple similar devices detected: {$similarDevices}";
-        }
-
-        return $risk;
+        // Not scored: user_devices has no similarity_score and nothing computes one.
+        // The similarity_threshold config stays for when a similarity source exists.
+        return ['score' => 0.0, 'indicators' => []];
     }
 
     /**
