@@ -46,16 +46,37 @@ class CrowdsourcedDataController
             return Response::validationError($request->errors());
         }
 
+        $location = $request->input('location');
+        if (is_string($location)) {
+            $location = json_decode($location, true);
+        }
+        if (!is_array($location) || !isset($location['lat'], $location['lng'])
+            || !is_numeric($location['lat']) || !is_numeric($location['lng'])) {
+            return Response::validationError(['location' => ['location must include numeric lat and lng']]);
+        }
+        $lat = (float) $location['lat'];
+        $lng = (float) $location['lng'];
+        $speed = $request->input('speed');
+
+        $deviceInfo = $request->input('device_info');
+        if ($deviceInfo !== null && !is_string($deviceInfo)) {
+            $deviceInfo = json_encode($deviceInfo);
+        }
+
         try {
             $locationData = [
                 'user_id' => $userId,
-                'location' => json_encode($request->input('location')),
+                // GEOMETRY(POINT, 4326): GeoJSON coordinates are [lng, lat]
+                'location' => SqlExpr::geometry(json_encode([
+                    'type' => 'Point',
+                    'coordinates' => [$lng, $lat],
+                ])),
                 'accuracy' => $request->input('accuracy'),
-                'speed' => $request->input('speed'),
+                'speed' => $speed,
                 'heading' => $request->input('heading'),
                 'altitude' => $request->input('altitude'),
                 'transport_mode' => $request->input('transport_mode', 'unknown'),
-                'device_info' => $request->input('device_info'),
+                'device_info' => $deviceInfo,
                 'recorded_at' => date('c'),
                 'is_anonymized' => true
             ];
@@ -63,7 +84,7 @@ class CrowdsourcedDataController
             $locationId = $this->database->insert('crowdsourced_locations', $locationData);
 
             // Check for transport detection
-            $transportDetection = $this->detectTransportMode($locationData);
+            $transportDetection = $this->detectTransportMode($speed, $lat, $lng);
 
             // Update location with detection result
             if ($transportDetection['detected']) {
@@ -140,10 +161,9 @@ class CrowdsourcedDataController
     /**
      * Detect transport mode from location data
      */
-    private function detectTransportMode($locationData)
+    private function detectTransportMode($speed, $lat, $lng)
     {
-        $speed = $locationData['speed'] ?? 0;
-        $location = json_decode($locationData['location'], true);
+        $speed = $speed ?? 0;
 
         // Speed-based detection
         if ($speed < 2) {
@@ -158,8 +178,8 @@ class CrowdsourcedDataController
 
         // Proximity-based detection (check nearby users with similar speed)
         $nearbyUsers = $this->getNearbyUsersWithSimilarSpeed(
-            $location['lat'],
-            $location['lng'],
+            $lat,
+            $lng,
             $speed,
             0.5 // 500m radius
         );
@@ -246,7 +266,7 @@ class CrowdsourcedDataController
             FROM vehicle_locations vl
             JOIN vehicles v ON vl.vehicle_id = v.id
             JOIN transport_providers tp ON v.provider_id = tp.id
-            LEFT JOIN routes r ON v.route_id = r.id
+            LEFT JOIN routes r ON v.route_id = r.id::text
             WHERE vl.recorded_at >= NOW() - INTERVAL '5 minutes'
             AND vl.location->>'lat' IS NOT NULL AND vl.location->>'lng' IS NOT NULL
             -- location is JSONB ({lat, lng}); build the point from it. Matches the expression index
