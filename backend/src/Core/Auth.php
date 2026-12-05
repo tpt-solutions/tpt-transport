@@ -88,7 +88,12 @@ class Auth
         }
 
         $payload = $this->validateToken(substr($header, 7));
-        return ($payload && isset($payload['user_id'])) ? $payload['user_id'] : null;
+        if (!$payload) {
+            return null;
+        }
+        // AuthManager/JWTHandler put the user in 'sub'; 'user_id' is the older claim name
+        $userId = $payload['sub'] ?? $payload['user_id'] ?? null;
+        return $userId ?: null;
     }
 
     /**

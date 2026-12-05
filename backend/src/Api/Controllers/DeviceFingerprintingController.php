@@ -304,7 +304,7 @@ class DeviceFingerprintingController
     {
         try {
             // Check if user has admin permissions
-            if (!$this->auth->hasPermission('admin.device.view_stats')) {
+            if (!$this->auth->hasPermission($request, 'admin.device.view_stats')) {
                 return Response::json(['error' => 'Insufficient permissions'], 403);
             }
 
@@ -325,7 +325,7 @@ class DeviceFingerprintingController
     {
         try {
             // Check if user has admin permissions
-            if (!$this->auth->hasPermission('admin.device.configure')) {
+            if (!$this->auth->hasPermission($request, 'admin.device.configure')) {
                 return Response::json(['error' => 'Insufficient permissions'], 403);
             }
 

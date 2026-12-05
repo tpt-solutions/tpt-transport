@@ -722,6 +722,7 @@ class DeviceFingerprinting
             'recommendations' => json_encode($analysis['recommendations']),
             'is_shared_account' => $analysis['is_shared_account'],
             'confidence' => $analysis['confidence'],
+            'analysis_time_ms' => (int) $analysis['analysis_time_ms'],
             'analysis_metadata' => json_encode([
                 'analysis_time_ms' => $analysis['analysis_time_ms'],
                 'indicators_count' => count($analysis['sharing_indicators'])
