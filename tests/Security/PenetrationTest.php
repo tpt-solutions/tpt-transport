@@ -574,26 +574,18 @@ class PenetrationTest extends TestCase
                 'DoS Vulnerabilities',
                 'Third-Party Dependencies'
             ],
-            'overall_security_rating' => 'A', // Based on test results
-            'recommendations' => [
-                'Regular security audits',
-                'Dependency updates',
-                'Security headers validation',
-                'Input validation hardening'
-            ]
         ];
 
-        // Save or display security report
-        echo "\n=== SECURITY TEST REPORT ===\n";
+        // Coverage list only. This test does not compute a rating or recommendations: a fixed rating
+        // would claim a result nothing measured. The pass/fail result is the outcome of the tests above.
+        echo "\n=== SECURITY TEST COVERAGE ===\n";
         echo "Timestamp: {$securityReport['test_timestamp']}\n";
-        echo "Vulnerabilities Tested: " . count($securityReport['vulnerabilities_tested']) . "\n";
-        echo "Security Rating: {$securityReport['overall_security_rating']}\n";
-        echo "Recommendations:\n";
-        foreach ($securityReport['recommendations'] as $rec) {
-            echo "- $rec\n";
+        echo "Categories covered by the tests above: " . count($securityReport['vulnerabilities_tested']) . "\n";
+        foreach ($securityReport['vulnerabilities_tested'] as $category) {
+            echo "- $category\n";
         }
-        echo "===========================\n";
+        echo "==============================\n";
 
-        $this->assertTrue(true, "Security report generated successfully");
+        $this->addToAssertionCount(1);
     }
 }

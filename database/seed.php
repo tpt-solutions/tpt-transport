@@ -27,6 +27,14 @@ use TPT\Models\User;
 try {
     $db = Database::getInstance();
 
+    // The seed is first-run only: its inserts are not idempotent (roles and permissions are unique by name).
+    // Re-running after a successful seed is a no-op, so `make seed` can be repeated safely.
+    $alreadySeeded = $db->fetchOne("SELECT 1 FROM roles WHERE name = 'admin'");
+    if ($alreadySeeded) {
+        echo "Database already seeded (role 'admin' exists); nothing to do.\n";
+        exit(0);
+    }
+
     echo "Starting database seeding...\n";
 
     // Seed roles

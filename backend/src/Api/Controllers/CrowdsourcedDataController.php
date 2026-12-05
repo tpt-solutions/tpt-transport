@@ -248,8 +248,11 @@ class CrowdsourcedDataController
             JOIN transport_providers tp ON v.provider_id = tp.id
             LEFT JOIN routes r ON v.route_id = r.id
             WHERE vl.recorded_at >= NOW() - INTERVAL '5 minutes'
+            AND vl.location->>'lat' IS NOT NULL AND vl.location->>'lng' IS NOT NULL
+            -- location is JSONB ({lat, lng}); build the point from it. Matches the expression index
+            -- idx_vehicle_locations_point_gist (migration 2026_12_06_000100).
             AND ST_DWithin(
-                vl.location::geography,
+                ST_SetSRID(ST_MakePoint((vl.location->>'lng')::float, (vl.location->>'lat')::float), 4326)::geography,
                 ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography,
                 ?
             )

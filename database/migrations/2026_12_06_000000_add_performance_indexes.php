@@ -103,7 +103,6 @@ class AddPerformanceIndexes
         $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_crowdsourced_trajectories_trajectory_gist ON crowdsourced_trajectories USING GIST (trajectory)");
         $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_geofences_boundary_gist ON geofences USING GIST (boundary)");
         $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_regions_boundary_gist ON regions USING GIST (boundary)");
-        $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_vehicle_locations_location_gist ON vehicle_locations USING GIST (location)");
         $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_provider_vehicle_locations_location_gist ON provider_vehicle_locations USING GIST (location)");
     }
 
