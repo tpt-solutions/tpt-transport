@@ -3,8 +3,10 @@
 namespace Tests\Unit\Core;
 
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
 use TPT\Core\WebhookDispatcher;
 
+#[CoversClass(WebhookDispatcher::class)]
 class WebhookSignatureTest extends TestCase
 {
     private const SECRET = 'whsec_test_secret';

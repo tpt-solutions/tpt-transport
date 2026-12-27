@@ -3,11 +3,10 @@
 namespace Tests\Unit\Core;
 
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
 use TPT\Core\Validator;
 
-/**
- * @covers \TPT\Core\Validator
- */
+#[CoversClass(Validator::class)]
 class ValidatorTest extends TestCase
 {
     private Validator $validator;

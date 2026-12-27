@@ -3,12 +3,14 @@
 namespace Tests\Unit\Core;
 
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
 use TPT\Core\ProtobufWriter;
 
 /**
  * Wire-format checks for the protobuf writer. The varint values are the ones in the protobuf
  * encoding documentation. The full GTFS-Realtime output is checked by decoding it with the official bindings.
  */
+#[CoversClass(ProtobufWriter::class)]
 class ProtobufWriterTest extends TestCase
 {
     public function testVarintMatchesTheProtobufDocumentation(): void

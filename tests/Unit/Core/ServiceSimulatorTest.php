@@ -3,9 +3,11 @@
 namespace Tests\Unit\Core;
 
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
 use TPT\Core\ServiceSimulator;
 
 /** Hand-checked values: a 10-minute headway with 30 seats gives 6 vehicles and 180 seats an hour. */
+#[CoversClass(ServiceSimulator::class)]
 class ServiceSimulatorTest extends TestCase
 {
     private function flat(int $value): array

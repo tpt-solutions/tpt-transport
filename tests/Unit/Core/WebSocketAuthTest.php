@@ -3,12 +3,14 @@
 namespace Tests\Unit\Core;
 
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
 use TPT\Core\WebSocketServer;
 
 /**
  * The socket authenticates browsers from the auth cookie in the handshake, and refuses origins
  * that are not allowed. These tests exercise those helpers without a database or a live socket.
  */
+#[CoversClass(WebSocketServer::class)]
 class WebSocketAuthTest extends TestCase
 {
     private WebSocketServer $server;
