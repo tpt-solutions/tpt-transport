@@ -3,6 +3,7 @@
 namespace Tests\Security;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TPT\Api\Application;
 use TPT\Core\Response;
@@ -33,9 +34,7 @@ class ProtectedRoutesTest extends TestCase
         return [Response::getHttpStatus(), is_array($body) ? $body : []];
     }
 
-    /**
-     * @dataProvider protectedWriteRoutes
-     */
+    #[DataProvider('protectedWriteRoutes')]
     public function testWriteRouteRejectsMissingToken(string $method, string $uri): void
     {
         [$status] = $this->dispatch($method, $uri);

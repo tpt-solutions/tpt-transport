@@ -12,7 +12,6 @@ use TPT\Core\InputValidator;
  * Tests for SQL injection, XSS, input validation, and other security vulnerabilities
  */
 #[CoversNothing]
-#[CoversNothing]
 class SecurityTest extends TestCase
 {
     private InputSanitizer $sanitizer;

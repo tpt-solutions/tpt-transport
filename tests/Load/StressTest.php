@@ -474,8 +474,8 @@ class StressTest extends TestCase
                 'timestamp' => time(),
                 'avg_response_time' => $avgResponseTime,
                 'success_rate' => $successRate,
-                'response_time_degradation' => $avgResponseTime / $baselineResponseTime,
-                'success_rate_degradation' => $successRate / $baselineSuccessRate
+                'response_time_degradation' => $baselineResponseTime > 0 ? $avgResponseTime / $baselineResponseTime : null,
+                'success_rate_degradation' => $baselineSuccessRate > 0 ? $successRate / $baselineSuccessRate : null
             ];
 
             // Brief pause between intervals
