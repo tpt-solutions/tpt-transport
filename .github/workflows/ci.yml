@@ -61,7 +61,7 @@ jobs:
 
       - name: Security Audit
         # Composer 2.x only accepts table, plain, json or summary; "github" is rejected.
-        run: composer audit --format=plain
+        run: composer audit --working-dir=backend --format=plain
 
   # Unit Tests
   unit-tests:
@@ -641,7 +641,7 @@ jobs:
         run: composer install --working-dir=backend --no-progress --prefer-dist --optimize-autoloader
 
       - name: Run Composer audit
-        run: composer audit --format=plain
+        run: composer audit --working-dir=backend --format=plain
 
       - name: Run NPM audit
         run: |
