@@ -16,7 +16,8 @@ env:
   # Throwaway values for CI only. The backend requires these to start (Encryption,
   # QrTicket, JWT), and migrations construct Encryption even on an empty database.
   ENCRYPTION_MASTER_KEY: ci-only-encryption-master-key
-  QR_TICKET_SIGNING_KEY: ci-only-qr-ticket-signing-key
+  # Must be a base64 Ed25519 secret key (64 bytes); QrTicket::publicKey() throws on anything else.
+  QR_TICKET_SIGNING_KEY: /HhnjFcmDdRp8B3fjcumaMO/MWG52xu/DcivB/q6bJJ+kFrECSQ46W40wSSLpi9z9RYji7Ul6JB4s//pqAajFg==
   JWT_SECRET: ci-only-jwt-secret-0123456789abcdef
 
 jobs:
