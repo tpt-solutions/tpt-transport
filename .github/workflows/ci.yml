@@ -11,7 +11,7 @@ on:
 
 env:
   PHP_VERSION: '8.4'
-  NODE_VERSION: '18'
+  NODE_VERSION: '22'
   COMPOSER_ALLOW_SUPERUSER: 1
   # Throwaway values for CI only. The backend requires these to start (Encryption,
   # QrTicket, JWT), and migrations construct Encryption even on an empty database.
