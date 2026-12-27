@@ -5,6 +5,7 @@ use Ratchet\MessageComponentInterface;
 use Ratchet\ConnectionInterface;
 use TPT\Core\Database;
 use TPT\Core\Logger;
+use TPT\Core\Auth\AuthManager;
 
 /**
  * WebSocket Server for Real-time Transport Tracking
@@ -30,8 +31,28 @@ class WebSocketServer implements MessageComponentInterface
      */
     public function onOpen(ConnectionInterface $conn)
     {
+        $request = $conn->httpRequest ?? null;
+        $origin = $request ? $request->getHeaderLine('Origin') : '';
+
+        // Browsers always send Origin on a WebSocket handshake. Refuse origins that are not
+        // allowed, which stops other sites from opening a socket with the user's cookie.
+        // Clients without an Origin header must authenticate with an "authenticate" message.
+        if ($origin !== '' && !$this->isAllowedOrigin($origin)) {
+            $this->logger->warning("WebSocket refused: origin not allowed ({$origin})");
+            $conn->close();
+            return;
+        }
+
         $this->clients->attach($conn);
         $this->logger->info("New WebSocket connection: {$conn->resourceId}");
+
+        // Browser sessions: the HttpOnly auth cookie travels with the handshake, so no token
+        // is needed in the URL.
+        $cookieHeader = $request ? $request->getHeaderLine('Cookie') : '';
+        $token = $this->cookieValue($cookieHeader, 'auth_token');
+        if ($token !== null) {
+            $this->authenticate($conn, $token);
+        }
 
         // Send welcome message
         $conn->send(json_encode([
@@ -126,34 +147,68 @@ class WebSocketServer implements MessageComponentInterface
      */
     private function handleAuthentication(ConnectionInterface $conn, $data)
     {
-        if (!isset($data['token'])) {
+        if (!isset($data['token']) || !is_string($data['token'])) {
             $this->sendError($conn, 'Authentication token required');
             return;
         }
+        $this->authenticate($conn, $data['token']);
+    }
 
+    /**
+     * Validates a token the same way the HTTP middleware does (signature, expiry, active user).
+     * Returns true when the connection was authenticated.
+     */
+    private function authenticate(ConnectionInterface $conn, $token)
+    {
         try {
-            $auth = new Auth();
-            $user = $auth->validateToken($data['token']);
+            $validation = (new AuthManager())->validateToken($token);
 
-            if (!$user) {
+            if (empty($validation['valid'])) {
                 $this->sendError($conn, 'Invalid authentication token');
-                return;
+                return false;
             }
 
-            $this->userConnections[$conn->resourceId] = $user['id'];
+            $userId = $validation['user']['id'];
+            $this->userConnections[$conn->resourceId] = $userId;
 
             $conn->send(json_encode([
                 'type' => 'authenticated',
-                'user_id' => $user['id'],
+                'user_id' => $userId,
                 'timestamp' => date('c')
             ]));
 
-            $this->logger->info("User {$user['id']} authenticated via WebSocket");
+            $this->logger->info("User {$userId} authenticated via WebSocket");
+            return true;
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $this->logger->error('Authentication error: ' . $e->getMessage());
             $this->sendError($conn, 'Authentication failed');
+            return false;
         }
+    }
+
+    /**
+     * Origin is allowed when it is listed in ALLOWED_ORIGINS (comma-separated), or when
+     * ALLOWED_ORIGINS explicitly contains '*'.
+     */
+    private function isAllowedOrigin($origin)
+    {
+        $allowed = array_filter(array_map('trim', explode(',', ALLOWED_ORIGINS)));
+        return in_array('*', $allowed, true) || in_array($origin, $allowed, true);
+    }
+
+    /**
+     * Reads one cookie value from a Cookie header ("a=1; b=2"). Returns null when absent.
+     */
+    private function cookieValue($cookieHeader, $name)
+    {
+        foreach (explode(';', (string) $cookieHeader) as $pair) {
+            $parts = explode('=', trim($pair), 2);
+            if (count($parts) === 2 && $parts[0] === $name && $parts[1] !== '') {
+                return urldecode($parts[1]);
+            }
+        }
+        return null;
     }
 
     /**

@@ -14,6 +14,9 @@ class AuthCookie
     // Refresh cookie is scoped to the API prefix so it is not sent with page requests.
     const REFRESH_PATH = '/api';
 
+    // Matches JWTHandler's refresh_token_ttl (7 days)
+    const REFRESH_TTL = 604800;
+
     public static function setAccess(string $token, int $ttl): void
     {
         self::send(self::ACCESS, $token, $ttl, '/');

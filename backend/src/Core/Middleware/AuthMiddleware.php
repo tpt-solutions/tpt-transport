@@ -145,12 +145,11 @@ class AuthMiddleware
             return $denied;
         }
 
-        // Check scope
-        $userScopes = $request->scopes ?? [];
-        if (!in_array($requiredScope, $userScopes)) {
+        // Access tokens no longer carry scopes, so the check reads the user's permissions from
+        // the database. A scope name is a permission name.
+        if (!$this->hasPermission($request->user['id'], $requiredScope)) {
             $this->logAuthEvent('scope_denied', $request->user['id'], $request, [
-                'required_scope' => $requiredScope,
-                'user_scopes' => $userScopes
+                'required_scope' => $requiredScope
             ]);
             return Response::forbidden('Insufficient scope');
         }
@@ -196,8 +195,7 @@ class AuthMiddleware
         if ($request->getHeader($this->config['token_header'])) {
             return false;
         }
-        return $request->getCookie($this->config['token_cookie'] ?? 'auth_token') !== null
-            && $request->getQueryParam('token') === null;
+        return $request->getCookie($this->config['token_cookie'] ?? 'auth_token') !== null;
     }
 
     private function extractToken(Request $request)
@@ -208,11 +206,7 @@ class AuthMiddleware
             return substr($authHeader, strlen($this->config['token_prefix']));
         }
 
-        // Try query parameter
-        $token = $request->getQueryParam('token');
-        if ($token) {
-            return $token;
-        }
+        // Query-string tokens are not accepted: URLs are logged and kept in browser history.
 
         // Try cookie
         $token = $request->getCookie('auth_token');

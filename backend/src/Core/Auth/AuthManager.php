@@ -358,11 +358,10 @@ class AuthManager
 
     private function generateUserTokens($userId, $context = [])
     {
-        // Get user scopes/permissions
-        $scopes = $this->getUserScopes($userId);
-
-        // Generate access token
-        $accessToken = $this->jwtHandler->generateAccessToken($userId, $scopes);
+        // Access tokens carry no permission list. Permissions are read from the database on each
+        // request (RBAC::hasPermission), so the token stays small and a change takes effect at
+        // once. Embedding them made admin tokens about 3 KB, which overflowed proxy header limits.
+        $accessToken = $this->jwtHandler->generateAccessToken($userId, []);
 
         // Generate refresh token
         $deviceFingerprint = $this->generateDeviceFingerprint($context);
@@ -372,34 +371,6 @@ class AuthManager
             'access_token' => $accessToken,
             'refresh_token' => $refreshToken
         ];
-    }
-
-    /**
-     * Get user scopes/permissions
-     */
-    private function getUserScopes($userId)
-    {
-        try {
-            $result = $this->db->fetchAll("
-                SELECT DISTINCT p.name
-                FROM permissions p
-                JOIN role_permissions rp ON p.id = rp.permission_id
-                JOIN user_roles ur ON rp.role_id = ur.role_id
-                WHERE ur.user_id = ?
-                UNION
-                SELECT DISTINCT p.name
-                FROM permissions p
-                JOIN role_permissions rp ON p.id = rp.permission_id
-                JOIN user_roles ur ON rp.role_id = ur.role_id
-                JOIN group_members gm ON ur.user_id = gm.user_id
-                JOIN groups g ON gm.group_id = g.id
-                WHERE gm.user_id = ? AND g.is_active = true
-            ", [$userId, $userId]);
-
-            return array_column($result, 'name');
-        } catch (\Exception $e) {
-            return [];
-        }
     }
 
     /**

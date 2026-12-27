@@ -118,18 +118,26 @@ class AuthController
         $userModel = new User();
         $userModel->updateLastLogin($userId);
 
-        // Tokens travel in HttpOnly cookies for browsers. The body copy stays for the driver and
-        // admin clients until they move to cookies too.
         AuthCookie::setAccess($token, JWT_EXPIRY);
-        AuthCookie::setRefresh($tokens['refresh_token']['token'], 604800);
+        AuthCookie::setRefresh($tokens['refresh_token']['token'], AuthCookie::REFRESH_TTL);
 
-        return Response::success([
-            'token' => $token,
-            'refresh_token' => $tokens['refresh_token']['token'],
+        return Response::success(array_merge([
             'user' => $user,
             'expires_in' => JWT_EXPIRY,
             'device_validation' => $deviceValidation
-        ], 'Login successful');
+        ], $this->bodyTokens($request, [
+            'token' => $token,
+            'refresh_token' => $tokens['refresh_token']['token'],
+        ])), 'Login successful');
+    }
+
+    /**
+     * Tokens in the JSON body are for scripts and other non-browser clients. Browser clients send
+     * X-Requested-With and receive the HttpOnly cookies only, so page scripts never hold a token.
+     */
+    private function bodyTokens(Request $request, array $tokens)
+    {
+        return $request->getHeader('X-Requested-With') ? [] : $tokens;
     }
 
     /**
@@ -188,12 +196,16 @@ class AuthController
                 'user_agent' => $request->getHeader('User-Agent'),
             ]);
 
-            return Response::created([
-                'token' => $tokens['access_token']['token'],
-                'refresh_token' => $tokens['refresh_token']['token'],
+            AuthCookie::setAccess($tokens['access_token']['token'], JWT_EXPIRY);
+            AuthCookie::setRefresh($tokens['refresh_token']['token'], AuthCookie::REFRESH_TTL);
+
+            return Response::created(array_merge([
                 'user' => $user->toArray(),
                 'expires_in' => JWT_EXPIRY
-            ], 'User registered successfully');
+            ], $this->bodyTokens($request, [
+                'token' => $tokens['access_token']['token'],
+                'refresh_token' => $tokens['refresh_token']['token'],
+            ])), 'User registered successfully');
 
         } catch (\Exception $e) {
             // A taken email is a conflict with existing state, not a malformed request
@@ -344,15 +356,16 @@ class AuthController
 
         AuthCookie::setAccess($result['access_token']['token'], JWT_EXPIRY);
         if (!empty($result['refresh_token']['token'])) {
-            AuthCookie::setRefresh($result['refresh_token']['token'], 604800);
+            AuthCookie::setRefresh($result['refresh_token']['token'], AuthCookie::REFRESH_TTL);
         }
 
-        return Response::success([
+        return Response::success(array_merge([
+            'expires_in' => JWT_EXPIRY,
+        ], $this->bodyTokens($request, [
             'token' => $result['access_token']['token'],
             // Only present when the refresh token was rotated (see JWTHandler::shouldRotateRefreshToken)
             'refresh_token' => $result['refresh_token']['token'] ?? null,
-            'expires_in' => JWT_EXPIRY,
-        ], 'Token refreshed successfully');
+        ])), 'Token refreshed successfully');
     }
 
     /**

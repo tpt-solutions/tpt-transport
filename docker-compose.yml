@@ -79,6 +79,10 @@ services:
       - DB_PASS=postgres
       - WEBSOCKET_PORT=8080
       - WEBSOCKET_HOST=0.0.0.0
+      # Must match the app service: the socket validates the same tokens the API issues
+      - JWT_SECRET=dev-only-jwt-secret-change-me-0123456789abcdef
+      - ENCRYPTION_MASTER_KEY=dev-only-encryption-key-change-me
+      - ALLOWED_ORIGINS=http://localhost:8000,http://localhost:3000
     depends_on:
       - db
     volumes:
