@@ -34,7 +34,7 @@ jobs:
 
       - name: Run PHPStan static analysis
         run: |
-          backend/vendor/bin/phpstan analyse backend/src --error-format=github
+          backend/vendor/bin/phpstan analyse backend/src --memory-limit=2G --error-format=github
 
       - name: Run PHP CodeSniffer
         # Informational until the existing PSR-12 violations are cleared; annotations still show on the PR.

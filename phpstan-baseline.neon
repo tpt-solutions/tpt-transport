@@ -66,36 +66,6 @@ parameters:
 			path: backend/src/Core/SDK.php
 
 		-
-			message: "#^Call to an undefined static method Endroid\\\\QrCode\\\\QrCode\\:\\:create\\(\\)\\.$#"
-			count: 1
-			path: backend/src/Core/SecureQRCode.php
-
-		-
-			message: "#^Instantiated class Endroid\\\\QrCode\\\\ErrorCorrectionLevel\\\\ErrorCorrectionLevelHigh not found\\.$#"
-			count: 1
-			path: backend/src/Core/SecureQRCode.php
-
-		-
-			message: "#^Instantiated class Endroid\\\\QrCode\\\\ErrorCorrectionLevel\\\\ErrorCorrectionLevelLow not found\\.$#"
-			count: 2
-			path: backend/src/Core/SecureQRCode.php
-
-		-
-			message: "#^Instantiated class Endroid\\\\QrCode\\\\ErrorCorrectionLevel\\\\ErrorCorrectionLevelMedium not found\\.$#"
-			count: 1
-			path: backend/src/Core/SecureQRCode.php
-
-		-
-			message: "#^Instantiated class Endroid\\\\QrCode\\\\ErrorCorrectionLevel\\\\ErrorCorrectionLevelQuartile not found\\.$#"
-			count: 1
-			path: backend/src/Core/SecureQRCode.php
-
-		-
-			message: "#^Instantiated class Endroid\\\\QrCode\\\\RoundBlockSizeMode\\\\RoundBlockSizeModeMargin not found\\.$#"
-			count: 1
-			path: backend/src/Core/SecureQRCode.php
-
-		-
 			message: "#^Instantiated class TPT\\\\Core\\\\PaymentManager not found\\.$#"
 			count: 1
 			path: backend/src/Core/SecureQRCode.php
@@ -109,11 +79,6 @@ parameters:
 			message: "#^Access to undefined constant TPT\\\\Core\\\\SupportTicketCategorizationManager\\:\\:CATEGORY_TYPE_USER\\.$#"
 			count: 1
 			path: backend/src/Core/SupportTicketCategorizationManager.php
-
-		-
-			message: "#^Class TPT\\\\Core\\\\Auth constructor invoked with 0 parameters, 1 required\\.$#"
-			count: 1
-			path: backend/src/Core/WebSocketServer.php
 
 		-
 			message: "#^Unsafe usage of new static\\(\\)\\.$#"

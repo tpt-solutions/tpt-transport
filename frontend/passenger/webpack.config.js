@@ -106,11 +106,15 @@ module.exports = (env, argv) => {
                 ['@babel/preset-env', {
                   targets: {
                     browsers: ['> 1%', 'last 2 versions', 'not ie <= 11']
-                  },
-                  useBuiltIns: 'usage',
-                  corejs: 3
+                  }
                 }]
               ],
+              plugins: [
+                ['babel-plugin-polyfill-corejs3', {
+                  method: 'usage-global',
+                  version: '3.51'
+                }]
+              ]
             }
           }
         },

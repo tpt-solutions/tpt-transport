@@ -719,7 +719,7 @@ class GDPRController
      */
     private function arrayToXml($data)
     {
-        $xml = new SimpleXMLElement('<gdpr_export/>');
+        $xml = new \SimpleXMLElement('<gdpr_export/>');
         $this->arrayToXmlRecursive($data, $xml);
         return $xml->asXML();
     }
