@@ -27,7 +27,7 @@ class ComplexScenariosTest extends TestCase
 
         for ($i = 0; $i < 5; $i++) {
             $user = $this->testHelper->createTestUser([
-                'email' => 'complex.user.' . $i . '.' . time() . '@example.com'
+                'email' => 'complex.user.' . $i . '.' . bin2hex(random_bytes(6)) . '@example.com'
             ]);
             $this->testUsers[] = $user;
             $this->testTokens[] = $user['token'];

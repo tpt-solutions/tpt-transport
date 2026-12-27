@@ -22,7 +22,7 @@ class LocationBasedFeaturesTest extends TestCase
     {
         $this->testHelper = new TestHelper();
         $this->testUser = $this->testHelper->createTestUser();
-        $this->testToken = $this->testToken;
+        $this->testToken = $this->testUser['token'];
     }
 
     protected function tearDown(): void

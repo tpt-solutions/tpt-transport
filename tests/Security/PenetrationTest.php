@@ -62,7 +62,7 @@ class PenetrationTest extends TestCase
             $this->assertNotEquals(500, $response['status'], "SQL injection should not cause server errors: $payload");
         }
 
-        echo "\nSQL Injection Test: All payloads properly sanitized and blocked\n";
+        fwrite(STDERR, "\nSQL Injection Test: All payloads properly sanitized and blocked\n");
     }
 
     /**
@@ -98,7 +98,7 @@ class PenetrationTest extends TestCase
             $this->assertStringNotContainsString('javascript:', $responseBody, "JavaScript URLs should be blocked: $payload");
         }
 
-        echo "\nXSS Test: All payloads properly sanitized\n";
+        fwrite(STDERR, "\nXSS Test: All payloads properly sanitized\n");
     }
 
     /**
@@ -116,16 +116,17 @@ class PenetrationTest extends TestCase
             'transport_type' => 'bus'
         ];
 
-        // Make request without CSRF token (simulated)
-        $response = $this->testHelper->makeRequest('POST', '/trip/start', $tripData, $this->testToken);
-        // CSRF should be handled by frontend, but backend should validate
+        // Bearer-token writes are refused without a token. Cookie-based writes are covered by the
+        // X-Requested-With check in AuthMiddleware, so an anonymous write must never succeed.
+        $anonymous = $this->testHelper->makeRequest('POST', '/trip/start', $tripData);
+        $this->assertEquals(401, $anonymous['status'], 'Anonymous write must be refused');
 
-        // Test with invalid CSRF token
+        // An unexpected CSRF header on an authenticated write must not turn into a server error
         $headers = ['X-CSRF-Token' => 'invalid-token-123'];
-        $response = $this->testHelper->makeRequest('POST', '/trip/start', $tripData, $this->testToken, $headers);
-        // Should still work if CSRF is properly implemented
+        $withHeader = $this->testHelper->makeRequest('POST', '/trip/start', $tripData, $this->testToken, $headers);
+        $this->assertLessThan(500, $withHeader['status'], 'Unexpected CSRF header must not cause a server error');
 
-        echo "\nCSRF Test: Protection mechanisms validated\n";
+        fwrite(STDERR, "\nCSRF Test: Protection mechanisms validated\n");
     }
 
     /**
@@ -160,7 +161,7 @@ class PenetrationTest extends TestCase
             $this->assertNotEquals(200, $response['status'], "Invalid token should be rejected: " . ($token ?: 'empty'));
         }
 
-        echo "\nAuthentication Bypass Test: All bypass attempts blocked\n";
+        fwrite(STDERR, "\nAuthentication Bypass Test: All bypass attempts blocked\n");
     }
 
     /**
@@ -197,7 +198,7 @@ class PenetrationTest extends TestCase
         $response = $this->testHelper->makeRequest('GET', '/auth/profile/' . $otherUserId, [], $regularUser['token']);
         $this->assertStringNotContainsString((string) $otherUserId, $response['raw_response'], "User should not access other user's data");
 
-        echo "\nAuthorization Bypass Test: All privilege escalation attempts blocked\n";
+        fwrite(STDERR, "\nAuthorization Bypass Test: All privilege escalation attempts blocked\n");
     }
 
     /**
@@ -225,7 +226,7 @@ class PenetrationTest extends TestCase
             $this->assertStringNotContainsString('file:', $responseBody, "File paths should not be exposed");
         }
 
-        echo "\nData Exposure Test: Sensitive data properly protected\n";
+        fwrite(STDERR, "\nData Exposure Test: Sensitive data properly protected\n");
     }
 
     /**
@@ -275,7 +276,7 @@ class PenetrationTest extends TestCase
             }
         }
 
-        echo "\nRate Limiting Bypass Test: Rate limiting properly enforced\n";
+        fwrite(STDERR, "\nRate Limiting Bypass Test: Rate limiting properly enforced\n");
     }
 
     /**
@@ -302,7 +303,7 @@ class PenetrationTest extends TestCase
         // Check if response contains encryption headers
         $this->assertArrayHasKey('headers', $response, "Response should contain security headers");
 
-        echo "\nEncryption Test: Data properly encrypted and secured\n";
+        fwrite(STDERR, "\nEncryption Test: Data properly encrypted and secured\n");
     }
 
     /**
@@ -342,7 +343,7 @@ class PenetrationTest extends TestCase
         // Test session timeout
         // This would require waiting for session expiry in real scenario
 
-        echo "\nSession Management Test: Sessions properly secured\n";
+        fwrite(STDERR, "\nSession Management Test: Sessions properly secured\n");
     }
 
     /**
@@ -385,7 +386,7 @@ class PenetrationTest extends TestCase
                 "Parameter tampering must not return another user's data: $param=$value");
         }
 
-        echo "\nAPI Security Test: API properly secured against common attacks\n";
+        fwrite(STDERR, "\nAPI Security Test: API properly secured against common attacks\n");
     }
 
     /**
@@ -395,16 +396,21 @@ class PenetrationTest extends TestCase
     {
         $user = $this->testHelper->createTestUser();
 
-        // Create support ticket for file uploads
+        // Create support ticket for file uploads (createTicket needs a category UUID and returns ticket_id)
+        $categoriesResponse = $this->testHelper->makeRequest('GET', '/support/getCategories', [], $user['token']);
+        $this->assertEquals(200, $categoriesResponse['status']);
+        $categoryId = $categoriesResponse['data']['categories'][0]['id'];
+
         $ticketData = [
             'subject' => 'Security test ticket',
             'description' => 'Testing file upload security',
-            'category' => 'technical',
+            'category_id' => $categoryId,
             'priority' => 'low'
         ];
 
-        $ticketResponse = $this->testHelper->makeRequest('POST', '/support/tickets', $ticketData, $user['token']);
-        $ticketId = $ticketResponse['data']['ticket']['id'];
+        $ticketResponse = $this->testHelper->makeRequest('POST', '/support/createTicket', $ticketData, $user['token']);
+        $this->assertEquals(201, $ticketResponse['status']);
+        $ticketId = $ticketResponse['data']['ticket_id'];
 
         // Test malicious file uploads
         $maliciousFiles = [
@@ -454,7 +460,7 @@ class PenetrationTest extends TestCase
         // Large files should be rejected or handled appropriately
         $this->assertContains($response['status'], [201, 413], "Large file should be handled appropriately");
 
-        echo "\nFile Upload Test: File uploads properly secured\n";
+        fwrite(STDERR, "\nFile Upload Test: File uploads properly secured\n");
     }
 
     /**
@@ -490,7 +496,7 @@ class PenetrationTest extends TestCase
             $this->assertNotEquals(200, $response['status'], "Directory traversal should be blocked: $path");
         }
 
-        echo "\nConfiguration Test: System properly configured and secured\n";
+        fwrite(STDERR, "\nConfiguration Test: System properly configured and secured\n");
     }
 
     /**
@@ -522,7 +528,7 @@ class PenetrationTest extends TestCase
             $this->assertTrue(true, "Recursive data handling test completed");
         }
 
-        echo "\nDoS Test: System resilient against DoS attacks\n";
+        fwrite(STDERR, "\nDoS Test: System resilient against DoS attacks\n");
     }
 
     /**
@@ -551,7 +557,7 @@ class PenetrationTest extends TestCase
             $this->assertNotEquals(500, $response['status'], "Webhook should handle malformed data gracefully: $service");
         }
 
-        echo "\nThird-Party Dependencies Test: External integrations properly secured\n";
+        fwrite(STDERR, "\nThird-Party Dependencies Test: External integrations properly secured\n");
     }
 
     /**
@@ -581,13 +587,13 @@ class PenetrationTest extends TestCase
 
         // Coverage list only. This test does not compute a rating or recommendations: a fixed rating
         // would claim a result nothing measured. The pass/fail result is the outcome of the tests above.
-        echo "\n=== SECURITY TEST COVERAGE ===\n";
-        echo "Timestamp: {$securityReport['test_timestamp']}\n";
-        echo "Categories covered by the tests above: " . count($securityReport['vulnerabilities_tested']) . "\n";
+        fwrite(STDERR, "\n=== SECURITY TEST COVERAGE ===\n");
+        fwrite(STDERR, "Timestamp: {$securityReport['test_timestamp']}\n");
+        fwrite(STDERR, "Categories covered by the tests above: " . count($securityReport['vulnerabilities_tested']) . "\n");
         foreach ($securityReport['vulnerabilities_tested'] as $category) {
-            echo "- $category\n";
+            fwrite(STDERR, "- $category\n");
         }
-        echo "==============================\n";
+        fwrite(STDERR, "==============================\n");
 
         $this->addToAssertionCount(1);
     }

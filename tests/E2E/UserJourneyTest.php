@@ -28,7 +28,7 @@ class UserJourneyTest extends TestCase
         $this->testUser = $this->testHelper->createTestUser([
             'first_name' => 'Journey',
             'last_name' => 'Tester',
-            'email' => 'journey.tester.' . time() . '@example.com'
+            'email' => 'journey.tester.' . bin2hex(random_bytes(6)) . '@example.com'
         ]);
         $this->testToken = $this->testUser['token'];
     }

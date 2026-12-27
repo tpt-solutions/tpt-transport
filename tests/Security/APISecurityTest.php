@@ -67,7 +67,7 @@ class APISecurityTest extends TestCase
             }
         }
 
-        echo "\nAPI Key Security Test: Keys properly validated and secured\n";
+        fwrite(STDERR, "\nAPI Key Security Test: Keys properly validated and secured\n");
     }
 
     /**
@@ -95,7 +95,7 @@ class APISecurityTest extends TestCase
         // Should handle large headers gracefully
         $this->assertNotEquals(500, $response['status'], "Large headers should not cause server errors");
 
-        echo "\nRequest Size Limits Test: Size limits properly enforced\n";
+        fwrite(STDERR, "\nRequest Size Limits Test: Size limits properly enforced\n");
     }
 
     /**
@@ -130,7 +130,7 @@ class APISecurityTest extends TestCase
             }
         }
 
-        echo "\nHTTP Method Security Test: Methods properly validated\n";
+        fwrite(STDERR, "\nHTTP Method Security Test: Methods properly validated\n");
     }
 
     /**
@@ -170,6 +170,9 @@ class APISecurityTest extends TestCase
 
             $response = $this->testHelper->makeRequest('PUT', '/auth/updateProfile', $testData, $this->testToken);
 
+            // Rejecting input is fine; crashing on it is not
+            $this->assertLessThan(500, $response['status'], "Malicious input must not cause a server error: $input");
+
             // Should sanitize or reject malicious input
             if ($response['status'] === 200) {
                 // If accepted, check that input was sanitized
@@ -182,7 +185,7 @@ class APISecurityTest extends TestCase
             }
         }
 
-        echo "\nInput Validation Security Test: Malicious inputs properly handled\n";
+        fwrite(STDERR, "\nInput Validation Security Test: Malicious inputs properly handled\n");
     }
 
     /**
@@ -208,7 +211,7 @@ class APISecurityTest extends TestCase
             }
         }
 
-        echo "\nAPI Versioning Security Test: Versions properly handled\n";
+        fwrite(STDERR, "\nAPI Versioning Security Test: Versions properly handled\n");
     }
 
     /**
@@ -241,7 +244,7 @@ class APISecurityTest extends TestCase
             }
         }
 
-        echo "\nCORS Security Test: Cross-origin requests properly controlled\n";
+        fwrite(STDERR, "\nCORS Security Test: Cross-origin requests properly controlled\n");
     }
 
     /**
@@ -281,7 +284,7 @@ class APISecurityTest extends TestCase
             $this->testHelper->resetRateLimits();
         }
 
-        echo "\nAPI Rate Limiting Test: GET reads are rate limited\n";
+        fwrite(STDERR, "\nAPI Rate Limiting Test: GET reads are rate limited\n");
     }
 
     /**
@@ -320,7 +323,7 @@ class APISecurityTest extends TestCase
             "API should return JSON content type"
         );
 
-        echo "\nAPI Response Security Test: Responses properly secured\n";
+        fwrite(STDERR, "\nAPI Response Security Test: Responses properly secured\n");
     }
 
     /**
@@ -371,7 +374,7 @@ class APISecurityTest extends TestCase
             }
         }
 
-        echo "\nAPI Error Handling Security Test: Errors properly secured\n";
+        fwrite(STDERR, "\nAPI Error Handling Security Test: Errors properly secured\n");
     }
 
     /**
@@ -395,7 +398,7 @@ class APISecurityTest extends TestCase
             $this->assertEquals(200, $response['status'], "Normal requests should work despite smuggling attempts");
         }
 
-        echo "\nAPI Request Smuggling Prevention Test: Smuggling attempts blocked\n";
+        fwrite(STDERR, "\nAPI Request Smuggling Prevention Test: Smuggling attempts blocked\n");
     }
 
     /**
@@ -434,7 +437,7 @@ class APISecurityTest extends TestCase
             }
         }
 
-        echo "\nAPI Parameter Pollution Test: Parameter pollution properly handled\n";
+        fwrite(STDERR, "\nAPI Parameter Pollution Test: Parameter pollution properly handled\n");
     }
 
     /**
@@ -484,7 +487,7 @@ class APISecurityTest extends TestCase
             'Final balance should reflect all concurrent payments'
         );
 
-        echo "\nAPI Concurrency Test: Race conditions properly handled\n";
+        fwrite(STDERR, "\nAPI Concurrency Test: Race conditions properly handled\n");
     }
 
     /**
@@ -523,7 +526,7 @@ class APISecurityTest extends TestCase
             );
         }
 
-        echo "\nAPI Monitoring and Logging Security Test: Logs properly secured\n";
+        fwrite(STDERR, "\nAPI Monitoring and Logging Security Test: Logs properly secured\n");
     }
 
     /**
@@ -558,16 +561,16 @@ class APISecurityTest extends TestCase
             ]
         ];
 
-        echo "\n=== API SECURITY TEST REPORT ===\n";
-        echo "Timestamp: {$apiSecurityReport['test_timestamp']}\n";
-        echo "API Security Tests: " . count($apiSecurityReport['api_security_tests']) . "\n";
-        echo "Security Rating: {$apiSecurityReport['overall_api_security_rating']}\n";
-        echo "Critical Findings: " . count($apiSecurityReport['critical_findings']) . "\n";
-        echo "Recommendations:\n";
+        fwrite(STDERR, "\n=== API SECURITY TEST REPORT ===\n");
+        fwrite(STDERR, "Timestamp: {$apiSecurityReport['test_timestamp']}\n");
+        fwrite(STDERR, "API Security Tests: " . count($apiSecurityReport['api_security_tests']) . "\n");
+        fwrite(STDERR, "Security Rating: {$apiSecurityReport['overall_api_security_rating']}\n");
+        fwrite(STDERR, "Critical Findings: " . count($apiSecurityReport['critical_findings']) . "\n");
+        fwrite(STDERR, "Recommendations:\n");
         foreach ($apiSecurityReport['recommendations'] as $rec) {
-            echo "- $rec\n";
+            fwrite(STDERR, "- $rec\n");
         }
-        echo "=================================\n";
+        fwrite(STDERR, "=================================\n");
 
         $this->assertTrue(true, "API security report generated successfully");
     }

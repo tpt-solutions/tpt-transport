@@ -24,7 +24,7 @@ class GPSAccuracyTest extends TestCase
 
         // Create test user
         $this->testUser = $this->testHelper->createTestUser();
-        $this->testToken = $this->testToken;
+        $this->testToken = $this->testUser['token'];
     }
 
     protected function tearDown(): void

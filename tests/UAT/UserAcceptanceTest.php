@@ -24,7 +24,7 @@ class UserAcceptanceTest extends TestCase
         $this->testUser = $this->testHelper->createTestUser([
             'email' => 'uat.user.' . time() . '@example.com'
         ]);
-        $this->testToken = $this->testToken;
+        $this->testToken = $this->testUser['token'];
     }
 
     protected function tearDown(): void
