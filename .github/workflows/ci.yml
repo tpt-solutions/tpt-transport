@@ -32,7 +32,7 @@ jobs:
       - name: Install PHP dependencies
         run: composer install --working-dir=backend --no-progress --prefer-dist --optimize-autoloader
 
-      - name: Run PHP Security Scanner
+      - name: Run PHPStan static analysis
         run: |
           backend/vendor/bin/phpstan analyse backend/src --error-format=github
 
