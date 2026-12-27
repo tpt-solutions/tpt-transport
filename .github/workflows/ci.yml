@@ -215,7 +215,7 @@ jobs:
       - name: Run ESLint
         run: |
           cd frontend/passenger
-          npx eslint js/ --ext .js --format=github
+          npx eslint js/
 
       - name: Upload frontend coverage
         uses: codecov/codecov-action@v7
