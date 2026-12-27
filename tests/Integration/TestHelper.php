@@ -316,21 +316,20 @@ class TestHelper
     }
 
     /**
-     * Create test payment
+     * Add test credit to a user's balance (POST /payment/addCredit, which answers 200)
      */
     public function createTestPayment($userId, float $amount, array $overrides = []): array
     {
         $paymentData = array_merge([
             'amount' => $amount,
             'currency' => 'USD',
-            'payment_method' => 'credit_card',
             'description' => 'Test payment'
         ], $overrides);
 
         $token = $this->getTestUserToken($userId);
-        $response = $this->makeRequest('POST', '/payments', $paymentData, $token);
+        $response = $this->makeRequest('POST', '/payment/addCredit', $paymentData, $token);
 
-        if ($response['status'] !== 201) {
+        if ($response['status'] !== 200) {
             throw new \RuntimeException('Failed to create test payment: ' . json_encode($response));
         }
 
