@@ -108,7 +108,13 @@ jobs:
           php database/seed.php
 
       - name: Run PHPUnit tests
-        run: backend/vendor/bin/phpunit --configuration phpunit.xml --coverage-clover=coverage.xml --log-junit=test-results.xml
+        env:
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_USER: postgres
+          DB_PASS: postgres
+          DB_NAME: tpt_test
+        run: backend/vendor/bin/phpunit --configuration phpunit.xml --testsuite="Unit Tests" --coverage-clover=coverage.xml --log-junit=test-results.xml
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
