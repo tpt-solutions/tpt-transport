@@ -115,13 +115,15 @@ class TripController
                 return Response::error('Failed to end trip', 500);
             }
 
-            // Calculate and update fare
+            // Calculate and store the fare. update() returns a fresh model, so use it
+            // to report the stored values rather than the pre-fare object.
             $fare = $updatedTrip->calculateFare();
-            $updatedTrip->update($updatedTrip->id, ['fare_amount' => $fare]);
+            $updatedTrip = $updatedTrip->update($updatedTrip->id, ['fare_amount' => $fare]) ?? $updatedTrip;
 
             return Response::success([
                 'trip' => $updatedTrip->toArray(),
-                'fare' => $fare
+                'fare' => $fare,
+                'fare_amount' => $fare
             ], 'Trip ended successfully');
 
         } catch (\Exception $e) {

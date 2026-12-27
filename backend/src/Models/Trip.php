@@ -213,8 +213,9 @@ class Trip extends Model
             return 0;
         }
 
-        $start = new \DateTime($this->start_time);
-        $end = new \DateTime($this->end_time);
+        // The 'datetime' cast returns DateTime objects; raw rows return strings. Accept both.
+        $start = $this->start_time instanceof \DateTimeInterface ? $this->start_time : new \DateTime($this->start_time);
+        $end = $this->end_time instanceof \DateTimeInterface ? $this->end_time : new \DateTime($this->end_time);
 
         $interval = $start->diff($end);
         return ($interval->days * 24 * 60) + ($interval->h * 60) + $interval->i;
