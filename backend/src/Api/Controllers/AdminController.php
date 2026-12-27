@@ -36,7 +36,7 @@ class AdminController
      */
     public function dashboard(Request $request)
     {
-        if (!$this->auth->hasPermission($request, 'admin.dashboard.view')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.dashboard.view')) {
             return Response::error('Unauthorized', 403);
         }
 
@@ -104,7 +104,7 @@ class AdminController
 
     private function listUsers(Request $request)
     {
-        if (!$this->auth->hasPermission($request, 'admin.users.view')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.users.view')) {
             return Response::error('Unauthorized', 403);
         }
 
@@ -172,7 +172,7 @@ class AdminController
 
     private function userDetail(Request $request, $userId)
     {
-        if (!$this->auth->hasPermission($request, 'admin.users.view')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.users.view')) {
             return Response::error('Unauthorized', 403);
         }
         return $this->userDetailResponse($userId);
@@ -214,7 +214,7 @@ class AdminController
 
     private function setUserActive(Request $request, $userId, $action, $method)
     {
-        if (!$this->auth->hasPermission($request, 'admin.users.update')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.users.update')) {
             return Response::error('Unauthorized', 403);
         }
         if ($method !== 'POST') {
@@ -264,7 +264,7 @@ class AdminController
      */
     public function updateUser(Request $request, $params)
     {
-        if (!$this->auth->hasPermission($request, 'admin.users.update')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.users.update')) {
             return Response::error('Unauthorized', 403);
         }
 
@@ -310,7 +310,7 @@ class AdminController
      */
     public function roles(Request $request, $params)
     {
-        if (!$this->auth->hasPermission($request, 'admin.roles.view')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.roles.view')) {
             return Response::error('Unauthorized', 403);
         }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
@@ -355,7 +355,7 @@ class AdminController
      */
     public function groups(Request $request, $params)
     {
-        if (!$this->auth->hasPermission($request, 'admin.groups.view')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.groups.view')) {
             return Response::error('Unauthorized', 403);
         }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
@@ -414,7 +414,7 @@ class AdminController
      */
     public function backup(Request $request)
     {
-        if (!$this->auth->hasPermission($request, 'admin.backup.view')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.backup.view')) {
             return Response::error('Unauthorized', 403);
         }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
@@ -588,7 +588,7 @@ class AdminController
         if (($params[0] ?? null) !== 'audit' || ($params[1] ?? null) !== null) {
             return Response::error('System logs are written to the server error log, not the database, so they cannot be listed here', 501);
         }
-        if (!$this->auth->hasPermission($request, 'admin.audit.view')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.audit.view')) {
             return Response::error('Unauthorized', 403);
         }
 
@@ -671,7 +671,7 @@ class AdminController
         $cityId = $params[0] ?? null;
         $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
         $write = $method !== 'GET';
-        if (!$this->auth->hasPermission($request, $write ? 'admin.cities.update' : 'admin.cities.view')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, $write ? 'admin.cities.update' : 'admin.cities.view')) {
             return Response::error('Unauthorized', 403);
         }
         if ($method === 'POST' && $cityId === null) {
@@ -804,7 +804,7 @@ class AdminController
      */
     public function analytics(Request $request, $params)
     {
-        if (!$this->auth->hasPermission($request, 'admin.dashboard.view')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.dashboard.view')) {
             return Response::error('Unauthorized', 403);
         }
         if (($params[0] ?? null) !== null) {
@@ -888,7 +888,7 @@ class AdminController
         $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
         $write = $method !== 'GET';
         $permission = $write ? 'admin.routes.update' : 'admin.routes.view';
-        if (!$this->auth->hasPermission($request, $permission)) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, $permission)) {
             return Response::error('Unauthorized', 403);
         }
 
@@ -942,7 +942,7 @@ class AdminController
      */
     public function trips(Request $request, $params)
     {
-        if (!$this->auth->hasPermission($request, 'admin.trips.view')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.trips.view')) {
             return Response::error('Unauthorized', 403);
         }
 
@@ -1059,7 +1059,7 @@ class AdminController
      */
     public function providers(Request $request, $params)
     {
-        if (!$this->auth->hasPermission($request, 'admin.providers.view')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.providers.view')) {
             return Response::error('Unauthorized', 403);
         }
 
@@ -1104,7 +1104,7 @@ class AdminController
      */
     public function updateProvider(Request $request, $params)
     {
-        if (!$this->auth->hasPermission($request, 'admin.providers.update')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.providers.update')) {
             return Response::error('Unauthorized', 403);
         }
 
@@ -1162,7 +1162,7 @@ class AdminController
             return Response::error('Action not found', 404);
         }
         if ($method === 'PUT' && $schemeId !== null) {
-            if (!$this->auth->hasPermission($request, 'admin.fares.update')) {
+            if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.fares.update')) {
                 return Response::error('Unauthorized', 403);
             }
             if (!is_bool($request->input('is_active'))) {
@@ -1174,7 +1174,7 @@ class AdminController
         if ($method !== 'GET') {
             return Response::error('Method not allowed', 405);
         }
-        if (!$this->auth->hasPermission($request, 'admin.fares.view')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.fares.view')) {
             return Response::error('Unauthorized', 403);
         }
 
@@ -1242,7 +1242,7 @@ class AdminController
      */
     public function config(Request $request)
     {
-        if (!$this->auth->hasPermission($request, 'admin.config.view')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.config.view')) {
             return Response::error('Unauthorized', 403);
         }
 
@@ -1288,7 +1288,7 @@ class AdminController
      */
     public function updateConfig(Request $request)
     {
-        if (!$this->auth->hasPermission($request, 'admin.config.update')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.config.update')) {
             return Response::error('Unauthorized', 403);
         }
         return Response::error('Settings are read-only here: change the server environment and restart the app', 501);
@@ -1311,7 +1311,7 @@ class AdminController
      */
     public function auditLogs(Request $request, $params)
     {
-        if (!$this->auth->hasPermission($request, 'admin.audit.view')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.audit.view')) {
             return Response::error('Unauthorized', 403);
         }
 
@@ -1373,7 +1373,7 @@ class AdminController
      */
     public function bulkUsers(Request $request)
     {
-        if (!$this->auth->hasPermission($request, 'admin.users.bulk')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.users.bulk')) {
             return Response::error('Unauthorized', 403);
         }
 
@@ -1507,7 +1507,7 @@ class AdminController
         $action = $params[1] ?? null;
         $write = in_array($action, ['approve', 'reject', 'suspend'], true);
 
-        if (!$this->auth->hasPermission($request, $write ? 'admin.drivers.update' : 'admin.drivers.view')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, $write ? 'admin.drivers.update' : 'admin.drivers.view')) {
             return Response::error('Unauthorized', 403);
         }
 
@@ -1568,7 +1568,7 @@ class AdminController
      */
     public function transactions(Request $request, $params)
     {
-        if (!$this->auth->hasPermission($request, 'admin.payments.view')) {
+        if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.payments.view')) {
             return Response::error('Unauthorized', 403);
         }
 
@@ -1593,7 +1593,7 @@ class AdminController
         $resourceId = $params[0] ?? null;
         $action = $params[1] ?? null;
         if ($action === 'refund') {
-            if (!$this->auth->hasPermission($request, 'admin.payments.reconcile')) {
+            if (!$this->auth->hasPermission($request->user['id'] ?? null, 'admin.payments.reconcile')) {
                 return Response::error('Unauthorized', 403);
             }
             return Response::error('Refunds are not available yet: they need a configured payment gateway', 501);

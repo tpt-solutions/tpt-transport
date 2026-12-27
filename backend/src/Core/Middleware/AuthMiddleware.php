@@ -322,26 +322,11 @@ class AuthMiddleware
     }
 
     /**
-     * Check if user has permission
+     * Check if user has permission. Delegates to RBAC::hasPermission.
      */
     private function hasPermission($userId, $permission)
     {
-        $result = $this->db->fetchOne("
-            SELECT COUNT(*) as count
-            FROM permissions p
-            JOIN role_permissions rp ON p.id = rp.permission_id
-            JOIN user_roles ur ON rp.role_id = ur.role_id
-            WHERE ur.user_id = ? AND p.name = ?
-            UNION
-            SELECT COUNT(*) as count
-            FROM permissions p
-            JOIN role_permissions rp ON p.id = rp.permission_id
-            JOIN user_roles ur ON rp.role_id = ur.role_id
-            JOIN group_members gm ON ur.user_id = gm.user_id
-            JOIN groups g ON gm.group_id = g.id
-            WHERE gm.user_id = ? AND g.is_active = true AND p.name = ?
-        ", [$userId, $permission, $userId, $permission]);
-        return ($result['count'] ?? 0) > 0;
+        return (new \TPT\Core\RBAC($this->db))->hasPermission($userId, $permission);
     }
 
     /**

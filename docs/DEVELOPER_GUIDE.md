@@ -594,6 +594,18 @@ async function refreshToken(refreshToken) {
 }
 ```
 
+### Route authorization policy
+
+Enforced in `backend/src/Api/Application.php` (the constants at the top of the class):
+
+1. **Public controllers** (`PUBLIC_CONTROLLERS`): `index`, `health`, `auth`, `smsinbound`. `smsinbound` authenticates the provider by signature, not by token.
+2. **Writes need a token.** Any non-GET/HEAD/OPTIONS request to a non-public controller requires a valid token.
+3. **Reads are public by default**, except for controllers in `PROTECTED_READ_CONTROLLERS` (staff, per-user, and token data), which need a token for every method. Single read actions that expose a user's own data are listed in `PROTECTED_READ_ACTIONS`.
+4. **Route permissions** (`ROUTE_PERMISSIONS`): `token/*` and `rbac/*` require `system.admin`, and `simulator/*` requires `routes.simulate`. These are checked after authentication.
+5. **Admin and supportadmin** rely on per-action permission checks inside the controller.
+
+Status: the policy is not yet default-deny. Any controller not listed above is open for GET. Moving to default-deny needs a full inventory of actions and the permission each one requires.
+
 ### API Key Authentication
 
 For server-to-server integrations:

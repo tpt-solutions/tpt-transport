@@ -21,7 +21,8 @@ class Application
     private const PUBLIC_CONTROLLERS = ['index', 'health', 'auth', 'smsinbound'];
 
     // GET is public for most controllers (README), but these expose account, staff or
-    // per-user data on read, so every method needs a valid token. Revisit this list when the GET policy changes (see todo.md, P0 "Fail-closed route authorization").
+    // per-user data on read, so every method needs a valid token. The policy is recorded in
+    // docs/DEVELOPER_GUIDE.md ("Route authorization policy"); revisit this list when it changes.
     private const PROTECTED_READ_CONTROLLERS = [
         'admin', 'supportadmin', 'rbac',   // staff
         'trip', 'payment', 'group',        // a user's own trips, balances and groups
@@ -38,6 +39,7 @@ class Application
     private const PROTECTED_READ_ACTIONS = [
         'provider/dashboard', 'provider/getanalytics', 'provider/getroutes', 'provider/getvehiclelocations',
         'qr/getstats',   // the signed-in user's own QR figures
+        'support/getticket', 'support/getusertickets',   // the signed-in user's own tickets (ownership check needs a user)
     ];
 
     private $db;

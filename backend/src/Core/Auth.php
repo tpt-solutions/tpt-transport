@@ -117,16 +117,11 @@ class Auth
     }
 
     /**
-     * Check if user has specific permission
+     * Check if user has specific permission. Delegates to RBAC::hasPermission.
      */
     public function hasPermission($userId, $permission)
     {
-        $userId = $this->resolveUserId($userId);
-        if ($userId === null) {
-            return false; // unauthenticated: deny
-        }
-        $rbac = new RBAC($this->db);
-        return $rbac->hasPermission($userId, $permission);
+        return (new RBAC($this->db))->hasPermission($userId, $permission);
     }
 
     /**

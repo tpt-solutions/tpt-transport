@@ -294,11 +294,11 @@ class User extends Model
 
     /**
      * Check if user has specific permission. Callers pass the user id first.
+     * Delegates to RBAC::hasPermission, the single implementation.
      */
     public function hasPermission($userId, $permissionName)
     {
-        $permissions = array_column($this->getPermissions($userId), 'name');
-        return in_array($permissionName, $permissions);
+        return (new \TPT\Core\RBAC($this->db))->hasPermission($userId ?: $this->id, $permissionName);
     }
 
     /**

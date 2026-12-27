@@ -750,13 +750,23 @@ class TokenController
     }
 
     /**
-     * Verify token authentication
+     * Verify token authentication.
+     *
+     * Fails closed. A tag UID is public (anyone who reads the tag learns it), so
+     * matching the UID alone proves nothing. Real verification needs a per-tag secret
+     * (for example a challenge-response HMAC with a key stored encrypted per token),
+     * and the schema has no such column yet. Until that exists, every authenticate
+     * attempt is refused and logged.
      */
     private function verifyTokenAuthentication($token, $requestData)
     {
-        // Implement authentication logic based on token type and format
-        // This would include cryptographic verification for secure tokens
-        return true; // Placeholder
+        $this->logSecurityEvent('nfc_authentication_unsupported', [
+            'token_id' => $token['id'],
+            'tag_uid' => $token['token_uid'] ?? null,
+            'reason' => 'no per-token authentication secret is provisioned'
+        ]);
+
+        return false;
     }
 
     /**

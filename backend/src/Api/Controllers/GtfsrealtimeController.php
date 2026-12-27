@@ -212,6 +212,6 @@ class GtfsrealtimeController
         if ($userId !== null && $contactUserId !== null && $userId === $contactUserId) {
             return true;
         }
-        return $this->auth->hasPermission($request, 'admin.routes.update');
+        return $this->auth->hasPermission($request->user['id'] ?? null, 'admin.routes.update');
     }
 }

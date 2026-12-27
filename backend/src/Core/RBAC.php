@@ -177,10 +177,15 @@ class RBAC
     }
 
     /**
-     * Check if user has permission
+     * Check if user has permission. This is the single implementation: Auth,
+     * AuthMiddleware and User delegate here. Callers pass the user id.
      */
     public function hasPermission($userId, $permission)
     {
+        if ($userId === null || $userId === '') {
+            return false; // unauthenticated: deny
+        }
+
         // Check if user is super admin (has all permissions)
         if ($this->hasRole($userId, self::ROLE_SUPER_ADMIN)) {
             return true;
