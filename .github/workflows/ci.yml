@@ -13,6 +13,11 @@ env:
   PHP_VERSION: '8.4'
   NODE_VERSION: '18'
   COMPOSER_ALLOW_SUPERUSER: 1
+  # Throwaway values for CI only. The backend requires these to start (Encryption,
+  # QrTicket, JWT), and migrations construct Encryption even on an empty database.
+  ENCRYPTION_MASTER_KEY: ci-only-encryption-master-key
+  QR_TICKET_SIGNING_KEY: ci-only-qr-ticket-signing-key
+  JWT_SECRET: ci-only-jwt-secret-0123456789abcdef
 
 jobs:
   # Security and Quality Checks
@@ -606,6 +611,7 @@ jobs:
           context: .
           file: ./Dockerfile
           push: false
+          load: true
           tags: tpt-transport:test
           cache-from: type=gha
           cache-to: type=gha,mode=max
