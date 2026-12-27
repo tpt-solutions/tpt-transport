@@ -3,6 +3,19 @@
  * TPT Transport Configuration
  */
 
+// Load the repo-root .env file, if present, before anything reads getenv().
+// createImmutable never overrides a variable that is already set, so Docker Compose, the shell
+// and CI always win. The file is optional: in the container the repo root is not mounted.
+$vendorAutoload = __DIR__ . '/../vendor/autoload.php';
+if (is_file($vendorAutoload)) {
+    require_once $vendorAutoload;
+}
+if (class_exists(\Dotenv\Dotenv::class) && is_file(dirname(__DIR__, 2) . '/.env')) {
+    // "Unsafe" here means the values are also written with putenv(), which config reads via getenv().
+    // It still never overrides a variable that is already set.
+    \Dotenv\Dotenv::createUnsafeImmutable(dirname(__DIR__, 2))->safeLoad();
+}
+
 /**
  * Parse a boolean env flag. "false", "0", "no", "off" and "" are false;
  * "true", "1", "yes", "on" are true. A bare getenv() ?: default would treat "false" as truthy.
