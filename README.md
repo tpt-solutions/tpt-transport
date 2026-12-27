@@ -1,7 +1,7 @@
 # 🚌 TPT Transport Platform
 
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-yellow.svg)](LICENSE)
-[![PHP Version](https://img.shields.io/badge/PHP-8.1+-blue.svg)](https://php.net/)
+[![PHP Version](https://img.shields.io/badge/PHP-8.4+-blue.svg)](https://php.net/)
 [![Node.js Version](https://img.shields.io/badge/Node.js-18+-green.svg)](https://nodejs.org/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://docker.com/)
 
@@ -100,14 +100,11 @@ TPT Transport Platform
 git clone https://github.com/PhillipC05/tpt-transport.git
 cd tpt-transport
 
-# Start all services
-docker-compose up -d
+# Start all services (builds images and applies migrations)
+make up
 
-# Run database migrations
-docker-compose exec backend php setup.php
-
-# Build frontend assets
-docker-compose exec frontend npm run build
+# Load demo data (development only)
+make seed
 ```
 
 #### Option 2: Manual Installation
@@ -122,9 +119,8 @@ composer install
 # Setup database
 php setup.php
 
-# Configure environment
-cp config/config.php.example config/config.php
-# Edit config.php with your database credentials
+# Configure environment: set the variables listed in .env.example
+# (config/config.php reads them with getenv(); no .env loader yet)
 
 # Setup frontend
 cd ../frontend/passenger
@@ -134,7 +130,7 @@ npm run build
 
 ### Configuration
 
-Create a `.env` file in the backend directory:
+Configuration is read from environment variables. Copy [.env.example](.env.example) for the full list. There is no `.env` loader yet, so export the variables or pass them to Docker Compose. Example:
 
 ```env
 # Database Configuration
@@ -142,7 +138,7 @@ DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=tpt_transport
 DB_USER=your_db_user
-DB_PASSWORD=your_db_password
+DB_PASS=your_db_password
 
 # Redis Configuration
 REDIS_HOST=localhost
@@ -194,9 +190,8 @@ composer test
 cd frontend/passenger
 npm test
 
-# E2E tests
-cd tests/E2E
-npm run test:e2e
+# E2E tests (PHPUnit "E2E Tests" suite; needs a running stack, see .github/workflows/ci.yml)
+backend/vendor/bin/phpunit --configuration phpunit.xml --testsuite="E2E Tests"
 ```
 
 ### Test Coverage
@@ -422,7 +417,7 @@ Unless you explicitly state otherwise, any contribution intentionally submitted 
 
 ### Technologies Used
 - **Backend**: PHP 8.4+, PostgreSQL, Redis, Nginx
-- **Frontend**: JavaScript ES6+, React, Webpack
+- **Frontend**: Vanilla JavaScript (ES6+), webpack, Service Workers
 - **Progressive Web Apps**: Service Workers, Web App Manifest, IndexedDB
 - **DevOps**: Docker, Kubernetes, CI/CD pipelines
 
@@ -435,14 +430,14 @@ Unless you explicitly state otherwise, any contribution intentionally submitted 
 
 ## 🎯 Roadmap
 
-### Version 2.0 (Q1 2026)
+### Version 2.0 (target dates to be re-planned)
 - [ ] Multi-city support with region-specific features
 - [ ] Advanced AI-powered matching algorithms
 - [ ] Real-time traffic integration
 - [ ] Enhanced PWA features and offline capabilities
 - [ ] Advanced analytics dashboard
 
-### Version 2.1 (Q2 2026)
+### Version 2.1 (target dates to be re-planned)
 - [ ] Electric vehicle integration
 - [ ] Carbon footprint tracking
 - [ ] Advanced payment options
