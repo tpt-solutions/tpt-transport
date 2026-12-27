@@ -1,0 +1,31 @@
+#!/bin/sh
+# Runs PHPCS (PSR-12) on the PHP files staged for this commit.
+# Enable with: make hooks
+#
+# By default this only reports violations, matching the informational PHPCS step in CI,
+# because existing PSR-12 violations are not cleared yet. Set PHPCS_STRICT=1 to block the commit
+# on violations. Skip the check once with: SKIP_PHPCS=1 git commit ...
+
+[ -n "$SKIP_PHPCS" ] && exit 0
+
+files=$(git diff --cached --name-only --diff-filter=ACM -- '*.php')
+[ -z "$files" ] && exit 0
+
+phpcs=backend/vendor/bin/phpcs
+if [ ! -f "$phpcs" ]; then
+  echo "pre-commit: $phpcs not found. Run make install first, or skip with SKIP_PHPCS=1."
+  exit 0
+fi
+
+# shellcheck disable=SC2086
+php "$phpcs" --standard=PSR12 $files
+status=$?
+
+if [ "$status" -ne 0 ]; then
+  if [ -n "$PHPCS_STRICT" ]; then
+    echo "pre-commit: PHPCS reported violations. Fix them, or commit without PHPCS_STRICT."
+    exit 1
+  fi
+  echo "pre-commit: PHPCS reported violations (not blocking; set PHPCS_STRICT=1 to block)."
+fi
+exit 0

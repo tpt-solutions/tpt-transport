@@ -4,6 +4,7 @@
 [![PHP Version](https://img.shields.io/badge/PHP-8.4+-blue.svg)](https://php.net/)
 [![Node.js Version](https://img.shields.io/badge/Node.js-18+-green.svg)](https://nodejs.org/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://docker.com/)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/PhillipC05/tpt-transport)
 
 A comprehensive, open-source **public transportation platform** designed specifically for cities, municipalities, and transport authorities. Unlike ride-sharing services, TPT Transport provides a complete solution for managing scheduled public transport services, real-time transit information, and passenger management systems. Built with modern technologies and optimized for high performance and scalability.
 
@@ -57,7 +58,7 @@ TPT Transport is specifically engineered for **public transportation systems**, 
 - **Performance Monitoring**: System health and performance metrics
 
 ### 🛠️ **Developer Experience**
-- **RESTful API**: Well-documented API with OpenAPI specification
+- **RESTful API**: Well-documented API with OpenAPI specification. With the stack running, browse it at [http://localhost:8000/api-docs/](http://localhost:8000/api-docs/)
 - **SDK Support**: PHP, JavaScript, and mobile SDKs
 - **Webhook Integration**: Real-time event notifications
 - **Plugin Architecture**: Extensible with custom plugins and modules
@@ -119,8 +120,8 @@ composer install
 # Setup database
 php setup.php
 
-# Configure environment: set the variables listed in .env.example
-# (config/config.php reads them with getenv(); no .env loader yet)
+# Configure environment: copy .env.example to .env in the repository root and set the variables
+# (config/config.php loads that file; variables already set in the shell take precedence)
 
 # Setup frontend
 cd ../frontend/passenger
@@ -130,7 +131,7 @@ npm run build
 
 ### Configuration
 
-Configuration is read from environment variables. Copy [.env.example](.env.example) for the full list. There is no `.env` loader yet, so export the variables or pass them to Docker Compose. Example:
+Configuration is read from environment variables. Copy [.env.example](.env.example) to `.env` in the repository root for the full list. `config/config.php` loads `.env` with phpdotenv. Variables already set in the shell, in Docker Compose or in CI take precedence over the file. Example:
 
 ```env
 # Database Configuration
@@ -212,6 +213,9 @@ make up
 
 # Load demo data (development only)
 make seed
+
+# Check Docker, ports, required env vars and pending migrations
+make doctor
 ```
 
 ### Environment Setup Scripts

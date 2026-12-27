@@ -64,6 +64,23 @@ jobs:
         # Composer 2.x only accepts table, plain, json or summary; "github" is rejected.
         run: composer audit --working-dir=backend --format=plain
 
+      - name: Secret scan (gitleaks)
+        # Scans the full git history, so a secret committed earlier and later removed still fails the build.
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: API docs drift check
+        # The OpenAPI spec and Postman collection are generated from the controllers.
+        # Fail if the committed copies do not match what the generators produce.
+        run: |
+          php backend/scripts/generate-openapi.php
+          php backend/scripts/generate-postman.php
+          if ! git diff --exit-code -- backend/api-docs/openapi.json docs/POSTMAN_COLLECTION.json; then
+            echo "::error::Generated API docs are out of date. Run 'make openapi' and commit the result."
+            exit 1
+          fi
+
   # Unit Tests
   unit-tests:
     name: Unit Tests
