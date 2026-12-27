@@ -79,3 +79,16 @@ Verified on `docker compose` (nginx, PHP-FPM, PostgreSQL) on this machine:
 - [x] **Migration index failures.** *Done in `2026_12_06_000000_add_performance_indexes.php`: `assigned_to` now maps to `assigned_agent_id`. Indexes for `audit_log.severity` and the missing `provider_vehicle_locations` table were removed. `createIndex()` rethrows instead of skipping. Existing databases are repaired by `2026_12_07_000000_repair_support_ticket_assigned_index.php`. A fresh migrate chain completes with exit 0.*
 - [ ] **Login rate limit blocks local testing.** `auth-credentials` allows 10 POSTs per 900 s per IP, so a short test run locks itself out. Exempt the dev environment, or add a `make reset-ratelimits` target.
 - [ ] **Default seeded passwords** (`admin123` and so on) are still active on the dev stack. Keep them out of any shared or staging environment.
+
+## E2E tests removed until the backend has the features
+
+The E2E suite now calls the real `/controller/action` routes. These scenarios were removed because the backend has no matching action yet. Add them back when the feature exists.
+- [ ] **Payment disputes and refunds by the passenger.** No dispute actions. `processRefund` needs admin permission. (`UserJourneyTest::testPaymentDisputeJourney`)
+- [ ] **Offline-to-online sync.** No `/sync/*` controller. (`UserJourneyTest::testOfflineToOnlineSynchronizationJourney`)
+- [ ] **Multi-device trips** (Wear OS QR and device-type completion). The QR and device fields are not in the trip API. (`UserJourneyTest::testMultiDeviceSynchronizationJourney`)
+- [ ] **Group join by invite code, and member-paid trips.** The invite action sends an invitation but there is no join action. (`UserJourneyTest::testGroupManagementJourney` (member steps), `ComplexScenariosTest::testLargeGroupScenario`)
+- [ ] **Privacy export and account deletion.** Only privacy settings exist. (`UserJourneyTest::testPrivacyManagementJourney`, now reduced to reading settings)
+- [ ] **Rate-limit scenario.** It needs a seeded rate-limit policy and a 60-second wait. Restore it with a short, deterministic policy. (`ComplexScenariosTest::testRateLimitingScenario`)
+- [ ] **User dashboard.** No `/user/dashboard` action. (`ComplexScenariosTest::testCrossServiceIntegrationScenario`, reduced)
+- [ ] **Payment methods and card payments.** No `/payments/methods`. (`ComplexScenariosTest::testCrossServiceIntegrationScenario`, reduced)
+- [ ] **Frontend calls with no backend action:** `/payments/gift`, `/payments/redeem-gift`, `/providers`, `/routes`, `/support/stats`, `/support/kb/articles/{id}`, `/notifications/subscribe`. `frontend/passenger/sw.js` also caches `/api/routes`.
