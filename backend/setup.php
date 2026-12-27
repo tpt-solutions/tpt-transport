@@ -151,9 +151,13 @@ class DatabaseSetup
     }
 }
 
-// Run setup if called directly
-if (basename(__FILE__) === basename($_SERVER['PHP_SELF'])) {
+// Run setup only from the command line. The web root is backend/, so this file is also
+// reachable over HTTP; a web request must never create the schema or seed default accounts.
+if (PHP_SAPI === 'cli' && basename(__FILE__) === basename($_SERVER['PHP_SELF'] ?? __FILE__)) {
     $setup = new DatabaseSetup();
     $setup->run();
+} elseif (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
 }
 ?>

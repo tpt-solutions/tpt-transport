@@ -45,6 +45,12 @@ class AuthMiddleware
                 return Response::unauthorized('Authentication token required');
             }
 
+            // A cookie-authenticated state change must carry a custom header. Browsers only send
+            // that header from script on an allowed origin, which blocks cross-site form posts.
+            if ($this->isUnsafeCookieOnlyRequest($request) && !$request->getHeader('X-Requested-With')) {
+                return Response::forbidden('Cookie-authenticated requests must send X-Requested-With');
+            }
+
             // Validate token
             $validation = $this->authManager->validateToken($token);
             if (!$validation['valid']) {
@@ -178,6 +184,22 @@ class AuthMiddleware
     /**
      * Extract token from request
      */
+    /**
+     * True when a state-changing request is authenticated only by the auth cookie
+     * (no Authorization header and no query token).
+     */
+    private function isUnsafeCookieOnlyRequest(Request $request)
+    {
+        if (in_array(strtoupper($request->getMethod()), ['GET', 'HEAD', 'OPTIONS'], true)) {
+            return false;
+        }
+        if ($request->getHeader($this->config['token_header'])) {
+            return false;
+        }
+        return $request->getCookie($this->config['token_cookie'] ?? 'auth_token') !== null
+            && $request->getQueryParam('token') === null;
+    }
+
     private function extractToken(Request $request)
     {
         // Try Authorization header first

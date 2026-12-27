@@ -28,14 +28,29 @@ define('DB_PASS', getenv('DB_PASS') ?: '');
 define('JWT_SECRET', getenv('JWT_SECRET') ?: 'your-secret-key-change-in-production');
 define('JWT_EXPIRY', getenv('JWT_EXPIRY') ?: 3600); // 1 hour
 
-// Refuse to run in production with a missing or default JWT secret
-if (strtolower((string) getenv('APP_ENV')) === 'production'
-    && (JWT_SECRET === '' || JWT_SECRET === 'your-secret-key-change-in-production')) {
-    error_log('[TPT] FATAL: JWT_SECRET must be set to a non-default value in production');
-    http_response_code(500);
-    header('Content-Type: application/json');
-    echo json_encode(['status' => 'error', 'message' => 'Server misconfigured']);
-    exit(1);
+// Refuse to run in production with a missing secret or a known development default.
+// Each entry: env var name => the development placeholders that must never reach production.
+$productionSecrets = [
+    'JWT_SECRET' => ['', 'your-secret-key-change-in-production', 'dev-only-jwt-secret-change-me-0123456789abcdef'],
+    'ENCRYPTION_MASTER_KEY' => ['', 'dev-only-encryption-key-change-me'],
+    'QR_TICKET_SIGNING_KEY' => ['', 'dev-only-qr-key-change-me'],
+    'DB_PASS' => ['postgres'],
+];
+if (strtolower((string) getenv('APP_ENV')) === 'production') {
+    $misconfigured = [];
+    foreach ($productionSecrets as $name => $placeholders) {
+        $value = (string) getenv($name);
+        if (in_array($value, $placeholders, true)) {
+            $misconfigured[] = $name;
+        }
+    }
+    if ($misconfigured) {
+        error_log('[TPT] FATAL: these must be set to non-default values in production: ' . implode(', ', $misconfigured));
+        http_response_code(500);
+        header('Content-Type: application/json');
+        echo json_encode(['status' => 'error', 'message' => 'Server misconfigured']);
+        exit(1);
+    }
 }
 
 // Application configuration

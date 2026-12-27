@@ -5,6 +5,7 @@ use TPT\Core\Request;
 use TPT\Core\Response;
 use TPT\Core\Database;
 use TPT\Core\Auth;
+use TPT\Core\RBAC;
 
 /**
  * Main Application Class
@@ -20,15 +21,17 @@ class Application
     private const PUBLIC_CONTROLLERS = ['index', 'health', 'auth', 'smsinbound'];
 
     // GET is public for most controllers (README), but these expose account, staff or
-    // per-user data on read, so every method needs a valid token. Revisit with todo.md's GET decision.
+    // per-user data on read, so every method needs a valid token. Revisit this list when the GET policy changes (see todo.md, P0 "Fail-closed route authorization").
     private const PROTECTED_READ_CONTROLLERS = [
         'admin', 'supportadmin', 'rbac',   // staff
         'trip', 'payment', 'group',        // a user's own trips, balances and groups
         'gdpr', 'privacy', 'devicefingerprinting',
+        'token', 'simulator',               // cards, tokens and route simulation: staff only
     ];
 
     // Actions on the auth controller that need the signed-in user (AuthMiddleware sets $request->user)
-    private const AUTH_ACTIONS_REQUIRING_USER = ['profile', 'updateprofile', 'changepassword', 'logout'];
+    // logout is public so it can clear the cookies even when the access token has expired
+    private const AUTH_ACTIONS_REQUIRING_USER = ['profile', 'updateprofile', 'changepassword'];
 
     // GET actions on otherwise public controllers that read a provider's own data. They need a token;
     // without one the action has no user and answers "Authentication required".
@@ -146,6 +149,44 @@ class Application
         return null;
     }
 
+    // Permission floor for sensitive routes, checked here before the controller runs. Keys are
+    // "controller/action" (lower case) or "controller/*" for every action. A controller that
+    // forgets its own check still cannot be reached without this permission.
+    private const ROUTE_PERMISSIONS = [
+        'token/*' => 'system.admin',
+        'rbac/*' => 'system.admin',
+        'simulator/*' => 'routes.simulate',
+    ];
+
+    // Token actions where the controller also allows the token's owner (see TokenController)
+    private const ROUTE_OWNER_OR_CONTROLLER_CHECK = ['token/deactivatetoken', 'token/reportloststolen'];
+
+    /**
+     * Returns a 401/403 response when the signed-in user lacks the route's permission, otherwise null.
+     */
+    private function enforceRoutePermission($request, $controllerName, $action)
+    {
+        $controller = strtolower($controllerName);
+        $key = $controller . '/' . strtolower($action);
+
+        if (in_array($key, self::ROUTE_OWNER_OR_CONTROLLER_CHECK, true)) {
+            return null;
+        }
+        $permission = self::ROUTE_PERMISSIONS[$key] ?? self::ROUTE_PERMISSIONS[$controller . '/*'] ?? null;
+        if ($permission === null) {
+            return null;
+        }
+
+        $uid = is_array($request->user) ? ($request->user['id'] ?? null) : null;
+        if ($uid === null) {
+            return Response::unauthorized('Authentication required');
+        }
+        if (!(new RBAC($this->db))->hasPermission($uid, $permission)) {
+            return Response::forbidden('Insufficient permissions');
+        }
+        return null;
+    }
+
     /**
      * Execute controller action
      */
@@ -156,6 +197,10 @@ class Application
 
         if (!class_exists($controllerClass)) {
             return Response::error('Controller not found', 404);
+        }
+
+        if ($denied = $this->enforceRoutePermission($request, $controllerName, $action)) {
+            return $denied;
         }
 
         // Instantiate controller

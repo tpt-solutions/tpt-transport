@@ -4,6 +4,7 @@ namespace TPT\Api\Controllers;
 use TPT\Core\Request;
 use TPT\Core\Response;
 use TPT\Core\Database;
+use TPT\Core\RBAC;
 
 /**
  * Token Controller
@@ -19,10 +20,45 @@ class TokenController
     }
 
     /**
+     * Staff (system.admin) may issue, batch-create, print, analyse and tap tokens.
+     */
+    private function requireStaff(Request $request)
+    {
+        $uid = is_array($request->user) ? ($request->user['id'] ?? null) : null;
+        if ($uid === null || !(new RBAC($this->db))->hasPermission($uid, 'system.admin')) {
+            return Response::forbidden('Insufficient permissions');
+        }
+        return null;
+    }
+
+    /**
+     * Staff, or the user who owns the token (for example, reporting their own card lost).
+     */
+    private function requireStaffOrOwner(Request $request, $tokenId)
+    {
+        $uid = is_array($request->user) ? ($request->user['id'] ?? null) : null;
+        if ($uid === null) {
+            return Response::forbidden('Insufficient permissions');
+        }
+        if ((new RBAC($this->db))->hasPermission($uid, 'system.admin')) {
+            return null;
+        }
+        $token = $this->db->fetchOne('SELECT user_id FROM physical_tokens WHERE id = ?', [$tokenId]);
+        if (!$token || $token['user_id'] === null || (string) $token['user_id'] !== (string) $uid) {
+            return Response::forbidden('Insufficient permissions');
+        }
+        return null;
+    }
+
+    /**
      * Create a new physical token
      */
     public function createToken(Request $request)
     {
+        if ($denied = $this->requireStaff($request)) {
+            return $denied;
+        }
+
         $validation = $request->validate([
             'token_type' => 'required|in:smart_card,nfc_tag,qr_code,printed_qr',
             'user_id' => 'uuid|exists:users,id',
@@ -181,6 +217,9 @@ class TokenController
      */
     public function deactivateToken(Request $request, $tokenId)
     {
+        if ($denied = $this->requireStaffOrOwner($request, $tokenId)) {
+            return $denied;
+        }
         $validation = $request->validate([
             'reason' => 'required|in:lost,stolen,damaged,suspended,expired',
             'notes' => 'string'
@@ -221,6 +260,9 @@ class TokenController
      */
     public function processNFCTag(Request $request)
     {
+        if ($denied = $this->requireStaff($request)) {
+            return $denied;
+        }
         $validation = $request->validate([
             'tag_uid' => 'required|string',
             'tag_format' => 'required|in:iso_14443_a,iso_14443_b,felica,mifare_classic,mifare_ultralight,ntag',
@@ -292,6 +334,9 @@ class TokenController
      */
     public function generatePrintedQR(Request $request)
     {
+        if ($denied = $this->requireStaff($request)) {
+            return $denied;
+        }
         $validation = $request->validate([
             'token_id' => 'required|uuid|exists:physical_tokens,id',
             'print_format' => 'in:standard,large,thermal',
@@ -348,6 +393,9 @@ class TokenController
      */
     public function bulkCreateTokens(Request $request)
     {
+        if ($denied = $this->requireStaff($request)) {
+            return $denied;
+        }
         $validation = $request->validate([
             'count' => 'required|integer|min:1|max:1000',
             'token_type' => 'required|in:smart_card,nfc_tag,qr_code,printed_qr',
@@ -425,6 +473,9 @@ class TokenController
      */
     public function reportLostStolen(Request $request, $tokenId)
     {
+        if ($denied = $this->requireStaffOrOwner($request, $tokenId)) {
+            return $denied;
+        }
         $validation = $request->validate([
             'report_type' => 'required|in:lost,stolen',
             'description' => 'required|string|max:500',
@@ -482,6 +533,9 @@ class TokenController
      */
     public function getTokenAnalytics(Request $request)
     {
+        if ($denied = $this->requireStaff($request)) {
+            return $denied;
+        }
         try {
             $period = $request->input('period', '30d');
             $tokenType = $request->input('token_type');

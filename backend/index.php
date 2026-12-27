@@ -39,6 +39,8 @@ if (in_array('*', $allowedOrigins, true)) {
     header('Access-Control-Allow-Origin: *');
 } elseif ($requestOrigin !== '' && in_array($requestOrigin, $allowedOrigins, true)) {
     header('Access-Control-Allow-Origin: ' . $requestOrigin);
+    // Lets the browser send the auth cookies cross-origin (dev servers on another port)
+    header('Access-Control-Allow-Credentials: true');
     header('Vary: Origin');
 }
 

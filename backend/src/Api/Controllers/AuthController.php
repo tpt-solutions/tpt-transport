@@ -4,6 +4,7 @@ namespace TPT\Api\Controllers;
 use TPT\Core\Request;
 use TPT\Core\Response;
 use TPT\Core\Auth;
+use TPT\Core\AuthCookie;
 use TPT\Core\Database;
 use TPT\Models\User;
 use TPT\Core\DeviceFingerprinting;
@@ -116,6 +117,11 @@ class AuthController
         // Update last login
         $userModel = new User();
         $userModel->updateLastLogin($userId);
+
+        // Tokens travel in HttpOnly cookies for browsers. The body copy stays for the driver and
+        // admin clients until they move to cookies too.
+        AuthCookie::setAccess($token, JWT_EXPIRY);
+        AuthCookie::setRefresh($tokens['refresh_token']['token'], 604800);
 
         return Response::success([
             'token' => $token,
@@ -320,7 +326,8 @@ class AuthController
     public function refresh(Request $request)
     {
         // The refresh token is the credential here. An expired access token is not accepted.
-        $refreshToken = $request->input('refresh_token');
+        // Body first (driver and admin clients), then the HttpOnly cookie (browsers)
+        $refreshToken = $request->input('refresh_token') ?: $request->getCookie(AuthCookie::REFRESH);
         if (empty($refreshToken) || !is_string($refreshToken)) {
             return Response::validationError(['refresh_token' => ['The refresh_token field is required']]);
         }
@@ -333,6 +340,11 @@ class AuthController
 
         if (empty($result['success'])) {
             return Response::unauthorized('Invalid or expired refresh token');
+        }
+
+        AuthCookie::setAccess($result['access_token']['token'], JWT_EXPIRY);
+        if (!empty($result['refresh_token']['token'])) {
+            AuthCookie::setRefresh($result['refresh_token']['token'], 604800);
         }
 
         return Response::success([
@@ -348,8 +360,9 @@ class AuthController
      */
     public function logout()
     {
-        // In a stateless JWT system, logout is handled client-side
-        // We could implement token blacklisting here if needed
+        // Clears the browser cookies. Tokens are not yet blacklisted server-side, so a copied
+        // token stays valid until it expires.
+        AuthCookie::clear();
         return Response::success([], 'Logged out successfully');
     }
 
