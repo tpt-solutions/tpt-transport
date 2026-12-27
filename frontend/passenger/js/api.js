@@ -150,7 +150,7 @@ class TPTApiClient {
      * Get current user profile
      */
     async getCurrentUser() {
-        const result = await this.request('GET', '/users/me');
+        const result = await this.request('GET', '/auth/profile');
         return result.data.user;
     }
 
@@ -158,39 +158,39 @@ class TPTApiClient {
      * Update user profile
      */
     async updateProfile(updates) {
-        const result = await this.request('PUT', '/users/me', updates);
+        const result = await this.request('PUT', '/auth/updateProfile', updates);
         return result.data.user;
     }
 
     // Trip Management
     async createTrip(tripData) {
-        const result = await this.request('POST', '/trips', tripData);
+        const result = await this.request('POST', '/trip/start', tripData);
         return result.data.trip;
     }
 
     async getUserTrips(params = {}) {
-        const result = await this.request('GET', '/trips', params);
+        const result = await this.request('GET', '/trip/history', params);
         return result.data.trips;
     }
 
     async getTrip(tripId) {
-        const result = await this.request('GET', `/trips/${tripId}`);
+        const result = await this.request('GET', `/trip/show/${tripId}`);
         return result.data.trip;
     }
 
     async completeTrip(tripId, completionData) {
-        const result = await this.request('PUT', `/trips/${tripId}/checkout`, completionData);
+        const result = await this.request('PUT', '/trip/end', completionData);
         return result.data.trip;
     }
 
     // Payment System
     async getBalance() {
-        const result = await this.request('GET', '/payments/balance');
+        const result = await this.request('GET', '/payment/getBalance');
         return result.data.balance;
     }
 
     async topUpBalance(amount, currency = 'USD', paymentMethod = 'credit_card') {
-        const result = await this.request('POST', '/payments/topup', {
+        const result = await this.request('POST', '/payment/addCredit', {
             amount,
             currency,
             payment_method: paymentMethod
@@ -216,27 +216,27 @@ class TPTApiClient {
 
     // Group Management
     async createGroup(groupData) {
-        const result = await this.request('POST', '/groups', groupData);
+        const result = await this.request('POST', '/group/create', groupData);
         return result.data.group;
     }
 
     async getMyGroups() {
-        const result = await this.request('GET', '/groups/my');
+        const result = await this.request('GET', '/group/myGroups');
         return result.data.groups;
     }
 
     async getGroup(groupId) {
-        const result = await this.request('GET', `/groups/${groupId}`);
+        const result = await this.request('GET', `/group/show/${groupId}`);
         return result.data.group;
     }
 
     async inviteToGroup(groupId, invitationData) {
-        const result = await this.request('POST', `/groups/${groupId}/invite`, invitationData);
+        const result = await this.request('POST', `/group/invite/${groupId}`, invitationData);
         return result.data;
     }
 
     async addGroupFunds(groupId, amount, currency = 'USD') {
-        const result = await this.request('POST', `/groups/${groupId}/funds`, {
+        const result = await this.request('POST', `/group/addFunds/${groupId}`, {
             amount,
             currency
         });
@@ -244,7 +244,7 @@ class TPTApiClient {
     }
 
     async getGroupAnalytics(groupId) {
-        const result = await this.request('GET', `/groups/${groupId}/analytics`);
+        const result = await this.request('GET', `/group/analytics/${groupId}`);
         return result.data.analytics;
     }
 
@@ -310,17 +310,17 @@ class TPTApiClient {
     }
 
     async getSupportTickets(params = {}) {
-        const result = await this.request('GET', '/support/tickets', params);
+        const result = await this.request('GET', '/support/getUserTickets', params);
         return result.data.tickets;
     }
 
     async getSupportTicket(ticketId) {
-        const result = await this.request('GET', `/support/tickets/${ticketId}`);
+        const result = await this.request('GET', `/support/getTicket/${ticketId}`);
         return result.data.ticket;
     }
 
     async createSupportTicket(ticketData) {
-        const result = await this.request('POST', '/support/tickets', ticketData, {
+        const result = await this.request('POST', '/support/createTicket', ticketData, {
             headers: {
                 'Content-Type': 'multipart/form-data'
             }
@@ -329,27 +329,27 @@ class TPTApiClient {
     }
 
     async addSupportTicketMessage(ticketId, messageData) {
-        const result = await this.request('POST', `/support/tickets/${ticketId}/messages`, messageData);
+        const result = await this.request('POST', `/support/addMessage/${ticketId}`, messageData);
         return result.data.message;
     }
 
     async updateSupportTicketStatus(ticketId, status) {
-        const result = await this.request('PUT', `/support/tickets/${ticketId}/status`, { status });
+        const result = await this.request('PUT', `/support/updateTicketStatus/${ticketId}`, { status });
         return result.data.ticket;
     }
 
     async rateSupportTicket(ticketId, ratingData) {
-        const result = await this.request('POST', `/support/tickets/${ticketId}/rate`, ratingData);
+        const result = await this.request('POST', `/support/submitFeedback/${ticketId}`, ratingData);
         return result.data;
     }
 
     async getSupportCategories() {
-        const result = await this.request('GET', '/support/categories');
+        const result = await this.request('GET', '/support/getCategories');
         return result.data.categories;
     }
 
     async searchKnowledgeBase(query) {
-        const result = await this.request('GET', '/support/kb/search', { q: query });
+        const result = await this.request('GET', '/support/getKnowledgeBase', { search: query });
         return result.data.articles;
     }
 

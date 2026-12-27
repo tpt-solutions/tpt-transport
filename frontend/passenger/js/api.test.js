@@ -236,7 +236,7 @@ describe('TPTApiClient', () => {
 
             const result = await apiClient.getCurrentUser();
 
-            expect(mockFetch).toHaveBeenCalledWith('/api/users/me', {
+            expect(mockFetch).toHaveBeenCalledWith('/api/auth/profile', {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -258,7 +258,7 @@ describe('TPTApiClient', () => {
 
             const result = await apiClient.updateProfile(updates);
 
-            expect(mockFetch).toHaveBeenCalledWith('/api/users/me', {
+            expect(mockFetch).toHaveBeenCalledWith('/api/auth/updateProfile', {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -289,7 +289,7 @@ describe('TPTApiClient', () => {
 
             const result = await apiClient.createTrip(tripData);
 
-            expect(mockFetch).toHaveBeenCalledWith('/api/trips', {
+            expect(mockFetch).toHaveBeenCalledWith('/api/trip/start', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -310,7 +310,7 @@ describe('TPTApiClient', () => {
 
             const result = await apiClient.getUserTrips();
 
-            expect(mockFetch).toHaveBeenCalledWith('/api/trips', {
+            expect(mockFetch).toHaveBeenCalledWith('/api/trip/history', {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -335,7 +335,7 @@ describe('TPTApiClient', () => {
 
             const result = await apiClient.completeTrip(tripId, completionData);
 
-            expect(mockFetch).toHaveBeenCalledWith('/api/trips/1/checkout', {
+            expect(mockFetch).toHaveBeenCalledWith('/api/trip/end', {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -362,7 +362,7 @@ describe('TPTApiClient', () => {
 
             const result = await apiClient.getBalance();
 
-            expect(mockFetch).toHaveBeenCalledWith('/api/payments/balance', {
+            expect(mockFetch).toHaveBeenCalledWith('/api/payment/getBalance', {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -384,7 +384,7 @@ describe('TPTApiClient', () => {
 
             const result = await apiClient.topUpBalance(50, 'USD', 'credit_card');
 
-            expect(mockFetch).toHaveBeenCalledWith('/api/payments/topup', {
+            expect(mockFetch).toHaveBeenCalledWith('/api/payment/addCredit', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -444,7 +444,7 @@ describe('TPTApiClient', () => {
 
             const result = await apiClient.createGroup(groupData);
 
-            expect(mockFetch).toHaveBeenCalledWith('/api/groups', {
+            expect(mockFetch).toHaveBeenCalledWith('/api/group/create', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -465,7 +465,7 @@ describe('TPTApiClient', () => {
 
             const result = await apiClient.getMyGroups();
 
-            expect(mockFetch).toHaveBeenCalledWith('/api/groups/my', {
+            expect(mockFetch).toHaveBeenCalledWith('/api/group/myGroups', {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -636,16 +636,16 @@ describe('TPTApiClient regressions', () => {
     test('GET parameters are added to the URL that fetch() receives', async () => {
         mockFetch.mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve({ data: [] }) });
 
-        await client.request('GET', '/trips', { status: 'active', page: 2 });
+        await client.request('GET', '/trip/history', { status: 'active', page: 2 });
 
-        expect(mockFetch.mock.calls[0][0]).toBe('/api/trips?status=active&page=2');
+        expect(mockFetch.mock.calls[0][0]).toBe('/api/trip/history?status=active&page=2');
     });
 
     test('a GET with empty parameters leaves the URL unchanged', async () => {
         mockFetch.mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve({ data: [] }) });
 
-        await client.request('GET', '/trips', {});
+        await client.request('GET', '/trip/history', {});
 
-        expect(mockFetch.mock.calls[0][0]).toBe('/api/trips');
+        expect(mockFetch.mock.calls[0][0]).toBe('/api/trip/history');
     });
 });
