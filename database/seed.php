@@ -49,6 +49,12 @@ try {
     seedRolePermissions($db);
     echo "✓ Role permissions seeded\n";
 
+    // Group and payment grants. The 2025_10_03 migration runs before this seed on a fresh database,
+    // when the roles it grants to do not exist yet, so its grants matched nothing. Apply them now.
+    require_once __DIR__ . '/migrations/2025_10_03_000000_seed_missing_permissions.php';
+    (new SeedMissingPermissions())->up();
+    echo "✓ Group and payment grants applied\n";
+
     // Seed transport providers
     seedTransportProviders($db);
     echo "✓ Transport providers seeded\n";
