@@ -111,10 +111,6 @@ module.exports = (env, argv) => {
                   corejs: 3
                 }]
               ],
-              plugins: [
-                '@babel/plugin-proposal-class-properties',
-                '@babel/plugin-proposal-private-methods'
-              ]
             }
           }
         },

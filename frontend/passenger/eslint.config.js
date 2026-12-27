@@ -1,7 +1,6 @@
 // ESLint flat config (ESLint 9+). Replaces the legacy "eslintConfig" block in package.json,
-// which ESLint 9 ignores. Reuses the airbnb-base rule set and keeps the project's own rules.
-const airbnb = require('eslint-config-airbnb-base');
-const importPlugin = require('eslint-plugin-import');
+// which ESLint 9 ignores. Uses ESLint's recommended rule set and keeps the project's own rules.
+const js = require('@eslint/js');
 
 const browserGlobals = {
   window: 'readonly',
@@ -18,10 +17,31 @@ const browserGlobals = {
   clearInterval: 'readonly',
   URLSearchParams: 'readonly',
   Promise: 'readonly',
+  performance: 'readonly',
+  gtag: 'readonly',
+  location: 'readonly',
+  MutationObserver: 'readonly',
+  Node: 'readonly',
+  screen: 'readonly',
+  TextEncoder: 'readonly',
+  crypto: 'readonly',
+  define: 'readonly',
+  Notification: 'readonly',
+  PerformanceObserver: 'readonly',
+  IntersectionObserver: 'readonly',
+  caches: 'readonly',
+  indexedDB: 'readonly',
+  CustomEvent: 'readonly',
+  self: 'readonly',
+  createImageBitmap: 'readonly',
+  Image: 'readonly',
+  global: 'readonly',
+  require: 'readonly',
   // App globals shared between scripts
   TPTApp: 'readonly',
   apiClient: 'readonly',
   NotificationManager: 'readonly',
+  initNotificationManager: 'readonly',
   Workbox: 'readonly',
 };
 
@@ -48,12 +68,8 @@ module.exports = [
       sourceType: 'module',
       globals: { ...browserGlobals, module: 'writable' },
     },
-    plugins: { import: importPlugin },
-    settings: {
-      'import/resolver': { node: { extensions: ['.js', '.json'] } },
-    },
     rules: {
-      ...airbnb.rules,
+      ...js.configs.recommended.rules,
       'no-console': 'warn',
       'no-debugger': 'warn',
       'no-unused-vars': 'warn',
