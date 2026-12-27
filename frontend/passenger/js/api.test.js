@@ -207,6 +207,8 @@ describe('TPTApiClient', () => {
             window.location = { reload: jest.fn() };
 
             mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve({}) });
+            // The constructor also clears legacy keys; only the logout calls are under test here
+            window.localStorage.removeItem.mockClear();
 
             apiClient.logout();
 
@@ -492,7 +494,7 @@ describe('TPTApiClient', () => {
             const mockOnMessage = jest.fn();
             const ws = apiClient.connectWebSocket(mockOnMessage);
 
-            expect(global.WebSocket).toHaveBeenCalledWith('ws://localhost/ws?token=test-token');
+            expect(global.WebSocket).toHaveBeenCalledWith('ws://localhost/ws');
             expect(ws).toBeDefined();
         });
 
@@ -606,5 +608,44 @@ describe('TPTApiClient Integration', () => {
         const result = await apiClient.topUpBalance(50);
         expect(result.balance).toBe(75.50);
         expect(result.transaction_id).toBe('txn_123');
+    });
+});
+
+describe('TPTApiClient regressions', () => {
+    let client;
+    let mockFetch;
+
+    beforeEach(() => {
+        Object.defineProperty(window, 'localStorage', {
+            value: { getItem: jest.fn(() => null), setItem: jest.fn(), removeItem: jest.fn(), clear: jest.fn() },
+            writable: true
+        });
+        mockFetch = jest.fn();
+        global.fetch = mockFetch;
+        client = new TPTApiClient('/api');
+    });
+
+    test('a 401 from the refresh call fails once and does not refresh again', async () => {
+        mockFetch.mockResolvedValue({ ok: false, status: 401, json: () => Promise.resolve({ message: 'expired' }) });
+
+        await expect(client.refreshToken()).resolves.toBe(false);
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+        expect(mockFetch.mock.calls[0][0]).toBe('/api/auth/refresh');
+    });
+
+    test('GET parameters are added to the URL that fetch() receives', async () => {
+        mockFetch.mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve({ data: [] }) });
+
+        await client.request('GET', '/trips', { status: 'active', page: 2 });
+
+        expect(mockFetch.mock.calls[0][0]).toBe('/api/trips?status=active&page=2');
+    });
+
+    test('a GET with empty parameters leaves the URL unchanged', async () => {
+        mockFetch.mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve({ data: [] }) });
+
+        await client.request('GET', '/trips', {});
+
+        expect(mockFetch.mock.calls[0][0]).toBe('/api/trips');
     });
 });

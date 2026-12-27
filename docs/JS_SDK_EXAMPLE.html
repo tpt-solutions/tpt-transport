@@ -358,10 +358,13 @@ async function addGroupFunds(groupId, amount) {
             <div class="code-block">
 // Connect to WebSocket for real-time updates
 function connectWebSocket(token) {
-    const ws = new WebSocket('ws://localhost:8000/ws?token=' + token);
+    // Tokens are never put in the URL. Browsers also send the HttpOnly auth cookie with the
+    // handshake; other clients authenticate with this message.
+    const ws = new WebSocket('ws://localhost:8000/ws');
 
     ws.onopen = function(event) {
         console.log('WebSocket connected');
+        ws.send(JSON.stringify({ type: 'authenticate', token: token }));
     };
 
     ws.onmessage = function(event) {

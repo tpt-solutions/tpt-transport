@@ -6,8 +6,18 @@
 class TPTDriverApiClient {
     constructor(baseURL = '/api') {
         this.baseURL = baseURL;
-        this.token = localStorage.getItem('auth_token');
+        // The access token lives in an HttpOnly cookie. Remove the copy older versions stored.
+        this.token = null;
+        localStorage.removeItem('auth_token');
         this.refreshPromise = null;
+
+        // Restore the session from the refresh cookie when a profile is stored
+        this.session = localStorage.getItem('user_data')
+            ? this.refreshToken().then((ok) => {
+                if (!ok) localStorage.removeItem('user_data');
+                return ok;
+            })
+            : Promise.resolve(false);
     }
 
     /**
@@ -23,29 +33,31 @@ class TPTDriverApiClient {
             }
         };
 
-        // Add authorization header if token exists
-        if (this.token) {
-            config.headers['Authorization'] = `Bearer ${this.token}`;
-        }
+        // Auth travels in the HttpOnly cookie. X-Requested-With marks a script request, which the
+        // server requires for cookie-authenticated writes.
+        config.headers['X-Requested-With'] = 'XMLHttpRequest';
+        config.credentials = 'include';
 
         // Add request body for POST/PUT/PATCH
         if (data && ['POST', 'PUT', 'PATCH'].includes(method.toUpperCase())) {
             config.body = JSON.stringify(data);
         }
 
-        // Add query parameters for GET requests
+        // fetch() reads only its first argument, so the query string must be added to the URL
         if (data && method.toUpperCase() === 'GET') {
-            const params = new URLSearchParams(data);
-            const separator = url.includes('?') ? '&' : '?';
-            config.url = url + separator + params.toString();
+            const query = new URLSearchParams(data).toString();
+            if (query) {
+                url += (url.includes('?') ? '&' : '?') + query;
+            }
         }
 
         try {
             const response = await fetch(url, config);
             const result = await response.json();
 
-            // Handle authentication errors
-            if (response.status === 401) {
+            // Handle authentication errors. A 401 from the refresh call itself is an answer, not
+            // an expired token, so it must not start another refresh.
+            if (response.status === 401 && endpoint !== '/auth/refresh') {
                 // Try to refresh token
                 if (await this.refreshToken()) {
                     // Retry the original request
@@ -83,9 +95,8 @@ class TPTDriverApiClient {
         }
 
         this.refreshPromise = this.request('POST', '/auth/refresh')
-            .then(result => {
-                this.token = result.data.token;
-                localStorage.setItem('auth_token', this.token);
+            .then(() => {
+                // The server sets the new access cookie; nothing is stored in script
                 return true;
             })
             .catch(() => {
@@ -102,9 +113,8 @@ class TPTDriverApiClient {
      * Driver Authentication
      */
     async driverLogin(email, password) {
-        const result = await this.request('POST', '/auth/driver/login', { email, password });
-        this.token = result.data.token;
-        localStorage.setItem('auth_token', this.token);
+        // One login endpoint serves every role; /auth/driver/login does not exist
+        const result = await this.request('POST', '/auth/login', { email, password });
         localStorage.setItem('user_data', JSON.stringify(result.data.user));
         return result.data;
     }
@@ -119,10 +129,15 @@ class TPTDriverApiClient {
      */
     logout() {
         this.token = null;
-        localStorage.removeItem('auth_token');
         localStorage.removeItem('user_data');
-        // Redirect to login or reload app
-        window.location.reload();
+        // The server clears the HttpOnly cookies. Reload whether or not the call succeeds.
+        fetch(this.baseURL + '/auth/logout', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+            .catch(() => {})
+            .finally(() => window.location.reload());
     }
 
     /**
@@ -282,12 +297,14 @@ class TPTDriverApiClient {
      * WebSocket connection for real-time updates
      */
     connectWebSocket(onMessage, onError, onClose) {
-        const wsUrl = `ws://${window.location.host}/ws/driver?token=${this.token}`;
+        const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+        const wsUrl = `${scheme}://${window.location.host}/ws`;
 
         try {
             const ws = new WebSocket(wsUrl);
 
             ws.onopen = () => {
+                // The auth cookie is sent with the handshake, so the socket is authenticated here
                 console.log('Driver WebSocket connected');
             };
 
@@ -343,7 +360,9 @@ class TPTDriverApiClient {
 
     // Utility methods
     isAuthenticated() {
-        return !!this.token;
+        // The token is not readable from script; the stored profile is the signed-in hint.
+        // The server decides for real: a 401 logs the user out.
+        return !!localStorage.getItem('user_data');
     }
 
     getStoredUser() {

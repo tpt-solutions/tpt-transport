@@ -6,8 +6,20 @@
 class TPTAdminApiClient {
     constructor(baseURL = '/api') {
         this.baseURL = baseURL;
-        this.token = localStorage.getItem('admin_auth_token');
+        // Tokens live in HttpOnly cookies. Remove any copies older versions stored, including
+        // the refresh token, which must never sit in script-readable storage.
+        this.token = null;
+        localStorage.removeItem('admin_auth_token');
+        localStorage.removeItem('admin_refresh_token');
         this.refreshPromise = null;
+
+        // Restore the session from the refresh cookie when a profile is stored
+        this.session = localStorage.getItem('admin_user_data')
+            ? this.refreshToken().then((ok) => {
+                if (!ok) localStorage.removeItem('admin_user_data');
+                return ok;
+            })
+            : Promise.resolve(false);
     }
 
     /**
@@ -23,10 +35,10 @@ class TPTAdminApiClient {
             }
         };
 
-        // Add authorization header if token exists
-        if (this.token) {
-            config.headers['Authorization'] = `Bearer ${this.token}`;
-        }
+        // Auth travels in the HttpOnly cookie. X-Requested-With marks a script request, which the
+        // server requires for cookie-authenticated writes.
+        config.headers['X-Requested-With'] = 'XMLHttpRequest';
+        config.credentials = 'include';
 
         // Add request body for POST/PUT/PATCH
         if (data && ['POST', 'PUT', 'PATCH'].includes(method.toUpperCase())) {
@@ -83,21 +95,9 @@ class TPTAdminApiClient {
             return this.refreshPromise;
         }
 
-        const refreshToken = localStorage.getItem('admin_refresh_token');
-        if (!refreshToken) {
-            return false;
-        }
-
-        this.refreshPromise = this.request('POST', '/auth/refresh', { refresh_token: refreshToken }, { skipRefresh: true })
-            .then(result => {
-                this.token = result.data.token;
-                localStorage.setItem('admin_auth_token', this.token);
-                // The API rotates refresh tokens: store the new one, or the next refresh is rejected
-                if (result.data.refresh_token) {
-                    localStorage.setItem('admin_refresh_token', result.data.refresh_token);
-                }
-                return true;
-            })
+        // The refresh token is in an HttpOnly cookie; the server reads it and rotates it
+        this.refreshPromise = this.request('POST', '/auth/refresh', null, { skipRefresh: true })
+            .then(() => true)
             .catch(() => {
                 return false;
             })
@@ -119,19 +119,22 @@ class TPTAdminApiClient {
         if (result.data.requires_mfa) {
             throw new Error('This account needs a second factor. The admin dashboard cannot complete it yet.');
         }
-        this.token = result.data.token;
-        localStorage.setItem('admin_auth_token', this.token);
-        localStorage.setItem('admin_refresh_token', result.data.refresh_token);
+        // Tokens arrive as HttpOnly cookies; only the profile is kept for the signed-in check
+        localStorage.setItem('admin_user_data', JSON.stringify(result.data.user));
         return result.data.user;
     }
 
     logout() {
         this.token = null;
-        localStorage.removeItem('admin_auth_token');
-        localStorage.removeItem('admin_refresh_token');
         localStorage.removeItem('admin_user_data');
-        // Redirect to login or reload app
-        window.location.reload();
+        // The server clears the HttpOnly cookies. Reload whether or not the call succeeds.
+        fetch(this.baseURL + '/auth/logout', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+            .catch(() => {})
+            .finally(() => window.location.reload());
     }
 
     /**
@@ -412,7 +415,8 @@ class TPTAdminApiClient {
 
     // Utility methods
     isAuthenticated() {
-        return !!this.token;
+        // The token is not readable from script; the stored profile is the signed-in hint.
+        return !!localStorage.getItem('admin_user_data');
     }
 
     getStoredUser() {

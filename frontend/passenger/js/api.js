@@ -9,6 +9,7 @@ class TPTApiClient {
         // The access token lives in an HttpOnly cookie set by the server, so scripts cannot read
         // it. It is kept in memory only, for the WebSocket URL.
         this.token = null;
+        localStorage.removeItem('auth_token'); // copy stored by older versions
         this.refreshPromise = null;
 
         // Restore the session on page load: the refresh cookie yields a new access cookie.
@@ -265,7 +266,9 @@ class TPTApiClient {
 
     // WebSocket connection for real-time updates
     connectWebSocket(onMessage, onError, onClose) {
-        const wsUrl = `ws://${window.location.host}/ws?token=${this.token}`;
+        // No token in the URL: the browser sends the HttpOnly auth cookie with the handshake
+        const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+        const wsUrl = `${scheme}://${window.location.host}/ws`;
 
         try {
             const ws = new WebSocket(wsUrl);
