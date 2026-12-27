@@ -175,6 +175,5 @@ wp-content/cache/
 # Local development
 .local
 todo copy.md
-todo.md
 *.zip
 .phpunit.cache/test-results
