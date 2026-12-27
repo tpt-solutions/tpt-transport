@@ -28,6 +28,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          # Full history, so the gitleaks scan below covers every commit.
+          fetch-depth: 0
 
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
@@ -65,10 +68,12 @@ jobs:
         run: composer audit --working-dir=backend --format=plain
 
       - name: Secret scan (gitleaks)
-        # Scans the full git history, so a secret committed earlier and later removed still fails the build.
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # Runs the gitleaks CLI directly. The gitleaks-action wrapper needs a paid license for organization repos.
+        # Scans the full git history (fetch-depth: 0 above), so a secret committed earlier and later removed still fails the build.
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo" -w /repo \
+            ghcr.io/gitleaks/gitleaks:v8.24.2 \
+            detect --source=/repo --redact --verbose --exit-code=1
 
       - name: API docs drift check
         # The OpenAPI spec and Postman collection are generated from the controllers.

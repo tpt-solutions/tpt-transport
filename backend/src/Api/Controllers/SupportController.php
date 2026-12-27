@@ -8,6 +8,7 @@ use TPT\Core\Validator;
 use TPT\Core\Database;
 use TPT\Core\SupportAssignmentEngine;
 use TPT\Core\Logger;
+use TPT\Core\FileAttachmentManager;
 use TPT\Models\SupportTicket;
 
 /**
@@ -436,6 +437,64 @@ class SupportController
             $this->logger->error('Failed to add message: ' . $e->getMessage());
             return $this->response->error('Failed to add message', 500);
         }
+    }
+
+    /**
+     * Attach a file to a ticket. The body is JSON: file_name, file_content (base64), file_type, file_size.
+     * The stored MIME type is detected from the content; the claimed file_type is not trusted.
+     * POST /api/support/uploadAttachment/{ticketId}
+     */
+    public function uploadAttachment(Request $request, $ticketId)
+    {
+        $data = $request->getBody();
+        if (!is_array($data) || empty($data['file_name']) || !isset($data['file_content'])) {
+            return $this->response->error('file_name and file_content are required', 400);
+        }
+
+        $content = base64_decode((string) $data['file_content'], true);
+        if ($content === false) {
+            return $this->response->error('file_content must be valid base64', 400);
+        }
+
+        if (strlen($content) > FileAttachmentManager::MAX_FILE_SIZE_GENERAL) {
+            return $this->response->error('File size exceeds limit', 413);
+        }
+
+        $tmpPath = tempnam(sys_get_temp_dir(), 'tptatt');
+        if ($tmpPath === false || file_put_contents($tmpPath, $content) === false) {
+            return $this->response->error('Failed to store upload', 500);
+        }
+
+        try {
+            $manager = new FileAttachmentManager($this->db, $this->logger);
+            $result = $manager->uploadFiles($ticketId, $request->getUserId(), [[
+                'name' => basename((string) $data['file_name']),
+                'tmp_name' => $tmpPath,
+                'error' => UPLOAD_ERR_OK,
+                'size' => strlen($content),
+            ]]);
+        } finally {
+            // The manager renames the file into storage on success; remove it only if it is still here
+            if (file_exists($tmpPath)) {
+                unlink($tmpPath);
+            }
+        }
+
+        if (!$result['success']) {
+            $message = $result['message'] ?? ($result['errors'][0] ?? 'Upload failed');
+
+            // Same answer for "no such ticket" and "not yours", so ticket IDs cannot be probed
+            if (str_contains($message, 'Access denied')) {
+                return $this->response->error('Ticket not found', 404);
+            }
+            $status = str_contains($message, 'size exceeds') ? 413 : 400;
+            return $this->response->error($message, $status);
+        }
+
+        return $this->response->created([
+            'uploaded_files' => $result['uploaded_files'],
+            'total_uploaded' => $result['total_uploaded']
+        ], 'File attached');
     }
 
     /**

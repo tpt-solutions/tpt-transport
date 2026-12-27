@@ -140,8 +140,12 @@ class FileAttachmentManager
             $fileName = $this->generateUniqueFileName($file['name']);
             $filePath = $this->uploadPath . $fileName;
 
-            // Move uploaded file
-            if (!move_uploaded_file($file['tmp_name'], $filePath)) {
+            // Move the file into storage. HTTP uploads must use move_uploaded_file; server-created
+            // temp files (decoded from a JSON body) are not uploads, so they are renamed instead.
+            $moved = is_uploaded_file($file['tmp_name'])
+                ? move_uploaded_file($file['tmp_name'], $filePath)
+                : rename($file['tmp_name'], $filePath);
+            if (!$moved) {
                 return ['success' => false, 'message' => 'Failed to save file'];
             }
 

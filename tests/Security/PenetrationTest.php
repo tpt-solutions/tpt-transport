@@ -439,7 +439,8 @@ class PenetrationTest extends TestCase
                 'file_size' => strlen($file['content'])
             ];
 
-            $response = $this->testHelper->makeRequest('POST', '/support/tickets/' . $ticketId . '/attachments', $uploadData, $user['token']);
+            $response = $this->testHelper->makeRequest('POST', '/support/uploadAttachment/' . $ticketId, $uploadData, $user['token']);
+            $this->assertNotEquals(404, $response['status'], "Attachment route must exist");
 
             // File uploads should be validated and potentially blocked
             if (in_array($file['type'], ['application/x-php', 'application/javascript'])) {
@@ -456,7 +457,7 @@ class PenetrationTest extends TestCase
             'file_size' => strlen($largeFile)
         ];
 
-        $response = $this->testHelper->makeRequest('POST', '/support/tickets/' . $ticketId . '/attachments', $largeUploadData, $user['token']);
+        $response = $this->testHelper->makeRequest('POST', '/support/uploadAttachment/' . $ticketId, $largeUploadData, $user['token']);
         // Large files should be rejected or handled appropriately
         $this->assertContains($response['status'], [201, 413], "Large file should be handled appropriately");
 

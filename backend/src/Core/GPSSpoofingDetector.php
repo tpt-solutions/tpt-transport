@@ -358,25 +358,14 @@ class GPSSpoofingDetector
     }
 
     /**
-     * Calculate overall risk level from individual checks
+     * Overall risk is the worst individual check. Each check already grades its own signal
+     * (for example a 500 m accuracy fix is high risk). Averaging the checks let one high-risk
+     * signal be diluted to low risk, so a spoofed fix could be accepted.
      */
     private function calculateRiskLevel($riskLevels)
     {
-        $riskScores = [
-            'low' => 1,
-            'medium' => 2,
-            'high' => 3
-        ];
-
-        $totalScore = 0;
-        foreach ($riskLevels as $level) {
-            $totalScore += $riskScores[$level] ?? 1;
-        }
-
-        $averageScore = $totalScore / count($riskLevels);
-
-        if ($averageScore >= 2.5) return 'high';
-        if ($averageScore >= 1.5) return 'medium';
+        if (in_array('high', $riskLevels, true)) return 'high';
+        if (in_array('medium', $riskLevels, true)) return 'medium';
         return 'low';
     }
 

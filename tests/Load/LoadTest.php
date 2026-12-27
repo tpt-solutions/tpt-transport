@@ -134,7 +134,7 @@ class LoadTest extends TestCase
             ];
 
             $requestStart = microtime(true);
-            $response = $this->testHelper->makeRequest('POST', '/trips', $tripData, $user['token']);
+            $response = $this->testHelper->makeRequest('POST', '/trip/start', $tripData, $user['token']);
             $requestEnd = microtime(true);
 
             $results['total_requests']++;
@@ -193,13 +193,13 @@ class LoadTest extends TestCase
             // Alternate between different endpoints
             if ($requestCount % 3 === 0) {
                 // Profile request
-                $response = $this->testHelper->makeRequest('GET', '/user/profile', [], $user['token']);
+                $response = $this->testHelper->makeRequest('GET', '/auth/profile', [], $user['token']);
             } elseif ($requestCount % 3 === 1) {
                 // Balance request
-                $response = $this->testHelper->makeRequest('GET', '/payments/balance', [], $user['token']);
+                $response = $this->testHelper->makeRequest('GET', '/payment/getBalance', [], $user['token']);
             } else {
                 // Trip history request
-                $response = $this->testHelper->makeRequest('GET', '/trips', [], $user['token']);
+                $response = $this->testHelper->makeRequest('GET', '/trip/history', [], $user['token']);
             }
 
             $requestEnd = microtime(true);
@@ -270,9 +270,9 @@ class LoadTest extends TestCase
         foreach ($testUsers as $user) {
             // Multiple database operations per user
             $operations = [
-                ['GET', '/user/profile', []],
-                ['GET', '/trips', []],
-                ['GET', '/payments/history', []],
+                ['GET', '/auth/profile', []],
+                ['GET', '/trip/history', []],
+                ['GET', '/payment/getTransactions', []],
                 ['GET', '/groups', []],
             ];
 
@@ -384,9 +384,9 @@ class LoadTest extends TestCase
             $testUsers[] = $user;
 
             // Perform multiple operations per user
-            $this->testHelper->makeRequest('GET', '/user/profile', [], $user['token']);
-            $this->testHelper->makeRequest('GET', '/payments/balance', [], $user['token']);
-            $this->testHelper->makeRequest('GET', '/trips', [], $user['token']);
+            $this->testHelper->makeRequest('GET', '/auth/profile', [], $user['token']);
+            $this->testHelper->makeRequest('GET', '/payment/getBalance', [], $user['token']);
+            $this->testHelper->makeRequest('GET', '/trip/history', [], $user['token']);
         }
 
         $endTime = microtime(true);
@@ -425,7 +425,7 @@ class LoadTest extends TestCase
         // Make rapid requests to trigger rate limiting
         for ($i = 0; $i < 150; $i++) {
             $requestStart = microtime(true);
-            $response = $this->testHelper->makeRequest('GET', '/user/profile', [], $user['token']);
+            $response = $this->testHelper->makeRequest('GET', '/auth/profile', [], $user['token']);
             $requestEnd = microtime(true);
 
             $results['total_requests']++;
@@ -506,7 +506,7 @@ class LoadTest extends TestCase
 
         for ($i = 0; $i < $requestCount; $i++) {
             $requestStart = microtime(true);
-            $response = $this->testHelper->makeRequest('GET', '/user/profile', [], $user['token']);
+            $response = $this->testHelper->makeRequest('GET', '/auth/profile', [], $user['token']);
             $requestEnd = microtime(true);
 
             $results['total_requests']++;

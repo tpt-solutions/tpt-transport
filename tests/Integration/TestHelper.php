@@ -275,23 +275,41 @@ class TestHelper
      */
     public function createTestTrip($userId, array $overrides = []): array
     {
+        // route_id is optional and must be a UUID (TripController::start), so it is not sent by default
         $tripData = array_merge([
             'start_location' => [
                 'lat' => 40.7128,
                 'lng' => -74.0060
             ],
-            'route_id' => 1,
-            'transport_type' => 'bus'
+            'checkin_method' => 'manual'
         ], $overrides);
 
         $token = $this->getTestUserToken($userId);
-        $response = $this->makeRequest('POST', '/trips', $tripData, $token);
+        $response = $this->makeRequest('POST', '/trip/start', $tripData, $token);
 
         if ($response['status'] !== 201) {
             throw new \RuntimeException('Failed to create test trip: ' . json_encode($response));
         }
 
+        // Body is {"trip": {...}}, so callers read $trip['trip']['id']
         return $response['data'];
+    }
+
+    /**
+     * Send a GPS update for the user's active trip (PUT /trip/update-location).
+     * The server stamps the time itself, so consecutive calls differ only by wall-clock seconds.
+     */
+    public function sendTripLocation(string $token, float $lat, float $lng, ?float $accuracy = null, ?float $speed = null): array
+    {
+        $payload = ['location' => ['lat' => $lat, 'lng' => $lng]];
+        if ($accuracy !== null) {
+            $payload['accuracy'] = $accuracy;
+        }
+        if ($speed !== null) {
+            $payload['speed'] = $speed;
+        }
+
+        return $this->makeRequest('PUT', '/trip/update-location', $payload, $token);
     }
 
     /**

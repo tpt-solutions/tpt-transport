@@ -58,9 +58,9 @@ class StressTest extends TestCase
 
             // Perform multiple operations per user
             $operations = [
-                $this->testHelper->makeRequest('GET', '/user/profile', [], $user['token']),
-                $this->testHelper->makeRequest('GET', '/payments/balance', [], $user['token']),
-                $this->testHelper->makeRequest('POST', '/trips', [
+                $this->testHelper->makeRequest('GET', '/auth/profile', [], $user['token']),
+                $this->testHelper->makeRequest('GET', '/payment/getBalance', [], $user['token']),
+                $this->testHelper->makeRequest('POST', '/trip/start', [
                     'start_location' => [
                         'lat' => 40.7128 + ($index * 0.0001),
                         'lng' => -74.0060 + ($index * 0.0001)
@@ -141,7 +141,7 @@ class StressTest extends TestCase
         foreach ($testUsers as $user) {
             $complexQueries = [
                 // Complex trip history with joins
-                ['GET', '/trips?include=payment_details&limit=50', []],
+                ['GET', '/trip/history?limit=50', []],
                 // Complex payment history
                 ['GET', '/payments/history?include=trip_details&limit=50', []],
                 // Complex group operations
@@ -283,7 +283,7 @@ class StressTest extends TestCase
             'priority' => 'low'
         ];
 
-        $ticketResponse = $this->testHelper->makeRequest('POST', '/support/tickets', $ticketData, $user['token']);
+        $ticketResponse = $this->testHelper->makeRequest('POST', '/support/createTicket', $ticketData, $user['token']);
         $ticketId = $ticketResponse['data']['ticket']['id'];
 
         // Simulate multiple file uploads
@@ -352,13 +352,13 @@ class StressTest extends TestCase
         $this->testHelper->createTestPayment($user['user']['id'], 100.00);
 
         $endpoints = [
-            ['GET', '/user/profile'],
-            ['GET', '/payments/balance'],
-            ['GET', '/trips'],
+            ['GET', '/auth/profile'],
+            ['GET', '/payment/getBalance'],
+            ['GET', '/trip/history'],
             ['GET', '/groups'],
             ['GET', '/user/notifications'],
             ['GET', '/user/preferences'],
-            ['GET', '/support/tickets'],
+            ['GET', '/support/getUserTickets'],
         ];
 
         // Perform rapid mixed operations
@@ -447,7 +447,7 @@ class StressTest extends TestCase
             // Perform operations in this interval
             for ($i = 0; $i < 10; $i++) {
                 $requestStart = microtime(true);
-                $response = $this->testHelper->makeRequest('GET', '/user/profile', [], $user['token']);
+                $response = $this->testHelper->makeRequest('GET', '/auth/profile', [], $user['token']);
                 $requestEnd = microtime(true);
 
                 $intervalResults['requests']++;
@@ -514,9 +514,9 @@ class StressTest extends TestCase
         // Perform operations and monitor memory usage
         for ($i = 0; $i < 100; $i++) {
             // Perform memory-intensive operations
-            $this->testHelper->makeRequest('GET', '/user/profile', [], $user['token']);
-            $this->testHelper->makeRequest('GET', '/trips', [], $user['token']);
-            $this->testHelper->makeRequest('GET', '/payments/history', [], $user['token']);
+            $this->testHelper->makeRequest('GET', '/auth/profile', [], $user['token']);
+            $this->testHelper->makeRequest('GET', '/trip/history', [], $user['token']);
+            $this->testHelper->makeRequest('GET', '/payment/getTransactions', [], $user['token']);
 
             // Record memory usage every 10 operations
             if ($i % 10 === 0) {

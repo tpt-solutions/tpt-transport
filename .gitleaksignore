@@ -1,0 +1,21 @@
+# Gitleaks allowlist: findings in git history that are placeholders, test
+# fixtures or variable references, not live credentials. Each line is a
+# fingerprint from `gitleaks detect` (commit:file:rule:line). Fingerprints
+# pin the exact historical occurrence, so new leaks are still reported.
+
+# README.md: example curl commands with placeholder tokens
+f2386c072332f387f0775b6a57663d2e9c946d52:README.md:curl-auth-header:257
+bc75613c61a945a78700c73dac83133861fdbd7d:README.md:curl-auth-header:236
+bc75613c61a945a78700c73dac83133861fdbd7d:README.md:generic-api-key:224
+
+# docs: example token and payment token placeholders
+c9d8c0e227b78a7cce2656bd23cb39185be72a94:docs/API_DOCUMENTATION.md:generic-api-key:38
+c9d8c0e227b78a7cce2656bd23cb39185be72a94:docs/JS_SDK_EXAMPLE.html:generic-api-key:223
+
+# scripts/setup-elk.sh: password comes from the $ELASTIC_PASSWORD variable
+c9d8c0e227b78a7cce2656bd23cb39185be72a94:scripts/setup-elk.sh:curl-auth-user:88
+
+# tests/Security: fixture values used to exercise validation
+c9d8c0e227b78a7cce2656bd23cb39185be72a94:tests/Security/SecurityTest.php:generic-api-key:152
+c9d8c0e227b78a7cce2656bd23cb39185be72a94:tests/Security/SecurityTest.php:generic-api-key:240
+c9d8c0e227b78a7cce2656bd23cb39185be72a94:tests/Security/PenetrationTest.php:jwt:150
