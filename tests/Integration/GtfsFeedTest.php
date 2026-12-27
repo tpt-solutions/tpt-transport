@@ -2,6 +2,8 @@
 
 namespace Tests\Integration;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
+
 use PHPUnit\Framework\TestCase;
 use TPT\Core\Database;
 use TPT\Core\GtfsFeed;
@@ -12,6 +14,7 @@ use TPT\Core\GtfsFeed;
  * The fixture is tests/fixtures/gtfs/sample. Each test creates its own city and removes it afterwards.
  * The fixture route (FX1) is created by the import and removed afterwards, so no existing route is touched.
  */
+#[CoversNothing]
 class GtfsFeedTest extends TestCase
 {
     private Database $db;

@@ -2,6 +2,8 @@
 
 namespace Tests\Integration\Api;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
+
 use PHPUnit\Framework\TestCase;
 use Tests\Integration\TestHelper;
 
@@ -12,6 +14,7 @@ use Tests\Integration\TestHelper;
  * tested here: no payment gateway is configured in the test environment. Gift and cash-payment
  * flows are covered only for their access rules.
  */
+#[CoversNothing]
 class PaymentIntegrationTest extends TestCase
 {
     private TestHelper $testHelper;

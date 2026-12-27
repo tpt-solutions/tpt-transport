@@ -2,6 +2,8 @@
 
 namespace Tests\Integration\Api;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
+
 use PHPUnit\Framework\TestCase;
 use Tests\Integration\TestHelper;
 
@@ -11,6 +13,7 @@ use Tests\Integration\TestHelper;
  * Replaces the earlier REST-shaped version (/trips, /trips/{id}/complete), which the app never
  * exposed. Each test starts from a clean state: a user may have only one active trip.
  */
+#[CoversNothing]
 class TripIntegrationTest extends TestCase
 {
     private TestHelper $testHelper;

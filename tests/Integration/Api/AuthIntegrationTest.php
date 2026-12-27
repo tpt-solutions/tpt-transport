@@ -2,12 +2,15 @@
 
 namespace Tests\Integration\Api;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
+
 use PHPUnit\Framework\TestCase;
 use Tests\Integration\TestHelper;
 
 /**
  * Integration tests for Authentication API endpoints
  */
+#[CoversNothing]
 class AuthIntegrationTest extends TestCase
 {
     private $testHelper;

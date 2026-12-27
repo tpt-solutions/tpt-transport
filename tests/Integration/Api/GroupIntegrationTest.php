@@ -2,6 +2,8 @@
 
 namespace Tests\Integration\Api;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
+
 use PHPUnit\Framework\TestCase;
 use Tests\Integration\TestHelper;
 
@@ -13,6 +15,7 @@ use Tests\Integration\TestHelper;
  * Creating a group needs the groups.create permission, granted to passengers by migration
  * 2025_10_03.
  */
+#[CoversNothing]
 class GroupIntegrationTest extends TestCase
 {
     private TestHelper $testHelper;

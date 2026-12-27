@@ -2,6 +2,8 @@
 
 namespace Tests\GPS;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
+
 use PHPUnit\Framework\TestCase;
 use Tests\Integration\TestHelper;
 
@@ -9,6 +11,7 @@ use Tests\Integration\TestHelper;
  * GPS Spoofing Detection Tests
  * Tests various spoofing detection mechanisms and edge cases
  */
+#[CoversNothing]
 class GPSSpoofingTest extends TestCase
 {
     private $testHelper;

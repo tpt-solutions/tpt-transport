@@ -2,6 +2,8 @@
 
 namespace Tests\E2E;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
+
 use PHPUnit\Framework\TestCase;
 use Tests\Integration\TestHelper;
 
@@ -9,6 +11,7 @@ use Tests\Integration\TestHelper;
  * End-to-end tests for complex scenarios and edge cases
  * Covers performance, load testing, and advanced user interactions
  */
+#[CoversNothing]
 class ComplexScenariosTest extends TestCase
 {
     private $testHelper;

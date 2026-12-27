@@ -13,6 +13,7 @@ use PHPUnit\Framework\TestCase;
  * Budgets are loose on purpose: they catch regressions, not normal variance.
  */
 #[CoversNothing]
+#[CoversNothing]
 class ApiLatencyTest extends TestCase
 {
     private const SAMPLES = 30;

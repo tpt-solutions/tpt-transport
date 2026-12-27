@@ -2,6 +2,8 @@
 
 namespace Tests\Security;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
+
 use PHPUnit\Framework\TestCase;
 use Tests\Integration\TestHelper;
 
@@ -9,6 +11,7 @@ use Tests\Integration\TestHelper;
  * API Security Testing
  * Tests API-specific security vulnerabilities and attack vectors
  */
+#[CoversNothing]
 class APISecurityTest extends TestCase
 {
     private $testHelper;

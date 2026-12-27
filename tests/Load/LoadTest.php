@@ -2,6 +2,8 @@
 
 namespace Tests\Load;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
+
 use PHPUnit\Framework\TestCase;
 use Tests\Integration\TestHelper;
 
@@ -9,6 +11,7 @@ use Tests\Integration\TestHelper;
  * Load Testing for System Scalability
  * Tests system performance under various load conditions
  */
+#[CoversNothing]
 class LoadTest extends TestCase
 {
     private $testHelper;

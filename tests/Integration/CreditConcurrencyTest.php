@@ -2,6 +2,8 @@
 
 namespace Tests\Integration;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -12,6 +14,7 @@ use PHPUnit\Framework\TestCase;
  * Covers: balance lock in CreditBalance (SELECT ... FOR UPDATE) and nested transactions
  * (savepoints in Database), which transfers rely on.
  */
+#[CoversNothing]
 class CreditConcurrencyTest extends TestCase
 {
     private TestHelper $helper;

@@ -2,6 +2,8 @@
 
 namespace Tests\UAT;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
+
 use PHPUnit\Framework\TestCase;
 use Tests\Integration\TestHelper;
 
@@ -9,6 +11,7 @@ use Tests\Integration\TestHelper;
  * User Acceptance Testing Scenarios
  * Tests business requirements and user workflows from end-user perspective
  */
+#[CoversNothing]
 class UserAcceptanceTest extends TestCase
 {
     private $testHelper;

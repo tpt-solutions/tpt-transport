@@ -2,6 +2,8 @@
 
 namespace Tests\E2E;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
+
 use PHPUnit\Framework\TestCase;
 use Tests\Integration\TestHelper;
 
@@ -9,6 +11,7 @@ use Tests\Integration\TestHelper;
  * End-to-end tests for complete user journeys
  * Simulates real user flows from registration to trip completion
  */
+#[CoversNothing]
 class UserJourneyTest extends TestCase
 {
     private $testHelper;

@@ -2,6 +2,8 @@
 
 namespace Tests\Integration;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -14,6 +16,7 @@ use PHPUnit\Framework\TestCase;
  *
  * Methods that change money or data, or that send mail, are not called (see SKIP_WORDS).
  */
+#[CoversNothing]
 class RouteSmokeTest extends TestCase
 {
     /** Method names containing these are not called: they move money, delete data or send mail */

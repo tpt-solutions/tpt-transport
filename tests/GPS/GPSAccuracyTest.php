@@ -2,6 +2,8 @@
 
 namespace Tests\GPS;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
+
 use PHPUnit\Framework\TestCase;
 use Tests\Integration\TestHelper;
 
@@ -9,6 +11,7 @@ use Tests\Integration\TestHelper;
  * GPS Accuracy and Geolocation Testing
  * Tests GPS accuracy, spoofing detection, and location-based features
  */
+#[CoversNothing]
 class GPSAccuracyTest extends TestCase
 {
     private $testHelper;

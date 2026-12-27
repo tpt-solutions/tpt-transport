@@ -2,6 +2,8 @@
 
 namespace Tests\Load;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
+
 use PHPUnit\Framework\TestCase;
 use Tests\Integration\TestHelper;
 
@@ -9,6 +11,7 @@ use Tests\Integration\TestHelper;
  * Stress Testing for System Limits
  * Tests system behavior at breaking points and under extreme conditions
  */
+#[CoversNothing]
 class StressTest extends TestCase
 {
     private $testHelper;
