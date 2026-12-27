@@ -6,15 +6,26 @@
 class TPTApiClient {
     constructor(baseURL = '/api') {
         this.baseURL = baseURL;
-        this.token = localStorage.getItem('auth_token');
+        // The access token lives in an HttpOnly cookie set by the server, so scripts cannot read
+        // it. It is kept in memory only, for the WebSocket URL.
+        this.token = null;
         this.refreshPromise = null;
+
+        // Restore the session on page load: the refresh cookie yields a new access cookie.
+        // A stale user_data entry is dropped if the refresh fails.
+        this.session = localStorage.getItem('user_data')
+            ? this.refreshToken().then((ok) => {
+                if (!ok) localStorage.removeItem('user_data');
+                return ok;
+            })
+            : Promise.resolve(false);
     }
 
     /**
      * Make HTTP request to API
      */
     async request(method, endpoint, data = null, options = {}) {
-        const url = this.baseURL + endpoint;
+        let url = this.baseURL + endpoint;
         const config = {
             method: method.toUpperCase(),
             headers: {
@@ -23,10 +34,10 @@ class TPTApiClient {
             }
         };
 
-        // Add authorization header if token exists
-        if (this.token) {
-            config.headers['Authorization'] = `Bearer ${this.token}`;
-        }
+        // Auth travels in the HttpOnly cookie (sent with credentials: 'include'). X-Requested-With
+        // marks the request as script-made, which the server requires for cookie-authenticated calls.
+        config.headers['X-Requested-With'] = 'XMLHttpRequest';
+        config.credentials = 'include';
 
         // Add request body for POST/PUT/PATCH
         if (data && ['POST', 'PUT', 'PATCH'].includes(method.toUpperCase())) {
@@ -34,10 +45,12 @@ class TPTApiClient {
         }
 
         // Add query parameters for GET requests
+        // fetch() reads only its first argument, so the query string must be added to url itself
         if (data && method.toUpperCase() === 'GET') {
-            const params = new URLSearchParams(data);
-            const separator = url.includes('?') ? '&' : '?';
-            config.url = url + separator + params.toString();
+            const query = new URLSearchParams(data).toString();
+            if (query) {
+                url += (url.includes('?') ? '&' : '?') + query;
+            }
         }
 
         try {
@@ -45,7 +58,8 @@ class TPTApiClient {
             const result = await response.json();
 
             // Handle authentication errors
-            if (response.status === 401) {
+            // A failed refresh must not try to refresh again (it would wait on itself)
+            if (response.status === 401 && endpoint !== '/auth/refresh') {
                 // Try to refresh token
                 if (await this.refreshToken()) {
                     // Retry the original request
@@ -85,7 +99,6 @@ class TPTApiClient {
         this.refreshPromise = this.request('POST', '/auth/refresh')
             .then(result => {
                 this.token = result.data.token;
-                localStorage.setItem('auth_token', this.token);
                 return true;
             })
             .catch(() => {
@@ -104,7 +117,6 @@ class TPTApiClient {
     async login(email, password) {
         const result = await this.request('POST', '/auth/login', { email, password });
         this.token = result.data.token;
-        localStorage.setItem('auth_token', this.token);
         localStorage.setItem('user_data', JSON.stringify(result.data.user));
         return result.data;
     }
@@ -122,10 +134,15 @@ class TPTApiClient {
      */
     logout() {
         this.token = null;
-        localStorage.removeItem('auth_token');
         localStorage.removeItem('user_data');
-        // Redirect to login or reload app
-        window.location.reload();
+        // The server clears the HttpOnly cookies. Reload whether or not the call succeeds.
+        fetch(this.baseURL + '/auth/logout', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+            .catch(() => {})
+            .finally(() => window.location.reload());
     }
 
     /**
@@ -351,7 +368,9 @@ class TPTApiClient {
 
     // Utility methods
     isAuthenticated() {
-        return !!this.token;
+        // The token is not readable from script, so the signed-in hint is the stored user profile.
+        // The server still decides: a 401 logs the user out.
+        return !!localStorage.getItem('user_data');
     }
 
     getStoredUser() {
@@ -370,3 +389,8 @@ const apiClient = new TPTApiClient();
 // Export for use in other modules
 window.TPTApi = TPTApiClient;
 window.apiClient = apiClient;
+
+// CommonJS export for the Jest suite. Browsers have no module object, so this does nothing there.
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = TPTApiClient;
+}

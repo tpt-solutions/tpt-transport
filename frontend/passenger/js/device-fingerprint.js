@@ -409,7 +409,7 @@ class DeviceFingerprinting {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.getAuthToken()}`
+                    'X-Requested-With': 'XMLHttpRequest'
                 },
                 body: JSON.stringify(this.deviceData)
             });
@@ -437,7 +437,7 @@ class DeviceFingerprinting {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.getAuthToken()}`
+                    'X-Requested-With': 'XMLHttpRequest'
                 },
                 body: JSON.stringify({
                     device_fingerprint: this.fingerprint,
@@ -467,7 +467,7 @@ class DeviceFingerprinting {
             const response = await fetch(`${this.options.apiEndpoint}/list`, {
                 method: 'GET',
                 headers: {
-                    'Authorization': `Bearer ${this.getAuthToken()}`
+                    'X-Requested-With': 'XMLHttpRequest'
                 }
             });
 
@@ -493,7 +493,7 @@ class DeviceFingerprinting {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.getAuthToken()}`
+                    'X-Requested-With': 'XMLHttpRequest'
                 },
                 body: JSON.stringify({
                     device_fingerprint: deviceFingerprint
@@ -522,7 +522,7 @@ class DeviceFingerprinting {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.getAuthToken()}`
+                    'X-Requested-With': 'XMLHttpRequest'
                 },
                 body: JSON.stringify({
                     device_fingerprint: deviceFingerprint,
@@ -552,7 +552,7 @@ class DeviceFingerprinting {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.getAuthToken()}`
+                    'X-Requested-With': 'XMLHttpRequest'
                 },
                 body: JSON.stringify({
                     device_fingerprint: this.fingerprint,
@@ -580,9 +580,9 @@ class DeviceFingerprinting {
      */
     getAuthToken() {
         // Try different storage methods
-        return localStorage.getItem('auth_token') ||
-               sessionStorage.getItem('auth_token') ||
-               this.getCookie('auth_token');
+        // The auth token is an HttpOnly cookie, so script cannot read it. The browser sends it
+        // with same-origin requests; callers mark the request with X-Requested-With instead.
+        return null;
     }
 
     /**

@@ -3,6 +3,8 @@
  * Tests for API client functionality
  */
 
+const TPTApiClient = require('./api');
+
 describe('TPTApiClient', () => {
     let apiClient;
     let mockFetch;
@@ -45,10 +47,11 @@ describe('TPTApiClient', () => {
             expect(client.baseURL).toBe('https://api.example.com');
         });
 
-        test('should load token from localStorage', () => {
-            window.localStorage.getItem.mockReturnValue('test-token');
+        test('should not read the token from localStorage', () => {
+            window.localStorage.getItem.mockReturnValue(null);
             const client = new TPTApiClient();
-            expect(client.token).toBe('test-token');
+            expect(client.token).toBeNull();
+            expect(window.localStorage.getItem).not.toHaveBeenCalledWith('auth_token');
         });
     });
 
@@ -65,8 +68,10 @@ describe('TPTApiClient', () => {
             expect(mockFetch).toHaveBeenCalledWith('/api/test', {
                 method: 'GET',
                 headers: {
-                    'Content-Type': 'application/json'
-                }
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                credentials: 'include'
             });
             expect(result).toEqual(mockResponse);
         });
@@ -84,8 +89,10 @@ describe('TPTApiClient', () => {
             expect(mockFetch).toHaveBeenCalledWith('/api/test', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
                 },
+                credentials: 'include',
                 body: JSON.stringify(testData)
             });
             expect(result).toEqual(mockResponse);
@@ -104,8 +111,9 @@ describe('TPTApiClient', () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': 'Bearer test-token'
-                }
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                credentials: 'include'
             });
         });
 
@@ -145,6 +153,7 @@ describe('TPTApiClient', () => {
                 headers: {
                     get: (header) => header === 'Retry-After' ? '60' : null
                 },
+                credentials: 'include',
                 json: () => Promise.resolve({ error: { message: 'Rate limited' } })
             });
 
@@ -178,12 +187,15 @@ describe('TPTApiClient', () => {
             expect(mockFetch).toHaveBeenCalledWith('/api/auth/login', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
                 },
+                credentials: 'include',
                 body: JSON.stringify(credentials)
             });
             expect(apiClient.token).toBe('test-token');
-            expect(window.localStorage.setItem).toHaveBeenCalledWith('auth_token', 'test-token');
+            expect(window.localStorage.setItem).not.toHaveBeenCalledWith('auth_token', expect.anything());
+            expect(window.localStorage.setItem).toHaveBeenCalledWith('user_data', expect.any(String));
             expect(result).toEqual(mockResponse.data);
         });
 
@@ -194,12 +206,17 @@ describe('TPTApiClient', () => {
             delete window.location;
             window.location = { reload: jest.fn() };
 
+            mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve({}) });
+
             apiClient.logout();
 
             expect(apiClient.token).toBeNull();
-            expect(window.localStorage.removeItem).toHaveBeenCalledWith('auth_token');
             expect(window.localStorage.removeItem).toHaveBeenCalledWith('user_data');
-            expect(window.location.reload).toHaveBeenCalled();
+            expect(window.localStorage.removeItem).not.toHaveBeenCalledWith('auth_token');
+            expect(mockFetch).toHaveBeenCalledWith('/api/auth/logout', expect.objectContaining({
+                method: 'POST',
+                credentials: 'include'
+            }));
         });
     });
 
@@ -221,8 +238,9 @@ describe('TPTApiClient', () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': 'Bearer test-token'
-                }
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                credentials: 'include'
             });
             expect(result).toEqual(mockUser);
         });
@@ -242,8 +260,9 @@ describe('TPTApiClient', () => {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': 'Bearer test-token'
+                    'X-Requested-With': 'XMLHttpRequest'
                 },
+                credentials: 'include',
                 body: JSON.stringify(updates)
             });
             expect(result).toEqual(mockUser);
@@ -272,8 +291,9 @@ describe('TPTApiClient', () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': 'Bearer test-token'
+                    'X-Requested-With': 'XMLHttpRequest'
                 },
+                credentials: 'include',
                 body: JSON.stringify(tripData)
             });
             expect(result).toEqual(mockTrip);
@@ -292,8 +312,9 @@ describe('TPTApiClient', () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': 'Bearer test-token'
-                }
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                credentials: 'include'
             });
             expect(result).toEqual(mockTrips);
         });
@@ -316,8 +337,9 @@ describe('TPTApiClient', () => {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': 'Bearer test-token'
+                    'X-Requested-With': 'XMLHttpRequest'
                 },
+                credentials: 'include',
                 body: JSON.stringify(completionData)
             });
             expect(result).toEqual(mockTrip);
@@ -342,8 +364,9 @@ describe('TPTApiClient', () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': 'Bearer test-token'
-                }
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                credentials: 'include'
             });
             expect(result).toEqual(mockBalance);
         });
@@ -363,8 +386,9 @@ describe('TPTApiClient', () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': 'Bearer test-token'
+                    'X-Requested-With': 'XMLHttpRequest'
                 },
+                credentials: 'include',
                 body: JSON.stringify(topUpData)
             });
             expect(result).toEqual(mockResult);
@@ -389,8 +413,9 @@ describe('TPTApiClient', () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': 'Bearer test-token'
+                    'X-Requested-With': 'XMLHttpRequest'
                 },
+                credentials: 'include',
                 body: JSON.stringify(giftData)
             });
             expect(result).toEqual(mockGift);
@@ -421,8 +446,9 @@ describe('TPTApiClient', () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': 'Bearer test-token'
+                    'X-Requested-With': 'XMLHttpRequest'
                 },
+                credentials: 'include',
                 body: JSON.stringify(groupData)
             });
             expect(result).toEqual(mockGroup);
@@ -441,8 +467,9 @@ describe('TPTApiClient', () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': 'Bearer test-token'
-                }
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                credentials: 'include'
             });
             expect(result).toEqual(mockGroups);
         });
@@ -465,7 +492,7 @@ describe('TPTApiClient', () => {
             const mockOnMessage = jest.fn();
             const ws = apiClient.connectWebSocket(mockOnMessage);
 
-            expect(global.WebSocket).toHaveBeenCalledWith('ws://localhost:8000/ws?token=test-token');
+            expect(global.WebSocket).toHaveBeenCalledWith('ws://localhost/ws?token=test-token');
             expect(ws).toBeDefined();
         });
 
@@ -491,10 +518,10 @@ describe('TPTApiClient', () => {
 
     describe('utility methods', () => {
         test('should check authentication status', () => {
-            apiClient.token = 'test-token';
+            window.localStorage.getItem.mockReturnValue(JSON.stringify({ id: 1 }));
             expect(apiClient.isAuthenticated()).toBe(true);
 
-            apiClient.token = null;
+            window.localStorage.getItem.mockReturnValue(null);
             expect(apiClient.isAuthenticated()).toBe(false);
         });
 
