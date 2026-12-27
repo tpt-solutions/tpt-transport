@@ -11,6 +11,42 @@
         }
     ],
     "paths": {
+        "/api/admin/analytics": {
+            "post": {
+                "operationId": "admin_analytics",
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Admin::analytics",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/admin/auditLogs": {
             "post": {
                 "operationId": "admin_auditLogs",
@@ -47,6 +83,42 @@
                 ]
             }
         },
+        "/api/admin/backup": {
+            "post": {
+                "operationId": "admin_backup",
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Admin::backup",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/admin/bulkUsers": {
             "post": {
                 "operationId": "admin_bulkUsers",
@@ -54,6 +126,42 @@
                     "Admin"
                 ],
                 "summary": "Admin::bulkUsers",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/cities": {
+            "post": {
+                "operationId": "admin_cities",
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Admin::cities",
                 "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
                 "parameters": [],
                 "responses": {
@@ -90,7 +198,7 @@
                     "Admin"
                 ],
                 "summary": "Admin::config",
-                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
                 "parameters": [],
                 "responses": {
                     "200": {
@@ -126,6 +234,42 @@
                     "Admin"
                 ],
                 "summary": "Admin::dashboard",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/drivers": {
+            "post": {
+                "operationId": "admin_drivers",
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Admin::drivers",
                 "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
                 "parameters": [],
                 "responses": {
@@ -191,6 +335,114 @@
                 ]
             }
         },
+        "/api/admin/groups": {
+            "post": {
+                "operationId": "admin_groups",
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Admin::groups",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/logs": {
+            "post": {
+                "operationId": "admin_logs",
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Admin::logs",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/payments": {
+            "post": {
+                "operationId": "admin_payments",
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Admin::payments",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/admin/providers": {
             "post": {
                 "operationId": "admin_providers",
@@ -198,6 +450,186 @@
                     "Admin"
                 ],
                 "summary": "Admin::providers",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/roles": {
+            "post": {
+                "operationId": "admin_roles",
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Admin::roles",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/routes": {
+            "post": {
+                "operationId": "admin_routes",
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Admin::routes",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/settings": {
+            "post": {
+                "operationId": "admin_settings",
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Admin::settings",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/support": {
+            "post": {
+                "operationId": "admin_support",
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Admin::support",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/transactions": {
+            "post": {
+                "operationId": "admin_transactions",
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Admin::transactions",
                 "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
                 "parameters": [],
                 "responses": {
@@ -270,7 +702,7 @@
                     "Admin"
                 ],
                 "summary": "Admin::updateConfig",
-                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
                 "parameters": [],
                 "responses": {
                     "200": {
@@ -1600,6 +2032,42 @@
                     "Devicefingerprinting"
                 ],
                 "summary": "Devicefingerprinting::trustDevice",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/driver/apply": {
+            "post": {
+                "operationId": "driver_apply",
+                "tags": [
+                    "Driver"
+                ],
+                "summary": "Driver::apply",
                 "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
                 "parameters": [],
                 "responses": {
@@ -3559,6 +4027,177 @@
                 "summary": "Group::updateMember",
                 "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
                 "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/gtfsrealtime/alerts/{providerCode}": {
+            "post": {
+                "operationId": "gtfsrealtime_alerts",
+                "tags": [
+                    "Gtfsrealtime"
+                ],
+                "summary": "Gtfsrealtime::alerts",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [
+                    {
+                        "name": "providerCode",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/gtfsrealtime/createAlert": {
+            "post": {
+                "operationId": "gtfsrealtime_createAlert",
+                "tags": [
+                    "Gtfsrealtime"
+                ],
+                "summary": "Gtfsrealtime::createAlert",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/gtfsrealtime/deactivateAlert/{alertId}": {
+            "post": {
+                "operationId": "gtfsrealtime_deactivateAlert",
+                "tags": [
+                    "Gtfsrealtime"
+                ],
+                "summary": "Gtfsrealtime::deactivateAlert",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [
+                    {
+                        "name": "alertId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/gtfsrealtime/vehiclePositions/{providerCode}": {
+            "post": {
+                "operationId": "gtfsrealtime_vehiclePositions",
+                "tags": [
+                    "Gtfsrealtime"
+                ],
+                "summary": "Gtfsrealtime::vehiclePositions",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [
+                    {
+                        "name": "providerCode",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "Success"
@@ -5567,6 +6206,114 @@
                 ]
             }
         },
+        "/api/qrtickets/issue": {
+            "post": {
+                "operationId": "qrtickets_issue",
+                "tags": [
+                    "Qrtickets"
+                ],
+                "summary": "Qrtickets::issue",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/qrtickets/publicKey": {
+            "post": {
+                "operationId": "qrtickets_publicKey",
+                "tags": [
+                    "Qrtickets"
+                ],
+                "summary": "Qrtickets::publicKey",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/qrtickets/redeem": {
+            "post": {
+                "operationId": "qrtickets_redeem",
+                "tags": [
+                    "Qrtickets"
+                ],
+                "summary": "Qrtickets::redeem",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/rbac/assignRoleToUser": {
             "post": {
                 "operationId": "rbac_assignRoleToUser",
@@ -6036,6 +6783,78 @@
                 ]
             }
         },
+        "/api/simulator/run": {
+            "post": {
+                "operationId": "simulator_run",
+                "tags": [
+                    "Simulator"
+                ],
+                "summary": "Simulator::run",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/smsinbound/receive": {
+            "post": {
+                "operationId": "smsinbound_receive",
+                "tags": [
+                    "Smsinbound"
+                ],
+                "summary": "Smsinbound::receive",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/support/addMessage/{ticketId}": {
             "post": {
                 "operationId": "support_addMessage",
@@ -6430,6 +7249,42 @@
                 ]
             }
         },
+        "/api/supportadmin/applyPriorityAssignment": {
+            "post": {
+                "operationId": "supportadmin_applyPriorityAssignment",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::applyPriorityAssignment",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/supportadmin/assignTicket/{ticketId}": {
             "post": {
                 "operationId": "supportadmin_assignTicket",
@@ -6448,6 +7303,42 @@
                         }
                     }
                 ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/supportadmin/autoAssign": {
+            "post": {
+                "operationId": "supportadmin_autoAssign",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::autoAssign",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
                 "responses": {
                     "200": {
                         "description": "Success"
@@ -6509,6 +7400,220 @@
                         "bearerAuth": []
                     }
                 ]
+            }
+        },
+        "/api/supportadmin/deactivateAgent/{agentId}": {
+            "post": {
+                "operationId": "supportadmin_deactivateAgent",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::deactivateAgent",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [
+                    {
+                        "name": "agentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/supportadmin/escalateTicket": {
+            "post": {
+                "operationId": "supportadmin_escalateTicket",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::escalateTicket",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/supportadmin/exportAnalytics": {
+            "get": {
+                "operationId": "supportadmin_exportAnalytics",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::exportAnalytics",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/exportTickets": {
+            "get": {
+                "operationId": "supportadmin_exportTickets",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::exportTickets",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/getAgent/{agentId}": {
+            "get": {
+                "operationId": "supportadmin_getAgent",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getAgent",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [
+                    {
+                        "name": "agentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/getAgentWorkload": {
+            "get": {
+                "operationId": "supportadmin_getAgentWorkload",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getAgentWorkload",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
             }
         },
         "/api/supportadmin/getAgents": {
@@ -6604,6 +7709,440 @@
                 }
             }
         },
+        "/api/supportadmin/getAnalyticsAgentPerformance": {
+            "get": {
+                "operationId": "supportadmin_getAnalyticsAgentPerformance",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getAnalyticsAgentPerformance",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/getAnalyticsPerformance": {
+            "get": {
+                "operationId": "supportadmin_getAnalyticsPerformance",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getAnalyticsPerformance",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/getAnalyticsSatisfaction": {
+            "get": {
+                "operationId": "supportadmin_getAnalyticsSatisfaction",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getAnalyticsSatisfaction",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/getAnalyticsSla": {
+            "get": {
+                "operationId": "supportadmin_getAnalyticsSla",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getAnalyticsSla",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/getAnalyticsTrends": {
+            "get": {
+                "operationId": "supportadmin_getAnalyticsTrends",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getAnalyticsTrends",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/getRecentEscalations": {
+            "get": {
+                "operationId": "supportadmin_getRecentEscalations",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getRecentEscalations",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/getSlaBreaches": {
+            "get": {
+                "operationId": "supportadmin_getSlaBreaches",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getSlaBreaches",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/getSlaCompliance": {
+            "get": {
+                "operationId": "supportadmin_getSlaCompliance",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getSlaCompliance",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/getSlaPolicies": {
+            "get": {
+                "operationId": "supportadmin_getSlaPolicies",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getSlaPolicies",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/getSlaTrends": {
+            "get": {
+                "operationId": "supportadmin_getSlaTrends",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getSlaTrends",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/getTeamPerformance": {
+            "get": {
+                "operationId": "supportadmin_getTeamPerformance",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getTeamPerformance",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/getTeamRoles": {
+            "get": {
+                "operationId": "supportadmin_getTeamRoles",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getTeamRoles",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/getTeamSchedules": {
+            "get": {
+                "operationId": "supportadmin_getTeamSchedules",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getTeamSchedules",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/getTeamStats": {
+            "get": {
+                "operationId": "supportadmin_getTeamStats",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getTeamStats",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
         "/api/supportadmin/getTicket/{ticketId}": {
             "get": {
                 "operationId": "supportadmin_getTicket",
@@ -6644,6 +8183,149 @@
                 }
             }
         },
+        "/api/supportadmin/getTicketEscalations/{ticketId}": {
+            "get": {
+                "operationId": "supportadmin_getTicketEscalations",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getTicketEscalations",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [
+                    {
+                        "name": "ticketId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/getUnassignedQueue": {
+            "get": {
+                "operationId": "supportadmin_getUnassignedQueue",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::getUnassignedQueue",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/supportadmin/recordTelemetry": {
+            "post": {
+                "operationId": "supportadmin_recordTelemetry",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::recordTelemetry",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/supportadmin/selectTicketsByCriteria": {
+            "post": {
+                "operationId": "supportadmin_selectTicketsByCriteria",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::selectTicketsByCriteria",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/supportadmin/updatePriority/{ticketId}": {
             "post": {
                 "operationId": "supportadmin_updatePriority",
@@ -6655,6 +8337,51 @@
                 "parameters": [
                     {
                         "name": "ticketId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/supportadmin/updateSlaPolicy/{policyId}": {
+            "post": {
+                "operationId": "supportadmin_updateSlaPolicy",
+                "tags": [
+                    "Supportadmin"
+                ],
+                "summary": "Supportadmin::updateSlaPolicy",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [
+                    {
+                        "name": "policyId",
                         "in": "path",
                         "required": true,
                         "schema": {

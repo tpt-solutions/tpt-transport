@@ -31,6 +31,39 @@
             "name": "Admin",
             "item": [
                 {
+                    "name": "Admin::analytics",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/admin/analytics",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "admin",
+                                "analytics"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
                     "name": "Admin::auditLogs",
                     "request": {
                         "method": "POST",
@@ -64,6 +97,39 @@
                     }
                 },
                 {
+                    "name": "Admin::backup",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/admin/backup",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "admin",
+                                "backup"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
                     "name": "Admin::bulkUsers",
                     "request": {
                         "method": "POST",
@@ -86,6 +152,39 @@
                                 "api",
                                 "admin",
                                 "bulkUsers"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Admin::cities",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/admin/cities",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "admin",
+                                "cities"
                             ],
                             "variable": []
                         },
@@ -122,7 +221,7 @@
                             ],
                             "variable": []
                         },
-                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
                         "body": {
                             "mode": "raw",
                             "raw": "{}"
@@ -152,6 +251,39 @@
                                 "api",
                                 "admin",
                                 "dashboard"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Admin::drivers",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/admin/drivers",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "admin",
+                                "drivers"
                             ],
                             "variable": []
                         },
@@ -196,6 +328,105 @@
                     }
                 },
                 {
+                    "name": "Admin::groups",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/admin/groups",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "admin",
+                                "groups"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Admin::logs",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/admin/logs",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "admin",
+                                "logs"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Admin::payments",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/admin/payments",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "admin",
+                                "payments"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
                     "name": "Admin::providers",
                     "request": {
                         "method": "POST",
@@ -218,6 +449,171 @@
                                 "api",
                                 "admin",
                                 "providers"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Admin::roles",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/admin/roles",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "admin",
+                                "roles"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Admin::routes",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/admin/routes",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "admin",
+                                "routes"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Admin::settings",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/admin/settings",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "admin",
+                                "settings"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Admin::support",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/admin/support",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "admin",
+                                "support"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Admin::transactions",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/admin/transactions",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "admin",
+                                "transactions"
                             ],
                             "variable": []
                         },
@@ -287,7 +683,7 @@
                             ],
                             "variable": []
                         },
-                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
                         "body": {
                             "mode": "raw",
                             "raw": "{}"
@@ -1584,6 +1980,44 @@
                                 "api",
                                 "devicefingerprinting",
                                 "trustDevice"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Driver",
+            "item": [
+                {
+                    "name": "Driver::apply",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/driver/apply",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "driver",
+                                "apply"
                             ],
                             "variable": []
                         },
@@ -3394,6 +3828,164 @@
                             "variable": []
                         },
                         "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for. Extra path segments after the route are accepted and passed to the action as an array.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Gtfsrealtime",
+            "item": [
+                {
+                    "name": "Gtfsrealtime::alerts",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/gtfsrealtime/alerts/{providerCode}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "gtfsrealtime",
+                                "alerts",
+                                "{{providerCode}}"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "providerCode",
+                                    "value": "",
+                                    "description": "Path parameter"
+                                }
+                            ]
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Gtfsrealtime::createAlert",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/gtfsrealtime/createAlert",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "gtfsrealtime",
+                                "createAlert"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Gtfsrealtime::deactivateAlert",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/gtfsrealtime/deactivateAlert/{alertId}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "gtfsrealtime",
+                                "deactivateAlert",
+                                "{{alertId}}"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "alertId",
+                                    "value": "",
+                                    "description": "Path parameter"
+                                }
+                            ]
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Gtfsrealtime::vehiclePositions",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/gtfsrealtime/vehiclePositions/{providerCode}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "gtfsrealtime",
+                                "vehiclePositions",
+                                "{{providerCode}}"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "providerCode",
+                                    "value": "",
+                                    "description": "Path parameter"
+                                }
+                            ]
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
                         "body": {
                             "mode": "raw",
                             "raw": "{}"
@@ -5236,6 +5828,110 @@
             ]
         },
         {
+            "name": "Qrtickets",
+            "item": [
+                {
+                    "name": "Qrtickets::issue",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/qrtickets/issue",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "qrtickets",
+                                "issue"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Qrtickets::publicKey",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/qrtickets/publicKey",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "qrtickets",
+                                "publicKey"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Qrtickets::redeem",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/qrtickets/redeem",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "qrtickets",
+                                "redeem"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
             "name": "Rbac",
             "item": [
                 {
@@ -5668,6 +6364,82 @@
             ]
         },
         {
+            "name": "Simulator",
+            "item": [
+                {
+                    "name": "Simulator::run",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/simulator/run",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "simulator",
+                                "run"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Smsinbound",
+            "item": [
+                {
+                    "name": "Smsinbound::receive",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/smsinbound/receive",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "smsinbound",
+                                "receive"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
             "name": "Support",
             "item": [
                 {
@@ -6028,6 +6800,39 @@
                     }
                 },
                 {
+                    "name": "Supportadmin::applyPriorityAssignment",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/applyPriorityAssignment",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "applyPriorityAssignment"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
                     "name": "Supportadmin::assignTicket",
                     "request": {
                         "method": "POST",
@@ -6068,6 +6873,39 @@
                     }
                 },
                 {
+                    "name": "Supportadmin::autoAssign",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/autoAssign",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "autoAssign"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
                     "name": "Supportadmin::bulkUpdateTickets",
                     "request": {
                         "method": "POST",
@@ -6097,6 +6935,198 @@
                         "body": {
                             "mode": "raw",
                             "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::deactivateAgent",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/deactivateAgent/{agentId}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "deactivateAgent",
+                                "{{agentId}}"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "agentId",
+                                    "value": "",
+                                    "description": "Path parameter"
+                                }
+                            ]
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::escalateTicket",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/escalateTicket",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "escalateTicket"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::exportAnalytics",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/exportAnalytics",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "exportAnalytics"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::exportTickets",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/exportTickets",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "exportTickets"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::getAgent",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getAgent/{agentId}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getAgent",
+                                "{{agentId}}"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "agentId",
+                                    "value": "",
+                                    "description": "Path parameter"
+                                }
+                            ]
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::getAgentWorkload",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getAgentWorkload",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getAgentWorkload"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
                         }
                     }
                 },
@@ -6185,6 +7215,398 @@
                     }
                 },
                 {
+                    "name": "Supportadmin::getAnalyticsAgentPerformance",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getAnalyticsAgentPerformance",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getAnalyticsAgentPerformance"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::getAnalyticsPerformance",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getAnalyticsPerformance",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getAnalyticsPerformance"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::getAnalyticsSatisfaction",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getAnalyticsSatisfaction",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getAnalyticsSatisfaction"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::getAnalyticsSla",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getAnalyticsSla",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getAnalyticsSla"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::getAnalyticsTrends",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getAnalyticsTrends",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getAnalyticsTrends"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::getRecentEscalations",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getRecentEscalations",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getRecentEscalations"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::getSlaBreaches",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getSlaBreaches",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getSlaBreaches"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::getSlaCompliance",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getSlaCompliance",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getSlaCompliance"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::getSlaPolicies",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getSlaPolicies",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getSlaPolicies"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::getSlaTrends",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getSlaTrends",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getSlaTrends"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::getTeamPerformance",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getTeamPerformance",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getTeamPerformance"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::getTeamRoles",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getTeamRoles",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getTeamRoles"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::getTeamSchedules",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getTeamSchedules",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getTeamSchedules"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::getTeamStats",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getTeamStats",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getTeamStats"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
                     "name": "Supportadmin::getTicket",
                     "request": {
                         "method": "GET",
@@ -6220,6 +7642,135 @@
                     }
                 },
                 {
+                    "name": "Supportadmin::getTicketEscalations",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getTicketEscalations/{ticketId}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getTicketEscalations",
+                                "{{ticketId}}"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "ticketId",
+                                    "value": "",
+                                    "description": "Path parameter"
+                                }
+                            ]
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::getUnassignedQueue",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/getUnassignedQueue",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "getUnassignedQueue"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::recordTelemetry",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/recordTelemetry",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "recordTelemetry"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::selectTicketsByCriteria",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/selectTicketsByCriteria",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "selectTicketsByCriteria"
+                            ],
+                            "variable": []
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
                     "name": "Supportadmin::updatePriority",
                     "request": {
                         "method": "POST",
@@ -6247,6 +7798,46 @@
                             "variable": [
                                 {
                                     "key": "ticketId",
+                                    "value": "",
+                                    "description": "Path parameter"
+                                }
+                            ]
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Supportadmin::updateSlaPolicy",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/supportadmin/updateSlaPolicy/{policyId}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "supportadmin",
+                                "updateSlaPolicy",
+                                "{{policyId}}"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "policyId",
                                     "value": "",
                                     "description": "Path parameter"
                                 }
