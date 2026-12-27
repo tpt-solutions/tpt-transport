@@ -31,17 +31,13 @@ class AddPerformanceIndexes
     }
 
     /**
-     * Performance indexes are optional. Some reference tables or columns that are
-     * not in the migrations yet (for example qr_codes, location_history). Skip those
-     * with a log line rather than failing the whole migration chain.
+     * Every index here must be created. A failure is rethrown so the migrate step fails
+     * instead of reporting success with the index missing (the earlier version logged and
+     * skipped, which left several indexes absent without any error).
      */
     private function createIndex($sql)
     {
-        try {
-            $this->db->raw($sql);
-        } catch (\Throwable $e) {
-            error_log('[migration] skipped performance index: ' . $sql . ' -- ' . $e->getMessage());
-        }
+        $this->db->raw($sql);
     }
 
     private function createCompositeIndexes()
@@ -80,14 +76,13 @@ class AddPerformanceIndexes
 
         // Support ticket composite indexes
         $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_support_tickets_user_status ON support_tickets(user_id, status)");
-        $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_support_tickets_assigned_priority ON support_tickets(assigned_to, priority) WHERE assigned_to IS NOT NULL");
+        $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_support_tickets_assigned_priority ON support_tickets(assigned_agent_id, priority) WHERE assigned_agent_id IS NOT NULL");
         $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_support_tickets_status_created ON support_tickets(status, created_at DESC)");
         $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_support_tickets_category_status ON support_tickets(category_id, status) WHERE category_id IS NOT NULL");
 
         // Audit log composite indexes
         $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_audit_log_user_action ON audit_log(user_id, action) WHERE user_id IS NOT NULL");
         $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_audit_log_resource_action ON audit_log(resource_type, action)");
-        $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_audit_log_created_severity ON audit_log(created_at DESC, severity)");
 
         // Location history composite indexes
         $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_location_history_user_timestamp ON location_history(user_id, timestamp DESC)");
@@ -103,7 +98,6 @@ class AddPerformanceIndexes
         $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_crowdsourced_trajectories_trajectory_gist ON crowdsourced_trajectories USING GIST (trajectory)");
         $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_geofences_boundary_gist ON geofences USING GIST (boundary)");
         $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_regions_boundary_gist ON regions USING GIST (boundary)");
-        $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_provider_vehicle_locations_location_gist ON provider_vehicle_locations USING GIST (location)");
     }
 
     private function createPartialIndexes()
@@ -124,7 +118,7 @@ class AddPerformanceIndexes
         $this->createIndex("ALTER INDEX idx_trips_user SET (fillfactor = 70)");
         $this->createIndex("ALTER INDEX idx_transactions_user SET (fillfactor = 70)");
         $this->createIndex("ALTER INDEX idx_audit_log_user SET (fillfactor = 70)");
-        $this->createIndex("ALTER INDEX idx_location_history_user SET (fillfactor = 70)");
+        $this->createIndex("ALTER INDEX idx_location_history_user_time SET (fillfactor = 70)");
 
         // Create covering indexes for common query patterns
         $this->createIndex("CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_users_covering ON users(id, email, first_name, last_name, is_active, created_at)");
