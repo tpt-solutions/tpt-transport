@@ -242,6 +242,7 @@ class PenetrationTest extends TestCase
         // Test rapid requests to trigger rate limiting
         $requestCount = 0;
         $rateLimited = false;
+        $firstLimitedBody = null;
 
         // Credential endpoints carry the strict policy (auth-credentials: 10 per 15 minutes per IP)
         for ($i = 0; $i < 100; $i++) {
@@ -251,6 +252,8 @@ class PenetrationTest extends TestCase
 
             if ($response['status'] === 429) {
                 $rateLimited = true;
+                // Record which limiter answered and what it said, so a failure shows the cause
+                $firstLimitedBody = json_encode($response['data'] ?? $response['raw_response'] ?? null);
                 break;
             }
 
@@ -259,7 +262,11 @@ class PenetrationTest extends TestCase
         }
 
         $this->assertTrue($rateLimited, 'Rate limiting should activate under rapid requests');
-        $this->assertGreaterThan(10, $requestCount, 'Should allow reasonable number of requests before limiting');
+        $this->assertGreaterThan(10, $requestCount, sprintf(
+            'Should allow reasonable number of requests before limiting (limited after %d requests; 429 body: %s)',
+            $requestCount,
+            (string) $firstLimitedBody
+        ));
 
         // Test rate limiting bypass attempts
         $bypassAttempts = [
