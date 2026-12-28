@@ -30,6 +30,8 @@ class InputValidationMiddleware
             'log_validation_failures' => true,
             'log_sanitization_changes' => true,
             'max_request_size' => 1048576, // 1MB
+            // Support attachments are base64 in JSON: a 10MB file is ~13.4MB on the wire
+            'max_attachment_request_size' => 15728640, // 15MB
             'allowed_content_types' => [
                 'application/json',
                 'application/x-www-form-urlencoded',
@@ -48,7 +50,18 @@ class InputValidationMiddleware
         }
 
         try {
-            // Validate request size and content type
+            // Reject oversized bodies with 413 before anything else reads them
+            $contentLength = (int) $request->getHeader('Content-Length');
+            $sizeLimit = $this->getRequestSizeLimit($request);
+            if ($contentLength > $sizeLimit) {
+                $this->logger->warning('Request too large', [
+                    'content_length' => $contentLength,
+                    'max_allowed' => $sizeLimit
+                ]);
+                return Response::error('Request body too large', 413);
+            }
+
+            // Validate request content type
             if (!$this->validateRequestBasics($request)) {
                 return Response::error('Invalid request', 400);
             }
@@ -108,20 +121,22 @@ class InputValidationMiddleware
     }
 
     /**
+     * Body size cap for a request: attachment uploads get the larger limit
+     */
+    private function getRequestSizeLimit(Request $request)
+    {
+        if (str_contains((string) $request->getPath(), '/support/uploadAttachment/')) {
+            return $this->config['max_attachment_request_size'];
+        }
+
+        return $this->config['max_request_size'];
+    }
+
+    /**
      * Validate basic request properties
      */
     private function validateRequestBasics(Request $request)
     {
-        // Check content length
-        $contentLength = $request->getHeader('Content-Length');
-        if ($contentLength && $contentLength > $this->config['max_request_size']) {
-            $this->logger->warning('Request too large', [
-                'content_length' => $contentLength,
-                'max_allowed' => $this->config['max_request_size']
-            ]);
-            return false;
-        }
-
         // Check content type for POST/PUT/PATCH requests
         $method = $request->getMethod();
         if (in_array($method, ['POST', 'PUT', 'PATCH'])) {
