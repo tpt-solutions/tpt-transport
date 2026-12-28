@@ -7159,6 +7159,51 @@
                 ]
             }
         },
+        "/api/support/uploadAttachment/{ticketId}": {
+            "post": {
+                "operationId": "support_uploadAttachment",
+                "tags": [
+                    "Support"
+                ],
+                "summary": "Support::uploadAttachment",
+                "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                "parameters": [
+                    {
+                        "name": "ticketId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "400": {
+                        "description": "Missing or invalid route parameter"
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token"
+                    },
+                    "404": {
+                        "description": "Controller or action not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/supportadmin/addMessage/{ticketId}": {
             "post": {
                 "operationId": "supportadmin_addMessage",

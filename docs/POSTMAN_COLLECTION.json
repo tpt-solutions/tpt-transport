@@ -6713,6 +6713,46 @@
                             "raw": "{}"
                         }
                     }
+                },
+                {
+                    "name": "Support::uploadAttachment",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/support/uploadAttachment/{ticketId}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "support",
+                                "uploadAttachment",
+                                "{{ticketId}}"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "ticketId",
+                                    "value": "",
+                                    "description": "Path parameter"
+                                }
+                            ]
+                        },
+                        "description": "Dispatch selects the action by path only; any HTTP method reaches it. The method shown is the one the action is meant for.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
                 }
             ]
         },
