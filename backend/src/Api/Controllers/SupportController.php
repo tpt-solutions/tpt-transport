@@ -213,7 +213,7 @@ class SupportController
             // Get attachments
             $attachmentsStmt = $this->db->prepare("
                 SELECT
-                    sta.filename,
+                    COALESCE(sta.stored_filename, sta.filename) AS filename,
                     sta.original_filename,
                     sta.file_size,
                     sta.mime_type,
