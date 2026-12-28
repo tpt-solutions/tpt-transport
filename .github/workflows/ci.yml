@@ -715,15 +715,18 @@ jobs:
     needs: [quality-gate, e2e-tests, load-tests, security-tests]
     if: github.ref == 'refs/heads/master' && needs.quality-gate.result == 'success'
     environment: staging
+    permissions:
+      id-token: write   # OIDC: lets this job request a GitHub token for AWS
+      contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-session-name: gh-staging-${{ github.run_id }}
           aws-region: us-east-1
 
       - name: Deploy to staging
@@ -738,15 +741,18 @@ jobs:
     needs: [deploy-staging]
     if: github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch'
     environment: production
+    permissions:
+      id-token: write   # OIDC: lets this job request a GitHub token for AWS
+      contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-session-name: gh-production-${{ github.run_id }}
           aws-region: us-east-1
 
       - name: Deploy to production
