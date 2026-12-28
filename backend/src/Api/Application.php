@@ -26,6 +26,7 @@ class Application
     private const PROTECTED_READ_CONTROLLERS = [
         'admin', 'supportadmin', 'rbac',   // staff
         'trip', 'payment', 'group',        // a user's own trips, balances and groups
+        'onboarding',                       // a user's own onboarding status and preferences
         'gdpr', 'privacy', 'devicefingerprinting',
         'token', 'simulator',               // cards, tokens and route simulation: staff only
     ];

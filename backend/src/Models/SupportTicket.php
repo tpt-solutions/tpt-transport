@@ -244,7 +244,7 @@ class SupportTicket extends Model
         return $this->db->fetchAll(
             "SELECT sta.*, u.first_name, u.last_name
              FROM support_ticket_attachments sta
-             JOIN users u ON sta.uploaded_by = u.id
+             LEFT JOIN users u ON sta.uploaded_by = u.id
              WHERE sta.ticket_id = ?
              ORDER BY sta.created_at DESC",
             [$this->id]

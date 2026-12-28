@@ -494,10 +494,10 @@ class ComplianceManager
             'user_id' => $userId,
             'request_id' => $requestId,
             'deletion_type' => 'full',
-            'data_categories' => array_keys($erasureStrategy),
+            'data_categories' => json_encode(array_keys($erasureStrategy)),
             'records_deleted' => $erasureResult['records_deleted'],
-            'tables_affected' => $erasureResult['tables_affected'],
-            'anonymized_fields' => ['email', 'first_name', 'last_name', 'phone'],
+            'tables_affected' => json_encode($erasureResult['tables_affected']),
+            'anonymized_fields' => json_encode(['email', 'first_name', 'last_name', 'phone']),
             'performed_by' => null, // System automated
             'performed_at' => date('c'),
             'created_at' => date('c')

@@ -143,11 +143,11 @@ class StressTest extends TestCase
                 // Complex trip history with joins
                 ['GET', '/trip/history?limit=50', []],
                 // Complex payment history
-                ['GET', '/payments/history?include=trip_details&limit=50', []],
+                ['GET', '/payment/getTransactions?limit=50', []],
                 // Complex group operations
-                ['GET', '/groups?include=members&limit=20', []],
+                ['POST', '/group/myGroups', []],
                 // Complex analytics query
-                ['GET', '/user/analytics?period=30days', []]
+                ['GET', '/support/getUserTickets?limit=50', []]
             ];
 
             foreach ($complexQueries as $query) {
@@ -294,9 +294,8 @@ class StressTest extends TestCase
             ['GET', '/auth/profile'],
             ['GET', '/payment/getBalance'],
             ['GET', '/trip/history'],
-            ['GET', '/groups'],
-            ['GET', '/user/notifications'],
-            ['GET', '/user/preferences'],
+            ['POST', '/group/myGroups'],
+            ['GET', '/payment/getMethods'],
             ['GET', '/support/getUserTickets'],
         ];
 

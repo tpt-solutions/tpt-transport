@@ -465,10 +465,11 @@ class GDPRController
             $deletionLogId = $this->database->insert('data_deletion_logs', [
                 'user_id' => $targetUserId,
                 'deletion_type' => $deletionType,
-                'data_categories' => $deletionResult['categories'],
+                // Array columns are JSONB; the database layer does not serialize PHP arrays
+                'data_categories' => json_encode($deletionResult['categories']),
                 'records_deleted' => $deletionResult['records_deleted'],
-                'tables_affected' => $deletionResult['tables_affected'],
-                'anonymized_fields' => $deletionResult['anonymized_fields'],
+                'tables_affected' => json_encode($deletionResult['tables_affected']),
+                'anonymized_fields' => json_encode($deletionResult['anonymized_fields']),
                 'deletion_reason' => $reason,
                 'performed_by' => $userId,
                 'verification_token' => bin2hex(random_bytes(32))
@@ -631,12 +632,20 @@ class GDPRController
                     'group_members', 'user_devices', 'location_history',
                     'location_analysis', 'suspicious_activity', 'user_consents',
                     'data_processing_records', 'data_subject_requests',
-                    'data_export_logs', 'data_deletion_logs', 'support_ticket_messages',
+                    'data_export_logs', 'support_ticket_messages',
                     'support_tickets', 'qr_codes'
                 ];
 
                 foreach ($tablesAffected as $table) {
-                    $deleted = $this->database->execute("DELETE FROM {$table} WHERE user_id = ?", [$userId]);
+                    if ($table === 'trip_locations') {
+                        // trip_locations has no user_id; its rows belong to the user's trips
+                        $deleted = $this->database->execute(
+                            "DELETE FROM trip_locations WHERE trip_id IN (SELECT id FROM trips WHERE user_id = ?)",
+                            [$userId]
+                        );
+                    } else {
+                        $deleted = $this->database->execute("DELETE FROM {$table} WHERE user_id = ?", [$userId]);
+                    }
                     $recordsDeleted += $deleted;
                 }
 
@@ -652,11 +661,10 @@ class GDPRController
                 foreach ($categories as $category) {
                     switch ($category) {
                         case 'trips':
-                            $deleted = $this->database->execute("
-                                DELETE tl FROM trip_locations tl
-                                JOIN trips t ON tl.trip_id = t.id
-                                WHERE t.user_id = ?
-                            ", [$userId]);
+                            $deleted = $this->database->execute(
+                                "DELETE FROM trip_locations WHERE trip_id IN (SELECT id FROM trips WHERE user_id = ?)",
+                                [$userId]
+                            );
                             $recordsDeleted += $deleted;
 
                             $deleted = $this->database->execute("DELETE FROM trips WHERE user_id = ?", [$userId]);
@@ -672,11 +680,10 @@ class GDPRController
                             break;
 
                         case 'support_tickets':
-                            $deleted = $this->database->execute("
-                                DELETE stm FROM support_ticket_messages stm
-                                JOIN support_tickets st ON stm.ticket_id = st.id
-                                WHERE st.user_id = ?
-                            ", [$userId]);
+                            $deleted = $this->database->execute(
+                                "DELETE FROM support_ticket_messages WHERE ticket_id IN (SELECT id FROM support_tickets WHERE user_id = ?)",
+                                [$userId]
+                            );
                             $recordsDeleted += $deleted;
 
                             $deleted = $this->database->execute("DELETE FROM support_tickets WHERE user_id = ?", [$userId]);
