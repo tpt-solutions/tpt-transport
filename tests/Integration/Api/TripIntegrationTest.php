@@ -74,6 +74,8 @@ class TripIntegrationTest extends TestCase
 
         $response = $this->testHelper->makeRequest('POST', '/trip/updateLocation', [
             'location' => ['lat' => 40.72, 'lng' => -74.00],
+            // A real fix always reports accuracy. Without it the detector assumes 999 m and rejects the fix.
+            'accuracy' => 8.5,
             'speed' => 22.5,
             'heading' => 90,
         ], $this->token);
