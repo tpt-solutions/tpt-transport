@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="C:\Programming\tpt-transport\phpunit.xml" tests="13" assertions="0" errors="13" failures="0" skipped="0" time="0.000000">
+    <testsuite name="Load Tests" tests="13" assertions="0" errors="13" failures="0" skipped="0" time="0.000000">
+      <testsuite name="Tests\Load\LoadTest" file="C:\Programming\tpt-transport\tests\Load\LoadTest.php" tests="7" assertions="0" errors="7" failures="0" skipped="0" time="0.000000">
+        <testcase name="testConcurrentUserAuthenticationLoad" file="C:\Programming\tpt-transport\tests\Load\LoadTest.php" line="43" class="Tests\Load\LoadTest" classname="Tests.Load.LoadTest" assertions="0" time="0.000000">
+          <error type="RuntimeException">Tests\Load\LoadTest::testConcurrentUserAuthenticationLoad
+RuntimeException: Database connection failed: SQLSTATE[08006] [7] connection to server at "localhost" (::1), port 5432 failed: FATAL:  password authentication failed for user "postgres"
+
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:46
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:23
+C:\Programming\tpt-transport\tests\Load\LoadTest.php:26</error>
+        </testcase>
+        <testcase name="testConcurrentTripCreationLoad" file="C:\Programming\tpt-transport\tests\Load\LoadTest.php" line="113" class="Tests\Load\LoadTest" classname="Tests.Load.LoadTest" assertions="0" time="0.000000">
+          <error type="RuntimeException">Tests\Load\LoadTest::testConcurrentTripCreationLoad
+RuntimeException: Database connection failed: SQLSTATE[08006] [7] connection to server at "localhost" (::1), port 5432 failed: FATAL:  password authentication failed for user "postgres"
+
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:46
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:23
+C:\Programming\tpt-transport\tests\Load\LoadTest.php:26</error>
+        </testcase>
+        <testcase name="testSustainedLoadOverTime" file="C:\Programming\tpt-transport\tests\Load\LoadTest.php" line="182" class="Tests\Load\LoadTest" classname="Tests.Load.LoadTest" assertions="0" time="0.000000">
+          <error type="RuntimeException">Tests\Load\LoadTest::testSustainedLoadOverTime
+RuntimeException: Database connection failed: SQLSTATE[08006] [7] connection to server at "localhost" (::1), port 5432 failed: FATAL:  password authentication failed for user "postgres"
+
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:46
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:23
+C:\Programming\tpt-transport\tests\Load\LoadTest.php:26</error>
+        </testcase>
+        <testcase name="testDatabaseConnectionPoolLoad" file="C:\Programming\tpt-transport\tests\Load\LoadTest.php" line="257" class="Tests\Load\LoadTest" classname="Tests.Load.LoadTest" assertions="0" time="0.000000">
+          <error type="RuntimeException">Tests\Load\LoadTest::testDatabaseConnectionPoolLoad
+RuntimeException: Database connection failed: SQLSTATE[08006] [7] connection to server at "localhost" (::1), port 5432 failed: FATAL:  password authentication failed for user "postgres"
+
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:46
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:23
+C:\Programming\tpt-transport\tests\Load\LoadTest.php:26</error>
+        </testcase>
+        <testcase name="testMemoryUsageUnderLoad" file="C:\Programming\tpt-transport\tests\Load\LoadTest.php" line="325" class="Tests\Load\LoadTest" classname="Tests.Load.LoadTest" assertions="0" time="0.000000">
+          <error type="RuntimeException">Tests\Load\LoadTest::testMemoryUsageUnderLoad
+RuntimeException: Database connection failed: SQLSTATE[08006] [7] connection to server at "localhost" (::1), port 5432 failed: FATAL:  password authentication failed for user "postgres"
+
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:46
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:23
+C:\Programming\tpt-transport\tests\Load\LoadTest.php:26</error>
+        </testcase>
+        <testcase name="testRateLimitingUnderLoad" file="C:\Programming\tpt-transport\tests\Load\LoadTest.php" line="367" class="Tests\Load\LoadTest" classname="Tests.Load.LoadTest" assertions="0" time="0.000000">
+          <error type="RuntimeException">Tests\Load\LoadTest::testRateLimitingUnderLoad
+RuntimeException: Database connection failed: SQLSTATE[08006] [7] connection to server at "localhost" (::1), port 5432 failed: FATAL:  password authentication failed for user "postgres"
+
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:46
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:23
+C:\Programming\tpt-transport\tests\Load\LoadTest.php:26</error>
+        </testcase>
+        <testcase name="testSystemRecoveryAfterLoadSpike" file="C:\Programming\tpt-transport\tests\Load\LoadTest.php" line="425" class="Tests\Load\LoadTest" classname="Tests.Load.LoadTest" assertions="0" time="0.000000">
+          <error type="RuntimeException">Tests\Load\LoadTest::testSystemRecoveryAfterLoadSpike
+RuntimeException: Database connection failed: SQLSTATE[08006] [7] connection to server at "localhost" (::1), port 5432 failed: FATAL:  password authentication failed for user "postgres"
+
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:46
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:23
+C:\Programming\tpt-transport\tests\Load\LoadTest.php:26</error>
+        </testcase>
+      </testsuite>
+      <testsuite name="Tests\Load\StressTest" file="C:\Programming\tpt-transport\tests\Load\StressTest.php" tests="6" assertions="0" errors="6" failures="0" skipped="0" time="0.000000">
+        <testcase name="testMaximumConcurrentUserLoad" file="C:\Programming\tpt-transport\tests\Load\StressTest.php" line="39" class="Tests\Load\StressTest" classname="Tests.Load.StressTest" assertions="0" time="0.000000">
+          <error type="RuntimeException">Tests\Load\StressTest::testMaximumConcurrentUserLoad
+RuntimeException: Database connection failed: SQLSTATE[08006] [7] connection to server at "localhost" (::1), port 5432 failed: FATAL:  password authentication failed for user "postgres"
+
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:46
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:23
+C:\Programming\tpt-transport\tests\Load\StressTest.php:25</error>
+        </testcase>
+        <testcase name="testDatabaseStressWithComplexQueries" file="C:\Programming\tpt-transport\tests\Load\StressTest.php" line="118" class="Tests\Load\StressTest" classname="Tests.Load.StressTest" assertions="0" time="0.000000">
+          <error type="RuntimeException">Tests\Load\StressTest::testDatabaseStressWithComplexQueries
+RuntimeException: Database connection failed: SQLSTATE[08006] [7] connection to server at "localhost" (::1), port 5432 failed: FATAL:  password authentication failed for user "postgres"
+
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:46
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:23
+C:\Programming\tpt-transport\tests\Load\StressTest.php:25</error>
+        </testcase>
+        <testcase name="testFileUploadStress" file="C:\Programming\tpt-transport\tests\Load\StressTest.php" line="199" class="Tests\Load\StressTest" classname="Tests.Load.StressTest" assertions="0" time="0.000000">
+          <error type="RuntimeException">Tests\Load\StressTest::testFileUploadStress
+RuntimeException: Database connection failed: SQLSTATE[08006] [7] connection to server at "localhost" (::1), port 5432 failed: FATAL:  password authentication failed for user "postgres"
+
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:46
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:23
+C:\Programming\tpt-transport\tests\Load\StressTest.php:25</error>
+        </testcase>
+        <testcase name="testAPIEndpointStressWithMixedOperations" file="C:\Programming\tpt-transport\tests\Load\StressTest.php" line="281" class="Tests\Load\StressTest" classname="Tests.Load.StressTest" assertions="0" time="0.000000">
+          <error type="RuntimeException">Tests\Load\StressTest::testAPIEndpointStressWithMixedOperations
+RuntimeException: Database connection failed: SQLSTATE[08006] [7] connection to server at "localhost" (::1), port 5432 failed: FATAL:  password authentication failed for user "postgres"
+
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:46
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:23
+C:\Programming\tpt-transport\tests\Load\StressTest.php:25</error>
+        </testcase>
+        <testcase name="testSystemDegradationUnderProlongedStress" file="C:\Programming\tpt-transport\tests\Load\StressTest.php" line="365" class="Tests\Load\StressTest" classname="Tests.Load.StressTest" assertions="0" time="0.000000">
+          <error type="RuntimeException">Tests\Load\StressTest::testSystemDegradationUnderProlongedStress
+RuntimeException: Database connection failed: SQLSTATE[08006] [7] connection to server at "localhost" (::1), port 5432 failed: FATAL:  password authentication failed for user "postgres"
+
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:46
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:23
+C:\Programming\tpt-transport\tests\Load\StressTest.php:25</error>
+        </testcase>
+        <testcase name="testMemoryLeakDetectionUnderStress" file="C:\Programming\tpt-transport\tests\Load\StressTest.php" line="462" class="Tests\Load\StressTest" classname="Tests.Load.StressTest" assertions="0" time="0.000000">
+          <error type="RuntimeException">Tests\Load\StressTest::testMemoryLeakDetectionUnderStress
+RuntimeException: Database connection failed: SQLSTATE[08006] [7] connection to server at "localhost" (::1), port 5432 failed: FATAL:  password authentication failed for user "postgres"
+
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:46
+C:\Programming\tpt-transport\tests\Integration\TestHelper.php:23
+C:\Programming\tpt-transport\tests\Load\StressTest.php:25</error>
+        </testcase>
+      </testsuite>
+    </testsuite>
+  </testsuite>
+</testsuites>
