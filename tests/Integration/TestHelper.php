@@ -50,7 +50,7 @@ class TestHelper
     /**
      * Make HTTP request to API
      */
-    public function makeRequest(string $method, string $endpoint, array $data = [], string $token = null, array $extraHeaders = []): array
+    public function makeRequest(string $method, string $endpoint, array $data = [], ?string $token = null, array $extraHeaders = []): array
     {
         $url = $this->baseUrl . $endpoint;
         $ch = curl_init();

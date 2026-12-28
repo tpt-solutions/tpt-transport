@@ -177,3 +177,6 @@ wp-content/cache/
 todo copy.md
 *.zip
 .phpunit.cache/test-results
+
+# PHPUnit run history (regenerated on every test run)
+.phpunit.cache/
