@@ -14,6 +14,8 @@ use Tests\Integration\TestHelper;
 #[CoversNothing]
 class StressTest extends TestCase
 {
+    use WritesReport;
+
     private $testHelper;
     private $maxConcurrentUsers = 100;
     private $stressDuration = 120; // 2 minutes
@@ -101,13 +103,13 @@ class StressTest extends TestCase
         $this->assertLessThan(10.0, $avgResponseTime, 'Average response time should be under 10 seconds under maximum load');
         $this->assertGreaterThan(70, $successRate, 'Success rate should be above 70% under maximum load');
 
-        echo "\nMaximum Concurrent User Load Test Results:\n";
-        echo "Total Users: {$results['total_users']}\n";
-        echo "Successful Operations: {$results['successful_operations']}\n";
-        echo "Failed Operations: {$results['failed_operations']}\n";
-        echo "Average Response Time: " . round($avgResponseTime, 3) . "s\n";
-        echo "Success Rate: " . round($successRate, 2) . "%\n";
-        echo "Total Time: " . round($totalTime, 3) . "s\n";
+        $this->report("\nMaximum Concurrent User Load Test Results:\n");
+        $this->report("Total Users: {$results['total_users']}\n");
+        $this->report("Successful Operations: {$results['successful_operations']}\n");
+        $this->report("Failed Operations: {$results['failed_operations']}\n");
+        $this->report("Average Response Time: " . round($avgResponseTime, 3) . "s\n");
+        $this->report("Success Rate: " . round($successRate, 2) . "%\n");
+        $this->report("Total Time: " . round($totalTime, 3) . "s\n");
     }
 
     /**
@@ -181,14 +183,14 @@ class StressTest extends TestCase
         $this->assertGreaterThan(80, $successRate, 'Complex query success rate should be above 80%');
         $this->assertLessThan(100, $memoryUsageMB, 'Memory usage should be under 100MB during complex queries');
 
-        echo "\nDatabase Stress Test Results:\n";
-        echo "Total Queries: {$results['total_queries']}\n";
-        echo "Successful Queries: {$results['successful_queries']}\n";
-        echo "Failed Queries: {$results['failed_queries']}\n";
-        echo "Average Response Time: " . round($avgResponseTime, 3) . "s\n";
-        echo "Success Rate: " . round($successRate, 2) . "%\n";
-        echo "Average Memory Usage: " . round($memoryUsageMB, 2) . " MB\n";
-        echo "Total Time: " . round($totalTime, 3) . "s\n";
+        $this->report("\nDatabase Stress Test Results:\n");
+        $this->report("Total Queries: {$results['total_queries']}\n");
+        $this->report("Successful Queries: {$results['successful_queries']}\n");
+        $this->report("Failed Queries: {$results['failed_queries']}\n");
+        $this->report("Average Response Time: " . round($avgResponseTime, 3) . "s\n");
+        $this->report("Success Rate: " . round($successRate, 2) . "%\n");
+        $this->report("Average Memory Usage: " . round($memoryUsageMB, 2) . " MB\n");
+        $this->report("Total Time: " . round($totalTime, 3) . "s\n");
     }
 
     /**
@@ -262,15 +264,15 @@ class StressTest extends TestCase
         $this->assertLessThan(5.0, $avgResponseTime, 'File upload response time should be under 5 seconds');
         $this->assertGreaterThan(85, $successRate, 'File upload success rate should be above 85%');
 
-        echo "\nFile Upload Stress Test Results:\n";
-        echo "Total Uploads: {$results['total_uploads']}\n";
-        echo "Successful Uploads: {$results['successful_uploads']}\n";
-        echo "Failed Uploads: {$results['failed_uploads']}\n";
-        echo "Average Response Time: " . round($avgResponseTime, 3) . "s\n";
-        echo "Success Rate: " . round($successRate, 2) . "%\n";
-        echo "Average File Size: " . round($avgFileSize / 1024, 2) . " KB\n";
-        echo "Total Data Transferred: " . round($totalDataTransferred / 1024 / 1024, 2) . " MB\n";
-        echo "Total Time: " . round($totalTime, 3) . "s\n";
+        $this->report("\nFile Upload Stress Test Results:\n");
+        $this->report("Total Uploads: {$results['total_uploads']}\n");
+        $this->report("Successful Uploads: {$results['successful_uploads']}\n");
+        $this->report("Failed Uploads: {$results['failed_uploads']}\n");
+        $this->report("Average Response Time: " . round($avgResponseTime, 3) . "s\n");
+        $this->report("Success Rate: " . round($successRate, 2) . "%\n");
+        $this->report("Average File Size: " . round($avgFileSize / 1024, 2) . " KB\n");
+        $this->report("Total Data Transferred: " . round($totalDataTransferred / 1024 / 1024, 2) . " MB\n");
+        $this->report("Total Time: " . round($totalTime, 3) . "s\n");
     }
 
     /**
@@ -340,20 +342,20 @@ class StressTest extends TestCase
         $this->assertGreaterThan(90, $successRate, 'API success rate should be above 90%');
         $this->assertGreaterThan(20, $operationsPerSecond, 'Should handle at least 20 operations per second');
 
-        echo "\nAPI Endpoint Stress Test Results:\n";
-        echo "Total Operations: {$results['total_operations']}\n";
-        echo "Successful Operations: {$results['successful_operations']}\n";
-        echo "Failed Operations: {$results['failed_operations']}\n";
-        echo "Operations/Second: " . round($operationsPerSecond, 2) . "\n";
-        echo "Average Response Time: " . round($avgResponseTime, 3) . "s\n";
-        echo "Success Rate: " . round($successRate, 2) . "%\n";
-        echo "Total Time: " . round($totalTime, 3) . "s\n";
+        $this->report("\nAPI Endpoint Stress Test Results:\n");
+        $this->report("Total Operations: {$results['total_operations']}\n");
+        $this->report("Successful Operations: {$results['successful_operations']}\n");
+        $this->report("Failed Operations: {$results['failed_operations']}\n");
+        $this->report("Operations/Second: " . round($operationsPerSecond, 2) . "\n");
+        $this->report("Average Response Time: " . round($avgResponseTime, 3) . "s\n");
+        $this->report("Success Rate: " . round($successRate, 2) . "%\n");
+        $this->report("Total Time: " . round($totalTime, 3) . "s\n");
 
-        echo "\nEndpoint Statistics:\n";
+        $this->report("\nEndpoint Statistics:\n");
         foreach ($results['endpoint_stats'] as $endpoint => $stats) {
             $endpointSuccessRate = ($stats['success'] / $stats['count']) * 100;
             $avgEndpointTime = $stats['total_time'] / $stats['count'];
-            echo "$endpoint: {$stats['count']} requests, " . round($endpointSuccessRate, 1) . "% success, " . round($avgEndpointTime, 3) . "s avg\n";
+            $this->report("$endpoint: {$stats['count']} requests, " . round($endpointSuccessRate, 1) . "% success, " . round($avgEndpointTime, 3) . "s avg\n");
         }
     }
 
@@ -428,14 +430,14 @@ class StressTest extends TestCase
         $this->assertLessThan(3.0, $overallDegradation, 'Response time degradation should be less than 3x baseline');
         $this->assertGreaterThan(0.8, $successDegradation, 'Success rate should not degrade below 80% of baseline');
 
-        echo "\nSystem Degradation Test Results:\n";
-        echo "Test Duration: {$stressDuration}s\n";
-        echo "Baseline Response Time: " . round($baselineResponseTime, 3) . "s\n";
-        echo "Baseline Success Rate: " . round($baselineSuccessRate, 2) . "%\n";
-        echo "Final Response Time: " . round($finalMetrics['avg_response_time'], 3) . "s\n";
-        echo "Final Success Rate: " . round($finalMetrics['success_rate'], 2) . "%\n";
-        echo "Response Time Degradation: " . round($overallDegradation, 2) . "x\n";
-        echo "Success Rate Degradation: " . round($successDegradation, 2) . "x\n";
+        $this->report("\nSystem Degradation Test Results:\n");
+        $this->report("Test Duration: {$stressDuration}s\n");
+        $this->report("Baseline Response Time: " . round($baselineResponseTime, 3) . "s\n");
+        $this->report("Baseline Success Rate: " . round($baselineSuccessRate, 2) . "%\n");
+        $this->report("Final Response Time: " . round($finalMetrics['avg_response_time'], 3) . "s\n");
+        $this->report("Final Success Rate: " . round($finalMetrics['success_rate'], 2) . "%\n");
+        $this->report("Response Time Degradation: " . round($overallDegradation, 2) . "x\n");
+        $this->report("Success Rate Degradation: " . round($successDegradation, 2) . "x\n");
     }
 
     /**
@@ -499,16 +501,16 @@ class StressTest extends TestCase
         $this->assertLessThan(10, $memoryIncreaseMB, 'Total memory increase should be under 10MB');
         $this->assertLessThan(5, $memoryGrowthMB, 'Memory growth over time should be under 5MB (potential leak)');
 
-        echo "\nMemory Leak Detection Test Results:\n";
-        echo "Initial Memory: " . round($initialMemory / 1024 / 1024, 2) . " MB\n";
-        echo "Final Memory: " . round($finalMemory / 1024 / 1024, 2) . " MB\n";
-        echo "Memory Increase: " . round($memoryIncreaseMB, 2) . " MB\n";
-        echo "Memory Growth (first to last): " . round($memoryGrowthMB, 2) . " MB\n";
-        echo "Total Time: " . round($totalTime, 3) . "s\n";
+        $this->report("\nMemory Leak Detection Test Results:\n");
+        $this->report("Initial Memory: " . round($initialMemory / 1024 / 1024, 2) . " MB\n");
+        $this->report("Final Memory: " . round($finalMemory / 1024 / 1024, 2) . " MB\n");
+        $this->report("Memory Increase: " . round($memoryIncreaseMB, 2) . " MB\n");
+        $this->report("Memory Growth (first to last): " . round($memoryGrowthMB, 2) . " MB\n");
+        $this->report("Total Time: " . round($totalTime, 3) . "s\n");
 
-        echo "\nMemory Checkpoints:\n";
+        $this->report("\nMemory Checkpoints:\n");
         foreach ($memoryCheckpoints as $checkpoint) {
-            echo "Operation {$checkpoint['operation']}: {$checkpoint['memory_mb']} MB\n";
+            $this->report("Operation {$checkpoint['operation']}: {$checkpoint['memory_mb']} MB\n");
         }
     }
 }

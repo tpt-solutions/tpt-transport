@@ -14,6 +14,8 @@ use Tests\Integration\TestHelper;
 #[CoversNothing]
 class LoadTest extends TestCase
 {
+    use WritesReport;
+
     private $testHelper;
     private $baseUrl;
     private $concurrentUsers = 50;
@@ -96,13 +98,13 @@ class LoadTest extends TestCase
         $this->assertLessThan(20, $totalTime, 'Total authentication time should be under 20 seconds for 50 users');
 
         // Log results for analysis
-        echo "\nAuthentication Load Test Results:\n";
-        echo "Total Requests: {$results['total_requests']}\n";
-        echo "Successful: {$results['successful_requests']}\n";
-        echo "Failed: {$results['failed_requests']}\n";
-        echo "Average Response Time: " . round($avgResponseTime, 3) . "s\n";
-        echo "Success Rate: " . round($successRate, 2) . "%\n";
-        echo "Total Time: " . round($totalTime, 3) . "s\n";
+        $this->report("\nAuthentication Load Test Results:\n");
+        $this->report("Total Requests: {$results['total_requests']}\n");
+        $this->report("Successful: {$results['successful_requests']}\n");
+        $this->report("Failed: {$results['failed_requests']}\n");
+        $this->report("Average Response Time: " . round($avgResponseTime, 3) . "s\n");
+        $this->report("Success Rate: " . round($successRate, 2) . "%\n");
+        $this->report("Total Time: " . round($totalTime, 3) . "s\n");
     }
 
     /**
@@ -165,13 +167,13 @@ class LoadTest extends TestCase
         $this->assertGreaterThan(90, $successRate, 'Trip creation success rate should be above 90%');
         $this->assertLessThan(15, $totalTime, 'Total trip creation time should be under 15 seconds for 50 users');
 
-        echo "\nTrip Creation Load Test Results:\n";
-        echo "Total Requests: {$results['total_requests']}\n";
-        echo "Successful: {$results['successful_requests']}\n";
-        echo "Failed: {$results['failed_requests']}\n";
-        echo "Average Response Time: " . round($avgResponseTime, 3) . "s\n";
-        echo "Success Rate: " . round($successRate, 2) . "%\n";
-        echo "Total Time: " . round($totalTime, 3) . "s\n";
+        $this->report("\nTrip Creation Load Test Results:\n");
+        $this->report("Total Requests: {$results['total_requests']}\n");
+        $this->report("Successful: {$results['successful_requests']}\n");
+        $this->report("Failed: {$results['failed_requests']}\n");
+        $this->report("Average Response Time: " . round($avgResponseTime, 3) . "s\n");
+        $this->report("Success Rate: " . round($successRate, 2) . "%\n");
+        $this->report("Total Time: " . round($totalTime, 3) . "s\n");
     }
 
     /**
@@ -240,13 +242,13 @@ class LoadTest extends TestCase
         $this->assertGreaterThan(95, $successRate, 'Success rate should be above 95% during sustained load');
         $this->assertGreaterThan(5, $requestsPerSecond, 'Should handle at least 5 requests per second');
 
-        echo "\nSustained Load Test Results:\n";
-        echo "Duration: {$testDuration}s\n";
-        echo "Total Requests: {$results['total_requests']}\n";
-        echo "Requests/Second: " . round($requestsPerSecond, 2) . "\n";
-        echo "Successful: {$results['successful_requests']}\n";
-        echo "Average Response Time: " . round($avgResponseTime, 3) . "s\n";
-        echo "Success Rate: " . round($successRate, 2) . "%\n";
+        $this->report("\nSustained Load Test Results:\n");
+        $this->report("Duration: {$testDuration}s\n");
+        $this->report("Total Requests: {$results['total_requests']}\n");
+        $this->report("Requests/Second: " . round($requestsPerSecond, 2) . "\n");
+        $this->report("Successful: {$results['successful_requests']}\n");
+        $this->report("Average Response Time: " . round($avgResponseTime, 3) . "s\n");
+        $this->report("Success Rate: " . round($successRate, 2) . "%\n");
     }
 
     /**
@@ -308,13 +310,13 @@ class LoadTest extends TestCase
         $this->assertLessThan(2.0, $avgResponseTime, 'Average database response time should be under 2 seconds');
         $this->assertGreaterThan(95, $successRate, 'Database operation success rate should be above 95%');
 
-        echo "\nDatabase Load Test Results:\n";
-        echo "Total Requests: {$results['total_requests']}\n";
-        echo "Successful: {$results['successful_requests']}\n";
-        echo "Failed: {$results['failed_requests']}\n";
-        echo "Average Response Time: " . round($avgResponseTime, 3) . "s\n";
-        echo "Success Rate: " . round($successRate, 2) . "%\n";
-        echo "Total Time: " . round($totalTime, 3) . "s\n";
+        $this->report("\nDatabase Load Test Results:\n");
+        $this->report("Total Requests: {$results['total_requests']}\n");
+        $this->report("Successful: {$results['successful_requests']}\n");
+        $this->report("Failed: {$results['failed_requests']}\n");
+        $this->report("Average Response Time: " . round($avgResponseTime, 3) . "s\n");
+        $this->report("Success Rate: " . round($successRate, 2) . "%\n");
+        $this->report("Total Time: " . round($totalTime, 3) . "s\n");
     }
 
     /**
@@ -352,11 +354,11 @@ class LoadTest extends TestCase
         $this->assertLessThan(50, $memoryUsedMB, 'Memory usage should be under 50MB for 30 concurrent users');
         $this->assertLessThan(10, $totalTime, 'Operations should complete within 10 seconds');
 
-        echo "\nMemory Usage Load Test Results:\n";
-        echo "Initial Memory: " . round($initialMemory / 1024 / 1024, 2) . " MB\n";
-        echo "Final Memory: " . round($finalMemory / 1024 / 1024, 2) . " MB\n";
-        echo "Memory Used: " . round($memoryUsedMB, 2) . " MB\n";
-        echo "Total Time: " . round($totalTime, 3) . "s\n";
+        $this->report("\nMemory Usage Load Test Results:\n");
+        $this->report("Initial Memory: " . round($initialMemory / 1024 / 1024, 2) . " MB\n");
+        $this->report("Final Memory: " . round($finalMemory / 1024 / 1024, 2) . " MB\n");
+        $this->report("Memory Used: " . round($memoryUsedMB, 2) . " MB\n");
+        $this->report("Total Time: " . round($totalTime, 3) . "s\n");
     }
 
     /**
@@ -408,13 +410,13 @@ class LoadTest extends TestCase
         $this->assertLessThan(80, $rateLimitPercentage, 'Rate limiting should not block more than 80% of requests');
         $this->assertLessThan(2.0, $avgResponseTime, 'Average response time should remain reasonable');
 
-        echo "\nRate Limiting Load Test Results:\n";
-        echo "Total Requests: {$results['total_requests']}\n";
-        echo "Successful: {$results['successful_requests']}\n";
-        echo "Rate Limited: {$results['rate_limited_requests']}\n";
-        echo "Rate Limit Percentage: " . round($rateLimitPercentage, 2) . "%\n";
-        echo "Average Response Time: " . round($avgResponseTime, 3) . "s\n";
-        echo "Total Time: " . round($totalTime, 3) . "s\n";
+        $this->report("\nRate Limiting Load Test Results:\n");
+        $this->report("Total Requests: {$results['total_requests']}\n");
+        $this->report("Successful: {$results['successful_requests']}\n");
+        $this->report("Rate Limited: {$results['rate_limited_requests']}\n");
+        $this->report("Rate Limit Percentage: " . round($rateLimitPercentage, 2) . "%\n");
+        $this->report("Average Response Time: " . round($avgResponseTime, 3) . "s\n");
+        $this->report("Total Time: " . round($totalTime, 3) . "s\n");
     }
 
     /**
@@ -425,15 +427,15 @@ class LoadTest extends TestCase
         $user = $this->testHelper->createTestUser();
 
         // Phase 1: Normal load
-        echo "\nPhase 1: Normal Load\n";
+        $this->report("\nPhase 1: Normal Load\n");
         $normalResults = $this->performLoadTestPhase($user, 10, 100000); // 10 requests, 100ms delay
 
         // Phase 2: Load spike
-        echo "\nPhase 2: Load Spike\n";
+        $this->report("\nPhase 2: Load Spike\n");
         $spikeResults = $this->performLoadTestPhase($user, 50, 10000); // 50 requests, 10ms delay
 
         // Phase 3: Recovery period
-        echo "\nPhase 3: Recovery Period\n";
+        $this->report("\nPhase 3: Recovery Period\n");
         sleep(5); // Allow system to recover
         $recoveryResults = $this->performLoadTestPhase($user, 20, 50000); // 20 requests, 50ms delay
 
@@ -443,10 +445,10 @@ class LoadTest extends TestCase
         $this->assertGreaterThan(90, $recoveryResults['success_rate'],
             'System should maintain high success rate after recovery');
 
-        echo "\nSystem Recovery Test Results:\n";
-        echo "Normal Phase - Avg Response: " . round($normalResults['avg_response_time'], 3) . "s, Success: {$normalResults['success_rate']}%\n";
-        echo "Spike Phase - Avg Response: " . round($spikeResults['avg_response_time'], 3) . "s, Success: {$spikeResults['success_rate']}%\n";
-        echo "Recovery Phase - Avg Response: " . round($recoveryResults['avg_response_time'], 3) . "s, Success: {$recoveryResults['success_rate']}%\n";
+        $this->report("\nSystem Recovery Test Results:\n");
+        $this->report("Normal Phase - Avg Response: " . round($normalResults['avg_response_time'], 3) . "s, Success: {$normalResults['success_rate']}%\n");
+        $this->report("Spike Phase - Avg Response: " . round($spikeResults['avg_response_time'], 3) . "s, Success: {$spikeResults['success_rate']}%\n");
+        $this->report("Recovery Phase - Avg Response: " . round($recoveryResults['avg_response_time'], 3) . "s, Success: {$recoveryResults['success_rate']}%\n");
     }
 
     /**
