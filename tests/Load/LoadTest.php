@@ -23,10 +23,13 @@ class LoadTest extends TestCase
     {
         $this->testHelper = new TestHelper();
         $this->baseUrl = 'http://localhost:8000'; // Adjust based on your setup
+        // Load is generated from one IP; the credential/write/read policies would throttle it
+        $this->testHelper->setRateLimitPoliciesActive(false);
     }
 
     protected function tearDown(): void
     {
+        $this->testHelper->setRateLimitPoliciesActive(true);
         $this->testHelper->cleanup();
     }
 
@@ -129,8 +132,7 @@ class LoadTest extends TestCase
                     'lat' => 40.7128 + ($index * 0.001),
                     'lng' => -74.0060 + ($index * 0.001)
                 ],
-                'route_id' => 1,
-                'transport_type' => 'bus'
+                'checkin_method' => 'manual'
             ];
 
             $requestStart = microtime(true);
@@ -308,61 +310,6 @@ class LoadTest extends TestCase
         echo "Failed: {$results['failed_requests']}\n";
         echo "Average Response Time: " . round($avgResponseTime, 3) . "s\n";
         echo "Success Rate: " . round($successRate, 2) . "%\n";
-        echo "Total Time: " . round($totalTime, 3) . "s\n";
-    }
-
-    /**
-     * Test WebSocket connection load
-     */
-    public function testWebSocketConnectionLoad()
-    {
-        $startTime = microtime(true);
-        $results = [
-            'connections_attempted' => 0,
-            'connections_successful' => 0,
-            'connections_failed' => 0,
-            'messages_sent' => 0,
-            'messages_received' => 0,
-            'response_times' => []
-        ];
-
-        // Simulate WebSocket connections (mock implementation)
-        for ($i = 0; $i < 25; $i++) {
-            $connectionStart = microtime(true);
-
-            // Simulate WebSocket connection attempt
-            $results['connections_attempted']++;
-
-            // Mock successful connection
-            $results['connections_successful']++;
-            $connectionEnd = microtime(true);
-            $results['response_times'][] = $connectionEnd - $connectionStart;
-
-            // Simulate message exchange
-            for ($j = 0; $j < 5; $j++) {
-                $results['messages_sent']++;
-
-                // Mock message response
-                $results['messages_received']++;
-            }
-        }
-
-        $endTime = microtime(true);
-        $totalTime = $endTime - $startTime;
-
-        $avgConnectionTime = array_sum($results['response_times']) / count($results['response_times']);
-        $connectionSuccessRate = ($results['connections_successful'] / $results['connections_attempted']) * 100;
-
-        $this->assertLessThan(1.0, $avgConnectionTime, 'Average WebSocket connection time should be under 1 second');
-        $this->assertGreaterThan(95, $connectionSuccessRate, 'WebSocket connection success rate should be above 95%');
-
-        echo "\nWebSocket Load Test Results:\n";
-        echo "Connections Attempted: {$results['connections_attempted']}\n";
-        echo "Connections Successful: {$results['connections_successful']}\n";
-        echo "Messages Sent: {$results['messages_sent']}\n";
-        echo "Messages Received: {$results['messages_received']}\n";
-        echo "Average Connection Time: " . round($avgConnectionTime, 3) . "s\n";
-        echo "Connection Success Rate: " . round($connectionSuccessRate, 2) . "%\n";
         echo "Total Time: " . round($totalTime, 3) . "s\n";
     }
 

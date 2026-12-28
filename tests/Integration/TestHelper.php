@@ -147,6 +147,18 @@ class TestHelper
     }
 
     /**
+     * Turn the seeded rate-limit policies on or off. Load tests switch them off so that
+     * every test client (one IP) is not throttled; the limiter's own tests keep them on.
+     */
+    public function setRateLimitPoliciesActive(bool $active): void
+    {
+        $stmt = $this->pdo->prepare(
+            "UPDATE rate_limit_policies SET is_active = ? WHERE name IN ('auth-credentials', 'api-writes', 'api-reads')"
+        );
+        $stmt->execute([$active ? 'true' : 'false']);
+    }
+
+    /**
      * Create a test user and return user data with token
      */
     public function createTestUser(array $overrides = []): array
