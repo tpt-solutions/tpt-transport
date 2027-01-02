@@ -17,7 +17,7 @@
     "serve": "http-server dist -p 8080 -c-1"
   },
   "dependencies": {
-    "core-js": "^3.32.0"
+    "core-js": "^3.52.0"
   },
   "devDependencies": {
     "@babel/core": "^8.1.5",
